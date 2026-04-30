@@ -1,0 +1,234 @@
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type BusinessType = 'barberia' | 'manicure' | 'estetica' | 'salon' | 'otro'
+export type ModuleKey = 'agenda' | 'whatsapp' | 'ingresos' | 'turnos' | 'catalogo'
+export type UserRole = 'superadmin' | 'tenant_admin'
+export type AppointmentStatus = 'pendiente' | 'confirmada' | 'completada' | 'cancelada'
+export type QueueStatus = 'esperando' | 'en_atencion' | 'completado' | 'cancelado'
+export type PaymentMethod = 'efectivo' | 'transferencia' | 'tarjeta'
+export type BookingMode   = 'auto' | 'manual'
+export type AppointmentSource = 'dashboard' | 'public'
+
+export type Database = {
+  public: {
+    Tables: {
+      tenants: {
+        Row: {
+          id: string
+          name: string
+          business_type: BusinessType
+          phone: string | null
+          email: string | null
+          logo_url: string | null
+          brand_color: string
+          is_active: boolean
+          created_at: string
+          slug: string | null
+          booking_mode: BookingMode
+        }
+        Insert: {
+          id?: string
+          name: string
+          business_type: BusinessType
+          phone?: string | null
+          email?: string | null
+          logo_url?: string | null
+          brand_color?: string
+          is_active?: boolean
+          created_at?: string
+          slug?: string | null
+          booking_mode?: BookingMode
+        }
+        Update: Partial<Database['public']['Tables']['tenants']['Insert']>
+        Relationships: []
+      }
+      tenant_modules: {
+        Row: {
+          id: string
+          tenant_id: string
+          module_key: ModuleKey
+          is_active: boolean
+        }
+        Insert: {
+          id?: string
+          tenant_id: string
+          module_key: ModuleKey
+          is_active?: boolean
+        }
+        Update: Partial<Database['public']['Tables']['tenant_modules']['Insert']>
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          id: string
+          tenant_id: string | null
+          role: UserRole
+          full_name: string | null
+          phone: string | null
+        }
+        Insert: {
+          id: string
+          tenant_id?: string | null
+          role: UserRole
+          full_name?: string | null
+          phone?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['profiles']['Insert']>
+        Relationships: []
+      }
+      services: {
+        Row: {
+          id: string
+          tenant_id: string
+          name: string
+          description: string | null
+          duration_minutes: number
+          price: number
+          is_active: boolean
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          tenant_id: string
+          name: string
+          description?: string | null
+          duration_minutes?: number
+          price: number
+          is_active?: boolean
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['services']['Insert']>
+        Relationships: []
+      }
+      customers: {
+        Row: {
+          id: string
+          tenant_id: string
+          full_name: string
+          phone: string | null
+          email: string | null
+          notes: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          tenant_id: string
+          full_name: string
+          phone?: string | null
+          email?: string | null
+          notes?: string | null
+          created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['customers']['Insert']>
+        Relationships: []
+      }
+      appointments: {
+        Row: {
+          id: string
+          tenant_id: string
+          customer_id: string | null
+          service_id: string | null
+          scheduled_at: string
+          status: AppointmentStatus
+          notes: string | null
+          reminder_sent: boolean
+          created_at: string
+          source: AppointmentSource
+        }
+        Insert: {
+          id?: string
+          tenant_id: string
+          customer_id?: string | null
+          service_id?: string | null
+          scheduled_at: string
+          status?: AppointmentStatus
+          notes?: string | null
+          reminder_sent?: boolean
+          created_at?: string
+          source?: AppointmentSource
+        }
+        Update: Partial<Database['public']['Tables']['appointments']['Insert']>
+        Relationships: []
+      }
+      queue_entries: {
+        Row: {
+          id: string
+          tenant_id: string
+          customer_name: string
+          phone: string | null
+          service_id: string | null
+          position: number
+          status: QueueStatus
+          arrived_at: string
+        }
+        Insert: {
+          id?: string
+          tenant_id: string
+          customer_name: string
+          phone?: string | null
+          service_id?: string | null
+          position: number
+          status?: QueueStatus
+          arrived_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['queue_entries']['Insert']>
+        Relationships: []
+      }
+      income_records: {
+        Row: {
+          id: string
+          tenant_id: string
+          appointment_id: string | null
+          service_id: string | null
+          customer_id: string | null
+          amount: number
+          payment_method: PaymentMethod
+          recorded_at: string
+          notes: string | null
+        }
+        Insert: {
+          id?: string
+          tenant_id: string
+          appointment_id?: string | null
+          service_id?: string | null
+          customer_id?: string | null
+          amount: number
+          payment_method?: PaymentMethod
+          recorded_at?: string
+          notes?: string | null
+        }
+        Update: Partial<Database['public']['Tables']['income_records']['Insert']>
+        Relationships: []
+      }
+      whatsapp_reminders: {
+        Row: {
+          id: string
+          tenant_id: string
+          appointment_id: string | null
+          phone: string
+          message: string
+          sent_at: string
+          status: string
+        }
+        Insert: {
+          id?: string
+          tenant_id: string
+          appointment_id?: string | null
+          phone: string
+          message: string
+          sent_at?: string
+          status?: string
+        }
+        Update: Partial<Database['public']['Tables']['whatsapp_reminders']['Insert']>
+        Relationships: []
+      }
+    }
+    Views: { [_ in never]: never }
+    Functions: {
+      get_my_tenant_id: { Args: Record<never, never>; Returns: string }
+      is_superadmin: { Args: Record<never, never>; Returns: boolean }
+    }
+    Enums: { [_ in never]: never }
+    CompositeTypes: { [_ in never]: never }
+  }
+}

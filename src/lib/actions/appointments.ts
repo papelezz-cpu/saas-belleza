@@ -1,0 +1,101 @@
+'use server'
+
+import { createClient } from '@/lib/supabase/server'
+import { requireTenantAdmin } from '@/lib/auth'
+import { revalidatePath } from 'next/cache'
+import type { AppointmentStatus } from '@/lib/supabase/types'
+
+export async function createAppointment(formData: FormData) {
+  const user = await requireTenantAdmin()
+  const supabase = await createClient()
+
+  const customer_id  = (formData.get('customer_id') as string) || null
+  const service_id   = (formData.get('service_id') as string) || null
+  const scheduled_at = formData.get('scheduled_at') as string
+  const notes        = (formData.get('notes') as string) || null
+
+  if (!scheduled_at) return { error: 'La fecha y hora son obligatorias.' }
+
+  const { error } = await supabase.from('appointments').insert({
+    tenant_id: user.tenantId!,
+    customer_id,
+    service_id,
+    scheduled_at,
+    notes,
+    status: 'pendiente',
+  })
+
+  if (error) return { error: 'No se pudo crear la cita.' }
+
+  revalidatePath('/dashboard/agenda')
+  return { success: true }
+}
+
+export async function updateAppointmentStatus(appointmentId: string, status: AppointmentStatus) {
+  const user = await requireTenantAdmin()
+  const supabase = await createClient()
+
+  const { error } = await supabase
+    .from('appointments')
+    .update({ status })
+    .eq('id', appointmentId)
+    .eq('tenant_id', user.tenantId!)
+
+  if (error) return { error: 'No se pudo actualizar la cita.' }
+
+  revalidatePath('/dashboard/agenda')
+  return { success: true }
+}
+
+export async function deleteAppointment(appointmentId: string) {
+  const user = await requireTenantAdmin()
+  const supabase = await createClient()
+
+  const { error } = await supabase
+    .from('appointments')
+    .delete()
+    .eq('id', appointmentId)
+    .eq('tenant_id', user.tenantId!)
+
+  if (error) return { error: 'No se pudo eliminar la cita.' }
+
+  revalidatePath('/dashboard/agenda')
+  return { success: true }
+}
+
+export async function createCustomerAndAppointment(formData: FormData) {
+  const user = await requireTenantAdmin()
+  const supabase = await createClient()
+
+  const full_name    = formData.get('new_customer_name') as string
+  const phone        = (formData.get('new_customer_phone') as string) || null
+  const service_id   = (formData.get('service_id') as string) || null
+  const scheduled_at = formData.get('scheduled_at') as string
+  const notes        = (formData.get('notes') as string) || null
+
+  if (!full_name) return { error: 'El nombre del cliente es obligatorio.' }
+  if (!scheduled_at) return { error: 'La fecha y hora son obligatorias.' }
+
+  const { data: customer, error: custError } = await supabase
+    .from('customers')
+    .insert({ tenant_id: user.tenantId!, full_name, phone })
+    .select('id')
+    .single()
+
+  if (custError || !customer) return { error: 'No se pudo crear el cliente.' }
+
+  const { error: apptError } = await supabase.from('appointments').insert({
+    tenant_id:   user.tenantId!,
+    customer_id: customer.id,
+    service_id,
+    scheduled_at,
+    notes,
+    status: 'pendiente',
+  })
+
+  if (apptError) return { error: 'Cliente creado, pero no se pudo crear la cita.' }
+
+  revalidatePath('/dashboard/agenda')
+  revalidatePath('/dashboard/clientes')
+  return { success: true }
+}
