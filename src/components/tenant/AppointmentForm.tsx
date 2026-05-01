@@ -1,8 +1,13 @@
 'use client'
 
-import { useState, useTransition } from 'react'
-import { format } from 'date-fns'
-import { X, CalendarDays, User2 } from 'lucide-react'
+import { useState, useTransition, useMemo } from 'react'
+import {
+  format, addMonths, subMonths, startOfMonth, endOfMonth,
+  startOfWeek, addDays, isSameMonth, isSameDay, isToday,
+  isPast, startOfDay, parseISO, addMinutes, isBefore,
+} from 'date-fns'
+import { es } from 'date-fns/locale'
+import { X, CalendarDays, User2, ChevronLeft, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -12,31 +17,98 @@ import type { Database, StaffRow } from '@/lib/supabase/types'
 
 type Customer = Pick<Database['public']['Tables']['customers']['Row'], 'id' | 'full_name' | 'phone'>
 type Service  = Pick<Database['public']['Tables']['services']['Row'],  'id' | 'name' | 'duration_minutes' | 'price'>
+type Appt     = Pick<Database['public']['Tables']['appointments']['Row'], 'scheduled_at' | 'service_id' | 'staff_id'>
 
 interface Props {
-  customers:   Customer[]
-  services:    Service[]
-  staff:       StaffRow[]
-  defaultDate: Date
-  onClose:     () => void
+  customers:            Customer[]
+  services:             Service[]
+  staff:                StaffRow[]
+  existingAppointments?: Appt[]
+  defaultDate:          Date
+  onClose:              () => void
 }
 
 const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm focus:outline-none focus:border-violet-500 transition-colors'
 
-export function AppointmentForm({ customers, services, staff, defaultDate, onClose }: Props) {
-  const [isPending, startTransition]    = useTransition()
+// Genera franjas de 30 min desde 08:00 a 19:30
+function getSlots(
+  serviceDuration: number,
+  existing: Appt[],
+  date: Date,
+  staffId: string,
+  allServices: Service[],
+): string[] {
+  const DAY_START = 8 * 60
+  const DAY_END   = 20 * 60
+  const slots: string[] = []
+
+  const dayAppts = existing.filter((a) => {
+    if (!isSameDay(parseISO(a.scheduled_at), date)) return false
+    if (staffId && staffId !== '' && a.staff_id !== staffId) return false
+    return true
+  }).map((a) => {
+    const d = parseISO(a.scheduled_at)
+    const start = d.getHours() * 60 + d.getMinutes()
+    const svc = allServices.find((s) => s.id === a.service_id)
+    return { start, end: start + (svc?.duration_minutes ?? 30) }
+  })
+
+  for (let t = DAY_START; t + serviceDuration <= DAY_END; t += 30) {
+    const slotEnd = t + serviceDuration
+    const conflict = dayAppts.some((a) => t < a.end && slotEnd > a.start)
+
+    // Bloquear slots pasados si es hoy
+    const slotDate = new Date(date)
+    slotDate.setHours(Math.floor(t / 60), t % 60, 0, 0)
+    if (isToday(date) && isBefore(slotDate, new Date())) continue
+
+    if (!conflict) {
+      slots.push(`${Math.floor(t / 60).toString().padStart(2, '0')}:${(t % 60).toString().padStart(2, '0')}`)
+    }
+  }
+  return slots
+}
+
+export function AppointmentForm({ customers, services, staff, existingAppointments = [], defaultDate, onClose }: Props) {
+  const [isPending, startTransition]      = useTransition()
   const [isNewCustomer, setIsNewCustomer] = useState(customers.length === 0)
   const [selectedServiceId, setServiceId] = useState('')
+  const [selectedStaffId, setStaffId]     = useState('')
 
-  const defaultDateTime = format(defaultDate, "yyyy-MM-dd'T'09:00")
+  // Date/time picker state
+  const [pickerMonth, setPickerMonth] = useState(startOfMonth(defaultDate))
+  const [selectedDate, setSelectedDate] = useState<Date | null>(defaultDate)
+  const [selectedTime, setSelectedTime] = useState<string | null>(null)
 
-  // Empleados que ofrecen el servicio seleccionado (filtrado por staff_services)
-  // Se pasa como prop desde el padre cuando esté disponible
   const activeStaff = staff.filter((s) => s.is_active)
+  const service     = services.find((s) => s.id === selectedServiceId)
+
+  const slots = useMemo(() => {
+    if (!selectedDate) return []
+    return getSlots(
+      service?.duration_minutes ?? 30,
+      existingAppointments,
+      selectedDate,
+      selectedStaffId,
+      services,
+    )
+  }, [selectedDate, service, selectedStaffId, existingAppointments, services])
+
+  // Valor final para el input hidden
+  const scheduledAt = selectedDate && selectedTime
+    ? `${format(selectedDate, 'yyyy-MM-dd')}T${selectedTime}:00`
+    : ''
+
+  // Días del calendario
+  const calStart = startOfWeek(pickerMonth, { weekStartsOn: 1 })
+  const calDays  = Array.from({ length: 42 }, (_, i) => addDays(calStart, i))
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
+    if (!scheduledAt) { toast.error('Selecciona fecha y hora'); return }
     const formData = new FormData(e.currentTarget)
+    formData.set('scheduled_at', scheduledAt)
+
     startTransition(async () => {
       const result = isNewCustomer
         ? await createCustomerAndAppointment(formData)
@@ -48,7 +120,8 @@ export function AppointmentForm({ customers, services, staff, defaultDate, onClo
 
   return (
     <div className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-6 animate-slide-in-from-bottom">
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <CalendarDays className="w-4 h-4 text-violet-400" />
@@ -72,7 +145,6 @@ export function AppointmentForm({ customers, services, staff, defaultDate, onClo
               Cliente nuevo
             </button>
           </div>
-
           {!isNewCustomer ? (
             <div className="space-y-1.5">
               <Label htmlFor="customer_id" className="text-xs text-muted-foreground">Cliente</Label>
@@ -97,40 +169,140 @@ export function AppointmentForm({ customers, services, staff, defaultDate, onClo
           )}
         </div>
 
+        {/* Servicio + Empleado */}
         <div className="grid grid-cols-2 gap-3">
-          {/* Servicio */}
           <div className="space-y-1.5">
             <Label htmlFor="service_id" className="text-xs text-muted-foreground">Servicio</Label>
             <select id="service_id" name="service_id" className={selectClass}
-              value={selectedServiceId} onChange={(e) => setServiceId(e.target.value)}>
+              value={selectedServiceId}
+              onChange={(e) => { setServiceId(e.target.value); setSelectedTime(null) }}>
               <option value="">Sin especificar</option>
               {services.map((s) => (
                 <option key={s.id} value={s.id}>{s.name} · {s.duration_minutes}min</option>
               ))}
             </select>
           </div>
-
-          {/* Empleado */}
           <div className="space-y-1.5">
             <Label htmlFor="staff_id" className="text-xs text-muted-foreground">
               <User2 className="w-3 h-3 inline mr-1" /> Empleado
             </Label>
-            <select id="staff_id" name="staff_id" className={selectClass}>
+            <select id="staff_id" name="staff_id" className={selectClass}
+              value={selectedStaffId}
+              onChange={(e) => { setStaffId(e.target.value); setSelectedTime(null) }}>
               <option value="">Sin asignar</option>
               {activeStaff.map((s) => (
                 <option key={s.id} value={s.id}>{s.full_name}</option>
               ))}
             </select>
           </div>
-
-          {/* Fecha y hora */}
-          <div className="col-span-2 space-y-1.5">
-            <Label htmlFor="scheduled_at" className="text-xs text-muted-foreground">Fecha y hora *</Label>
-            <Input id="scheduled_at" name="scheduled_at" type="datetime-local" defaultValue={defaultDateTime}
-              required className="bg-white/5 border-white/10 focus:border-violet-500" />
-          </div>
         </div>
 
+        {/* ── PICKER VISUAL DE FECHA ── */}
+        <div className="space-y-1.5">
+          <Label className="text-xs text-muted-foreground">Fecha y hora *</Label>
+
+          <div className="rounded-xl border border-white/10 bg-white/5 overflow-hidden">
+            {/* Cabecera del mes */}
+            <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/8">
+              <button type="button" onClick={() => setPickerMonth(subMonths(pickerMonth, 1))}
+                className="p-1 rounded-lg hover:bg-white/10 transition-colors text-muted-foreground hover:text-foreground">
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <span className="text-sm font-semibold capitalize">
+                {format(pickerMonth, 'MMMM yyyy', { locale: es })}
+              </span>
+              <button type="button" onClick={() => setPickerMonth(addMonths(pickerMonth, 1))}
+                className="p-1 rounded-lg hover:bg-white/10 transition-colors text-muted-foreground hover:text-foreground">
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Días de la semana */}
+            <div className="grid grid-cols-7 border-b border-white/8">
+              {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => (
+                <div key={d} className="text-center text-xs text-muted-foreground py-2 font-medium">{d}</div>
+              ))}
+            </div>
+
+            {/* Días */}
+            <div className="grid grid-cols-7 p-2 gap-1">
+              {calDays.map((day) => {
+                const inMonth  = isSameMonth(day, pickerMonth)
+                const isSelected = selectedDate && isSameDay(day, selectedDate)
+                const isDisabled = isPast(startOfDay(day)) && !isToday(day)
+                const hasAppts = existingAppointments.some((a) => isSameDay(parseISO(a.scheduled_at), day))
+
+                return (
+                  <button
+                    key={day.toISOString()}
+                    type="button"
+                    disabled={isDisabled || !inMonth}
+                    onClick={() => { setSelectedDate(day); setSelectedTime(null) }}
+                    className={`relative flex flex-col items-center justify-center h-9 rounded-lg text-sm transition-all ${
+                      !inMonth || isDisabled
+                        ? 'opacity-25 cursor-not-allowed'
+                        : isSelected
+                          ? 'bg-violet-600 text-white font-semibold shadow-lg shadow-violet-500/20'
+                          : isToday(day)
+                            ? 'border border-violet-500/50 text-violet-400 hover:bg-violet-500/10'
+                            : 'hover:bg-white/10 text-foreground'
+                    }`}
+                  >
+                    {format(day, 'd')}
+                    {hasAppts && inMonth && !isSelected && (
+                      <span className="absolute bottom-1 w-1 h-1 rounded-full bg-violet-400" />
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+
+            {/* Slots de hora */}
+            {selectedDate && (
+              <div className="border-t border-white/8 p-3">
+                <p className="text-xs text-muted-foreground mb-2 capitalize">
+                  {format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}
+                  {service && ` · ${service.duration_minutes} min`}
+                </p>
+                {slots.length === 0 ? (
+                  <p className="text-xs text-muted-foreground text-center py-3">
+                    No hay horarios disponibles para este día
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {slots.map((slot) => (
+                      <button
+                        key={slot}
+                        type="button"
+                        onClick={() => setSelectedTime(slot)}
+                        className={`py-2 rounded-lg text-xs font-semibold tabular-nums transition-all ${
+                          selectedTime === slot
+                            ? 'bg-violet-600 text-white shadow-lg shadow-violet-500/20'
+                            : 'bg-white/5 border border-white/10 text-foreground hover:bg-violet-500/10 hover:border-violet-500/30'
+                        }`}
+                      >
+                        {slot}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Resumen de selección */}
+          {selectedDate && selectedTime && (
+            <p className="text-xs text-violet-400 flex items-center gap-1.5">
+              <CalendarDays className="w-3 h-3" />
+              {format(selectedDate, "d 'de' MMMM", { locale: es })} a las {selectedTime}
+            </p>
+          )}
+        </div>
+
+        {/* Input hidden con el valor final */}
+        <input type="hidden" name="scheduled_at" value={scheduledAt} />
+
+        {/* Notas */}
         <div className="space-y-1.5">
           <Label htmlFor="notes" className="text-xs text-muted-foreground">Notas</Label>
           <Input id="notes" name="notes" placeholder="Notas opcionales..."
@@ -140,8 +312,8 @@ export function AppointmentForm({ customers, services, staff, defaultDate, onClo
         <div className="flex gap-2 pt-2 border-t border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}
             className="flex-1 border-white/10 hover:bg-white/5">Cancelar</Button>
-          <Button type="submit" disabled={isPending}
-            className="flex-1 bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20">
+          <Button type="submit" disabled={isPending || !scheduledAt}
+            className="flex-1 bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 disabled:opacity-50">
             {isPending ? 'Guardando...' : 'Crear cita'}
           </Button>
         </div>

@@ -1,12 +1,16 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import { format, startOfWeek, addDays, isSameDay, parseISO, isToday, addMinutes, formatDistanceToNow, isPast } from 'date-fns'
+import {
+  format, startOfWeek, addDays, isSameDay, parseISO, isToday, addMinutes,
+  formatDistanceToNow, isPast, startOfMonth, endOfMonth, isSameMonth,
+} from 'date-fns'
 import { es } from 'date-fns/locale'
 import {
   ChevronLeft, ChevronRight, Plus, CalendarDays, Globe,
   User, Scissors, Clock, DollarSign, CheckCircle2, XCircle,
   Trash2, MessageSquare, ChevronDown, ChevronUp, TrendingUp, Phone, Users2,
+  LayoutGrid, Rows3, AlignLeft,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AppointmentForm } from '@/components/tenant/AppointmentForm'
@@ -46,10 +50,14 @@ interface Props {
   bookingMode:        string
 }
 
+type CalView = 'dia' | 'semana' | 'mes'
+
 export function AgendaView({ appointments, publicAppointments, customers, services, staff, bookingMode }: Props) {
   const [tab, setTab]               = useState<'citas' | 'web'>('citas')
+  const [calView, setCalView]       = useState<CalView>('semana')
   const [selectedDate, setDate]     = useState(new Date())
   const [weekStart, setWeekStart]   = useState(startOfWeek(new Date(), { weekStartsOn: 1 }))
+  const [monthStart, setMonthStart] = useState(startOfMonth(new Date()))
   const [showForm, setShowForm]     = useState(false)
   const [staffFilter, setStaffFilter] = useState<string>('todos')
 
@@ -93,21 +101,44 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
       {/* ── TAB CITAS ─────────────────────────────────────────────── */}
       {tab === 'citas' && (
         <div className="space-y-4">
-          {/* Header del día */}
-          <div className="flex items-center justify-between">
+          {/* Header con toggles de vista */}
+          <div className="flex items-center justify-between gap-3 flex-wrap">
             <div>
               <h2 className="text-lg font-semibold capitalize">
-                {format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}
+                {calView === 'mes'
+                  ? format(monthStart, 'MMMM yyyy', { locale: es })
+                  : calView === 'semana'
+                    ? `Semana del ${format(weekStart, "d 'de' MMMM", { locale: es })}`
+                    : format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}
               </h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                {active.length} cita{active.length !== 1 ? 's' : ''}
-                {totalMinutes > 0 && ` · ${Math.floor(totalMinutes / 60)}h${totalMinutes % 60 > 0 ? ` ${totalMinutes % 60}min` : ''}`}
-              </p>
+              {calView === 'dia' && (
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  {active.length} cita{active.length !== 1 ? 's' : ''}
+                  {totalMinutes > 0 && ` · ${Math.floor(totalMinutes / 60)}h${totalMinutes % 60 > 0 ? ` ${totalMinutes % 60}min` : ''}`}
+                </p>
+              )}
             </div>
-            <Button onClick={() => setShowForm(true)}
-              className="bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 gap-2">
-              <Plus className="w-4 h-4" /> Nueva cita
-            </Button>
+            <div className="flex items-center gap-2">
+              {/* Toggle de vistas */}
+              <div className="flex gap-0.5 p-1 rounded-lg bg-white/5 border border-white/10">
+                {([
+                  { v: 'dia' as CalView,    icon: AlignLeft,   label: 'Día' },
+                  { v: 'semana' as CalView, icon: Rows3,        label: 'Semana' },
+                  { v: 'mes' as CalView,    icon: LayoutGrid,   label: 'Mes' },
+                ]).map(({ v, icon: Icon, label }) => (
+                  <button key={v} onClick={() => setCalView(v)} title={label}
+                    className={`p-1.5 rounded-md transition-all ${
+                      calView === v ? 'bg-violet-600 text-white' : 'text-muted-foreground hover:text-foreground'
+                    }`}>
+                    <Icon className="w-3.5 h-3.5" />
+                  </button>
+                ))}
+              </div>
+              <Button onClick={() => setShowForm(true)}
+                className="bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 gap-2">
+                <Plus className="w-4 h-4" /> Nueva cita
+              </Button>
+            </div>
           </div>
 
           {/* Filtro por empleado */}
@@ -129,92 +160,134 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
             </div>
           )}
 
-          {/* Calendario semanal */}
-          <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-            <div className="flex items-center justify-between mb-3">
-              <button onClick={() => setWeekStart(addDays(weekStart, -7))}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <span className="text-sm font-medium capitalize">
-                {format(weekStart, 'MMMM yyyy', { locale: es })}
-              </span>
-              <button onClick={() => setWeekStart(addDays(weekStart, 7))}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="grid grid-cols-7 gap-1">
-              {weekDays.map((day) => {
-                const count  = appointments.filter((a) => isSameDay(parseISO(a.scheduled_at), day) && a.status !== 'cancelada').length
-                const active = isSameDay(day, selectedDate)
-                const today  = isToday(day)
-                return (
-                  <button key={day.toISOString()} onClick={() => setDate(day)}
-                    className={`flex flex-col items-center py-2.5 rounded-xl transition-all duration-150 ${
-                      active ? 'bg-violet-600 text-white shadow-lg shadow-violet-500/20'
-                             : 'hover:bg-white/10 text-muted-foreground hover:text-foreground'
-                    }`}>
-                    <span className={`text-xs mb-1 ${active ? 'text-violet-200' : ''}`}>
-                      {format(day, 'EEE', { locale: es })}
-                    </span>
-                    <span className={`text-sm font-bold ${today && !active ? 'text-violet-400' : ''}`}>
-                      {format(day, 'd')}
-                    </span>
-                    {count > 0 ? (
-                      <span className={`mt-1 text-xs font-semibold ${active ? 'text-violet-200' : 'text-violet-400'}`}>
-                        {count}
-                      </span>
-                    ) : <span className="mt-1 h-4" />}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {showForm && (
-            <AppointmentForm customers={customers} services={services} staff={staff} defaultDate={selectedDate} onClose={() => setShowForm(false)} />
+          {/* ── VISTA MENSUAL ── */}
+          {calView === 'mes' && (
+            <MonthView
+              monthStart={monthStart}
+              appointments={appointments}
+              selectedDate={selectedDate}
+              onSelectDate={(d) => { setDate(d); setWeekStart(startOfWeek(d, { weekStartsOn: 1 })); setCalView('dia') }}
+              onPrev={() => setMonthStart(m => { const p = new Date(m); p.setMonth(p.getMonth() - 1); return startOfMonth(p) })}
+              onNext={() => setMonthStart(m => { const n = new Date(m); n.setMonth(n.getMonth() + 1); return startOfMonth(n) })}
+            />
           )}
 
-          {/* Timeline */}
-          {dayAppointments.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-16 text-center rounded-2xl border border-dashed border-white/10">
-              <div className="p-4 rounded-2xl bg-white/5 mb-4">
-                <CalendarDays className="w-7 h-7 text-muted-foreground" />
-              </div>
-              <p className="font-medium">Sin citas para este día</p>
-              <button onClick={() => setShowForm(true)} className="text-sm text-violet-400 hover:text-violet-300 mt-2 transition-colors">
-                + Agregar cita
-              </button>
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-white/10 bg-white/5 overflow-hidden">
-              <div className="flex items-center gap-3 px-5 py-3 border-b border-white/8 bg-white/3">
-                <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-                <span className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">
-                  Línea de tiempo — {format(selectedDate, "d 'de' MMMM", { locale: es })}
+          {/* ── VISTA SEMANAL ── */}
+          {calView === 'semana' && (
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
+              <div className="flex items-center justify-between mb-3">
+                <button onClick={() => setWeekStart(addDays(weekStart, -7))}
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <span className="text-sm font-medium capitalize">
+                  {format(weekStart, 'MMMM yyyy', { locale: es })}
                 </span>
+                <button onClick={() => setWeekStart(addDays(weekStart, 7))}
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
+                  <ChevronRight className="w-4 h-4" />
+                </button>
               </div>
-              <div className="divide-y divide-white/5">
-                {dayAppointments.map((appt, index) => {
-                  const customer    = customers.find((c) => c.id === appt.customer_id)
-                  const service     = services.find((s)  => s.id === appt.service_id)
-                  const staffMember = staff.find((s)     => s.id === appt.staff_id)
-                  const startDate   = parseISO(appt.scheduled_at)
-                  const endDate     = addMinutes(startDate, service?.duration_minutes ?? 0)
-                  const startTime   = format(startDate, 'HH:mm')
-                  const endTime     = service ? format(endDate, 'HH:mm') : null
-                  const next        = dayAppointments[index + 1]
-                  const gapMins     = next
-                    ? Math.round((parseISO(next.scheduled_at).getTime() - endDate.getTime()) / 60000)
-                    : null
+              <div className="grid grid-cols-7 gap-1 mb-4">
+                {weekDays.map((day) => {
+                  const count  = appointments.filter((a) => isSameDay(parseISO(a.scheduled_at), day) && a.status !== 'cancelada').length
+                  const active = isSameDay(day, selectedDate)
+                  const today  = isToday(day)
                   return (
-                    <TimelineRow key={appt.id} appointment={appt} customer={customer} service={service}
-                      staffMember={staffMember} startTime={startTime} endTime={endTime} gapMinutes={gapMins} />
+                    <button key={day.toISOString()} onClick={() => { setDate(day); setCalView('dia') }}
+                      className={`flex flex-col items-center py-2.5 rounded-xl transition-all duration-150 ${
+                        active ? 'bg-violet-600 text-white shadow-lg shadow-violet-500/20'
+                               : 'hover:bg-white/10 text-muted-foreground hover:text-foreground'
+                      }`}>
+                      <span className={`text-xs mb-1 ${active ? 'text-violet-200' : ''}`}>
+                        {format(day, 'EEE', { locale: es })}
+                      </span>
+                      <span className={`text-sm font-bold ${today && !active ? 'text-violet-400' : ''}`}>
+                        {format(day, 'd')}
+                      </span>
+                      {count > 0 ? (
+                        <span className={`mt-1 text-xs font-semibold ${active ? 'text-violet-200' : 'text-violet-400'}`}>
+                          {count}
+                        </span>
+                      ) : <span className="mt-1 h-4" />}
+                    </button>
+                  )
+                })}
+              </div>
+              {/* Lista compacta de toda la semana */}
+              <div className="space-y-1">
+                {weekDays.map((day) => {
+                  const dayAppts = appointments
+                    .filter((a) => isSameDay(parseISO(a.scheduled_at), day) && a.status !== 'cancelada')
+                    .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))
+                  if (dayAppts.length === 0) return null
+                  return (
+                    <div key={day.toISOString()} className="flex gap-3 items-start">
+                      <span className="text-xs text-muted-foreground w-6 pt-1 shrink-0 capitalize">
+                        {format(day, 'EEE', { locale: es })}
+                      </span>
+                      <div className="flex-1 flex flex-wrap gap-1">
+                        {dayAppts.map((a) => {
+                          const svc = services.find((s) => s.id === a.service_id)
+                          const cust = customers.find((c) => c.id === a.customer_id)
+                          const dot = STATUS_CONFIG[a.status]?.dot ?? 'bg-zinc-500'
+                          return (
+                            <button key={a.id} onClick={() => { setDate(day); setCalView('dia') }}
+                              className="flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg bg-white/5 border border-white/10 hover:border-violet-500/30 transition-colors">
+                              <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dot}`} />
+                              <span className="font-medium tabular-nums">{format(parseISO(a.scheduled_at), 'HH:mm')}</span>
+                              <span className="text-muted-foreground truncate max-w-[80px]">{cust?.full_name?.split(' ')[0] ?? '—'}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    </div>
                   )
                 })}
               </div>
             </div>
+          )}
+
+          {/* ── VISTA DIARIA ── */}
+          {calView === 'dia' && (
+            <>
+              {/* Navegación de día */}
+              <div className="flex items-center gap-2">
+                <button onClick={() => setDate(addDays(selectedDate, -1))}
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button onClick={() => setDate(new Date())}
+                  className="text-xs text-muted-foreground hover:text-foreground transition-colors px-2">
+                  Hoy
+                </button>
+                <button onClick={() => setDate(addDays(selectedDate, 1))}
+                  className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+
+              {showForm && (
+                <AppointmentForm
+                  customers={customers}
+                  services={services}
+                  staff={staff}
+                  existingAppointments={appointments}
+                  defaultDate={selectedDate}
+                  onClose={() => setShowForm(false)}
+                />
+              )}
+
+              {/* Grid horario — vista diaria */}
+              <DayGrid
+                date={selectedDate}
+                appointments={dayAppointments}
+                customers={customers}
+                services={services}
+                staff={staff}
+                onAddAt={(h) => { setShowForm(true) }}
+              />
+            </>
           )}
         </div>
       )}
@@ -228,6 +301,187 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
           bookingMode={bookingMode}
         />
       )}
+    </div>
+  )
+}
+
+// ─── Vista mensual ────────────────────────────────────────────────────────────
+
+function MonthView({ monthStart, appointments, selectedDate, onSelectDate, onPrev, onNext }: {
+  monthStart:    Date
+  appointments:  Appointment[]
+  selectedDate:  Date
+  onSelectDate:  (d: Date) => void
+  onPrev:        () => void
+  onNext:        () => void
+}) {
+  const calStart = startOfWeek(monthStart, { weekStartsOn: 1 })
+  const calDays  = Array.from({ length: 42 }, (_, i) => addDays(calStart, i))
+
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/5 overflow-hidden">
+      {/* Cabecera */}
+      <div className="flex items-center justify-between px-5 py-3 border-b border-white/8">
+        <button onClick={onPrev} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <span className="text-sm font-semibold capitalize">
+          {format(monthStart, 'MMMM yyyy', { locale: es })}
+        </span>
+        <button onClick={onNext} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+      {/* Días de semana */}
+      <div className="grid grid-cols-7 border-b border-white/8">
+        {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => (
+          <div key={d} className="text-center text-xs text-muted-foreground py-2 font-medium">{d}</div>
+        ))}
+      </div>
+      {/* Cuadrícula */}
+      <div className="grid grid-cols-7">
+        {calDays.map((day, i) => {
+          const inMonth    = isSameMonth(day, monthStart)
+          const isSelected = isSameDay(day, selectedDate)
+          const today      = isToday(day)
+          const dayAppts   = appointments.filter((a) =>
+            isSameDay(parseISO(a.scheduled_at), day) && a.status !== 'cancelada'
+          )
+          return (
+            <button
+              key={day.toISOString()}
+              onClick={() => onSelectDate(day)}
+              className={`flex flex-col p-1.5 min-h-[72px] border-b border-r border-white/5 transition-colors text-left ${
+                !inMonth ? 'opacity-30' : 'hover:bg-white/5'
+              } ${isSelected ? 'bg-violet-500/10' : ''}`}
+            >
+              <span className={`text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full mb-1 ${
+                isSelected
+                  ? 'bg-violet-600 text-white'
+                  : today
+                    ? 'text-violet-400 border border-violet-500/50'
+                    : 'text-foreground'
+              }`}>
+                {format(day, 'd')}
+              </span>
+              <div className="space-y-0.5 flex-1 overflow-hidden">
+                {dayAppts.slice(0, 3).map((a) => {
+                  const dot = STATUS_CONFIG[a.status]?.dot ?? 'bg-zinc-500'
+                  return (
+                    <div key={a.id} className={`flex items-center gap-1 text-xs rounded px-1 py-0.5 bg-white/5`}>
+                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dot}`} />
+                      <span className="text-muted-foreground tabular-nums truncate">{format(parseISO(a.scheduled_at), 'HH:mm')}</span>
+                    </div>
+                  )
+                })}
+                {dayAppts.length > 3 && (
+                  <p className="text-xs text-muted-foreground px-1">+{dayAppts.length - 3} más</p>
+                )}
+              </div>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+// ─── Vista diaria con grid horario ────────────────────────────────────────────
+
+const HOUR_HEIGHT = 64 // px por hora
+const DAY_START   = 8  // 8am
+const DAY_END     = 20 // 8pm
+
+function DayGrid({ date, appointments, customers, services, staff, onAddAt }: {
+  date:         Date
+  appointments: Appointment[]
+  customers:    Customer[]
+  services:     Service[]
+  staff:        StaffRow[]
+  onAddAt:      (hour: number) => void
+}) {
+  const hours = Array.from({ length: DAY_END - DAY_START }, (_, i) => DAY_START + i)
+
+  // Posicionar cada cita en el grid
+  const positioned = appointments.map((a) => {
+    const d       = parseISO(a.scheduled_at)
+    const startH  = d.getHours() + d.getMinutes() / 60
+    const svc     = services.find((s) => s.id === a.service_id)
+    const dur     = (svc?.duration_minutes ?? 30) / 60
+    const top     = (startH - DAY_START) * HOUR_HEIGHT
+    const height  = Math.max(dur * HOUR_HEIGHT, 24)
+    return { ...a, top, height, startH, customer: customers.find((c) => c.id === a.customer_id), svc }
+  }).filter((a) => a.startH >= DAY_START && a.startH < DAY_END)
+
+  if (appointments.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center rounded-2xl border border-dashed border-white/10">
+        <div className="p-4 rounded-2xl bg-white/5 mb-4">
+          <CalendarDays className="w-7 h-7 text-muted-foreground" />
+        </div>
+        <p className="font-medium">Sin citas para este día</p>
+      </div>
+    )
+  }
+
+  return (
+    <div className="rounded-2xl border border-white/10 bg-white/5 overflow-hidden">
+      <div className="flex">
+        {/* Columna de horas */}
+        <div className="w-14 shrink-0 border-r border-white/8">
+          <div className="h-4" /> {/* offset */}
+          {hours.map((h) => (
+            <div key={h} className="flex items-start justify-end pr-3 text-xs text-muted-foreground tabular-nums"
+              style={{ height: HOUR_HEIGHT }}>
+              {h.toString().padStart(2, '0')}:00
+            </div>
+          ))}
+        </div>
+
+        {/* Grid con líneas y citas */}
+        <div className="flex-1 relative">
+          {/* Líneas de hora */}
+          {hours.map((h) => (
+            <div key={h} className="border-b border-white/5 absolute w-full"
+              style={{ top: (h - DAY_START) * HOUR_HEIGHT + 4, height: HOUR_HEIGHT }} />
+          ))}
+
+          {/* Área clickeable (min-height = total horas) */}
+          <div style={{ height: (DAY_END - DAY_START) * HOUR_HEIGHT + 4, position: 'relative' }}>
+            {/* Bloques de citas */}
+            {positioned.map((a) => {
+              const cfg = STATUS_CONFIG[a.status]
+              const isDone = a.status === 'completada' || a.status === 'cancelada'
+              return (
+                <div
+                  key={a.id}
+                  style={{ top: a.top + 4, height: a.height, left: 4, right: 4, position: 'absolute' }}
+                  className={`rounded-lg border px-2 py-1 overflow-hidden cursor-default transition-all ${
+                    isDone
+                      ? 'opacity-50 bg-white/3 border-white/10'
+                      : 'bg-violet-500/15 border-violet-500/30 hover:bg-violet-500/20'
+                  }`}
+                >
+                  <div className="flex items-center gap-1.5">
+                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${cfg?.dot ?? 'bg-zinc-500'}`} />
+                    <span className="text-xs font-semibold tabular-nums text-violet-300">
+                      {format(parseISO(a.scheduled_at), 'HH:mm')}
+                    </span>
+                  </div>
+                  {a.height >= 36 && (
+                    <p className="text-xs font-medium truncate mt-0.5">
+                      {a.customer?.full_name ?? 'Sin nombre'}
+                    </p>
+                  )}
+                  {a.height >= 52 && a.svc && (
+                    <p className="text-xs text-muted-foreground truncate">{a.svc.name}</p>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
