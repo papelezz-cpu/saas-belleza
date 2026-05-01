@@ -114,7 +114,7 @@ export default async function DashboardPage() {
       )}
 
       {/* Mini agenda del día */}
-      {agendaActiva && todayAppointments && todayAppointments.length > 0 && (
+      {agendaActiva && (
         <div>
           <div className="flex items-center justify-between mb-3">
             <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-2">
@@ -125,6 +125,16 @@ export default async function DashboardPage() {
             </Link>
           </div>
           <div className="rounded-2xl border border-white/10 bg-white/5 overflow-hidden">
+            {!todayAppointments || todayAppointments.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-10 text-center">
+                <CalendarDays className="w-8 h-8 text-muted-foreground mb-3 opacity-40" />
+                <p className="text-sm text-muted-foreground">Sin citas para hoy</p>
+                <Link href="/dashboard/agenda"
+                  className="text-xs text-violet-400 hover:text-violet-300 mt-2 transition-colors">
+                  + Agregar cita
+                </Link>
+              </div>
+            ) : (
             <div className="divide-y divide-white/5">
               {todayAppointments.map((appt) => {
                 const customer = customers?.find((c) => c.id === appt.customer_id)
@@ -164,6 +174,7 @@ export default async function DashboardPage() {
                 )
               })}
             </div>
+            )}
           </div>
         </div>
       )}
