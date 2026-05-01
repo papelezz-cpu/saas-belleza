@@ -1,49 +1,77 @@
 'use server'
 
 import { createServiceClient } from '@/lib/supabase/service'
+import { createClient as createAnonClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/supabase/types'
+
+// Cliente anon para lecturas públicas (RLS habilitado)
+function createPublicClient() {
+  return createAnonClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  )
+}
 
 export async function getBookingPageData(slug: string) {
-  const supabase = createServiceClient()
+  try {
+    const supabase = createPublicClient()
 
-  const { data: tenant } = await supabase
-    .from('tenants')
-    .select('id, name, brand_color, booking_mode, business_type')
-    .eq('slug', slug)
-    .eq('is_active', true)
-    .single()
-
-  if (!tenant) return null
-
-  const [{ data: services }, { data: appointments }, { data: staff }, { data: staffServices }] = await Promise.all([
-    supabase
-      .from('services')
-      .select('id, name, description, duration_minutes, price')
-      .eq('tenant_id', tenant.id)
+    const { data: tenant, error: tenantError } = await supabase
+      .from('tenants')
+      .select('id, name, brand_color, booking_mode, business_type')
+      .eq('slug', slug)
       .eq('is_active', true)
-      .order('name'),
-    supabase
-      .from('appointments')
-      .select('scheduled_at, service_id, staff_id')
-      .eq('tenant_id', tenant.id)
-      .neq('status', 'cancelada')
-      .gte('scheduled_at', new Date().toISOString()),
-    supabase
-      .from('staff')
-      .select('id, full_name, speciality')
-      .eq('tenant_id', tenant.id)
-      .eq('is_active', true)
-      .order('full_name'),
-    supabase
-      .from('staff_services')
-      .select('staff_id, service_id'),
-  ])
+      .single()
 
-  return {
-    tenant,
-    services:      services      ?? [],
-    appointments:  appointments  ?? [],
-    staff:         staff         ?? [],
-    staffServices: staffServices ?? [],
+    if (tenantError || !tenant) {
+      console.error('[booking] tenant error:', tenantError?.message, 'slug:', slug)
+      return null
+    }
+
+    const [
+      { data: services, error: svcErr },
+      { data: appointments, error: apptErr },
+      { data: staff, error: staffErr },
+      { data: staffServices, error: ssErr },
+    ] = await Promise.all([
+      supabase
+        .from('services')
+        .select('id, name, description, duration_minutes, price')
+        .eq('tenant_id', tenant.id)
+        .eq('is_active', true)
+        .order('name'),
+      supabase
+        .from('appointments')
+        .select('scheduled_at, service_id, staff_id')
+        .eq('tenant_id', tenant.id)
+        .neq('status', 'cancelada')
+        .gte('scheduled_at', new Date().toISOString()),
+      supabase
+        .from('staff')
+        .select('id, full_name, speciality')
+        .eq('tenant_id', tenant.id)
+        .eq('is_active', true)
+        .order('full_name'),
+      supabase
+        .from('staff_services')
+        .select('staff_id, service_id'),
+    ])
+
+    if (svcErr)   console.error('[booking] services error:', svcErr.message)
+    if (apptErr)  console.error('[booking] appointments error:', apptErr.message)
+    if (staffErr) console.error('[booking] staff error:', staffErr.message)
+    if (ssErr)    console.error('[booking] staff_services error:', ssErr.message)
+
+    return {
+      tenant,
+      services:      services      ?? [],
+      appointments:  appointments  ?? [],
+      staff:         staff         ?? [],
+      staffServices: staffServices ?? [],
+    }
+  } catch (err) {
+    console.error('[booking] unexpected error:', err)
+    return null
   }
 }
 
@@ -56,19 +84,25 @@ async function autoAssignStaff(
 ): Promise<string | null> {
   const date = scheduledAt.slice(0, 10)
 
-  // Empleados que ofrecen ese servicio
   const { data: eligible } = await supabase
     .from('staff_services')
-    .select('staff_id, staff(id, full_name, is_active)')
+    .select('staff_id')
     .eq('service_id', serviceId)
 
   if (!eligible?.length) return null
 
-  const activeStaffIds = eligible
-    .filter((e: any) => e.staff?.is_active)
-    .map((e: any) => e.staff_id as string)
+  const staffIds = eligible.map((e) => e.staff_id)
 
-  if (!activeStaffIds.length) return null
+  // Verificar cuáles están activos
+  const { data: activeStaff } = await supabase
+    .from('staff')
+    .select('id')
+    .eq('tenant_id', tenantId)
+    .eq('is_active', true)
+    .in('id', staffIds)
+
+  const activeIds = (activeStaff ?? []).map((s) => s.id)
+  if (!activeIds.length) return null
 
   // Contar citas del día por empleado
   const { data: todayCitas } = await supabase
@@ -78,18 +112,17 @@ async function autoAssignStaff(
     .neq('status', 'cancelada')
     .gte('scheduled_at', `${date}T00:00:00`)
     .lte('scheduled_at', `${date}T23:59:59`)
-    .in('staff_id', activeStaffIds)
+    .in('staff_id', activeIds)
 
   const counts: Record<string, number> = {}
-  activeStaffIds.forEach((id) => { counts[id] = 0 })
-  todayCitas?.forEach((c: any) => {
+  activeIds.forEach((id) => { counts[id] = 0 })
+  todayCitas?.forEach((c) => {
     if (c.staff_id && counts[c.staff_id] !== undefined) counts[c.staff_id]++
   })
 
-  // Elegir el que tiene menos citas
-  return activeStaffIds.reduce((best, id) =>
+  return activeIds.reduce((best, id) =>
     counts[id] < counts[best] ? id : best
-  , activeStaffIds[0])
+  , activeIds[0])
 }
 
 export async function createPublicAppointment(formData: FormData) {
@@ -120,12 +153,10 @@ export async function createPublicAppointment(formData: FormData) {
 
   const status = tenant.booking_mode === 'manual' ? 'pendiente' : 'confirmada'
 
-  // Resolver empleado: explícito o auto-asignar
   const staffId = staffIdRaw === 'auto' || !staffIdRaw
     ? await autoAssignStaff(supabase, tenantId, serviceId, scheduled_at)
     : staffIdRaw
 
-  // Buscar o crear cliente
   let customerId: string | null = null
   if (phone) {
     const { data: existing } = await supabase
