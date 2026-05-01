@@ -12,16 +12,17 @@ export default async function AgendaPage() {
     { data: publicAppointments },
     { data: customers },
     { data: services },
+    { data: staff },
     { data: tenant },
   ] = await Promise.all([
     supabase
       .from('appointments')
-      .select('id, scheduled_at, status, notes, reminder_sent, customer_id, service_id, source, created_at')
+      .select('id, scheduled_at, status, notes, reminder_sent, customer_id, service_id, source, created_at, staff_id')
       .eq('tenant_id', user.tenantId!)
       .order('scheduled_at', { ascending: true }),
     supabase
       .from('appointments')
-      .select('id, scheduled_at, created_at, status, notes, customer_id, service_id')
+      .select('id, scheduled_at, created_at, status, notes, customer_id, service_id, staff_id')
       .eq('tenant_id', user.tenantId!)
       .eq('source', 'public')
       .order('created_at', { ascending: false }),
@@ -36,6 +37,12 @@ export default async function AgendaPage() {
       .eq('tenant_id', user.tenantId!)
       .eq('is_active', true)
       .order('name'),
+    supabase
+      .from('staff')
+      .select('*')
+      .eq('tenant_id', user.tenantId!)
+      .eq('is_active', true)
+      .order('full_name'),
     supabase
       .from('tenants')
       .select('booking_mode')
@@ -60,6 +67,7 @@ export default async function AgendaPage() {
         publicAppointments={publicAppointments ?? []}
         customers={customers ?? []}
         services={services ?? []}
+        staff={staff ?? []}
         bookingMode={tenant?.booking_mode ?? 'auto'}
       />
     </div>

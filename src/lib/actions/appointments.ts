@@ -10,9 +10,10 @@ export async function createAppointment(formData: FormData) {
   const supabase = await createClient()
 
   const customer_id  = (formData.get('customer_id') as string) || null
-  const service_id   = (formData.get('service_id') as string) || null
+  const service_id   = (formData.get('service_id')  as string) || null
+  const staff_id     = (formData.get('staff_id')    as string) || null
   const scheduled_at = formData.get('scheduled_at') as string
-  const notes        = (formData.get('notes') as string) || null
+  const notes        = (formData.get('notes')       as string) || null
 
   if (!scheduled_at) return { error: 'La fecha y hora son obligatorias.' }
 
@@ -20,6 +21,7 @@ export async function createAppointment(formData: FormData) {
     tenant_id: user.tenantId!,
     customer_id,
     service_id,
+    staff_id,
     scheduled_at,
     notes,
     status: 'pendiente',

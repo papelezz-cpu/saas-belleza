@@ -12,6 +12,7 @@ import {
   BookOpen,
   CalendarDays,
   Users,
+  Users2,
   DollarSign,
   MessageCircle,
   Settings,
@@ -83,8 +84,9 @@ export function TenantSidebar({ tenantName, activeModules, userEmail, fullName, 
         <div className="pt-4 pb-1.5 px-3">
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">General</p>
         </div>
-        <NavItem href="/dashboard/clientes" label="Clientes" icon={Users} active={pathname.startsWith('/dashboard/clientes')} />
-        <NavItem href="/dashboard/configuracion" label="Configuración" icon={Settings} active={pathname.startsWith('/dashboard/configuracion')} />
+        <NavItem href="/dashboard/equipo"       label="Equipo"         icon={Users2}   active={pathname.startsWith('/dashboard/equipo')} />
+        <NavItem href="/dashboard/clientes"     label="Clientes"       icon={Users}    active={pathname.startsWith('/dashboard/clientes')} />
+        <NavItem href="/dashboard/configuracion" label="Configuración"  icon={Settings} active={pathname.startsWith('/dashboard/configuracion')} />
       </nav>
 
       {/* Footer */}

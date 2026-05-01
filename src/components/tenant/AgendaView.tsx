@@ -6,21 +6,21 @@ import { es } from 'date-fns/locale'
 import {
   ChevronLeft, ChevronRight, Plus, CalendarDays, Globe,
   User, Scissors, Clock, DollarSign, CheckCircle2, XCircle,
-  Trash2, MessageSquare, ChevronDown, ChevronUp, TrendingUp, Phone,
+  Trash2, MessageSquare, ChevronDown, ChevronUp, TrendingUp, Phone, Users2,
 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AppointmentForm } from '@/components/tenant/AppointmentForm'
 import { updateAppointmentStatus, deleteAppointment } from '@/lib/actions/appointments'
 import { toast } from 'sonner'
-import type { Database, AppointmentStatus } from '@/lib/supabase/types'
+import type { Database, AppointmentStatus, StaffRow } from '@/lib/supabase/types'
 
 type Appointment = Pick<
   Database['public']['Tables']['appointments']['Row'],
-  'id' | 'scheduled_at' | 'status' | 'notes' | 'reminder_sent' | 'customer_id' | 'service_id'
+  'id' | 'scheduled_at' | 'status' | 'notes' | 'reminder_sent' | 'customer_id' | 'service_id' | 'staff_id'
 >
 type PublicAppointment = Pick<
   Database['public']['Tables']['appointments']['Row'],
-  'id' | 'scheduled_at' | 'created_at' | 'status' | 'notes' | 'customer_id' | 'service_id'
+  'id' | 'scheduled_at' | 'created_at' | 'status' | 'notes' | 'customer_id' | 'service_id' | 'staff_id'
 >
 type Customer = Pick<Database['public']['Tables']['customers']['Row'], 'id' | 'full_name' | 'phone' | 'email'>
 type Service  = Pick<Database['public']['Tables']['services']['Row'],  'id' | 'name' | 'duration_minutes' | 'price'>
@@ -42,18 +42,24 @@ interface Props {
   publicAppointments: PublicAppointment[]
   customers:          Customer[]
   services:           Service[]
+  staff:              StaffRow[]
   bookingMode:        string
 }
 
-export function AgendaView({ appointments, publicAppointments, customers, services, bookingMode }: Props) {
+export function AgendaView({ appointments, publicAppointments, customers, services, staff, bookingMode }: Props) {
   const [tab, setTab]               = useState<'citas' | 'web'>('citas')
   const [selectedDate, setDate]     = useState(new Date())
   const [weekStart, setWeekStart]   = useState(startOfWeek(new Date(), { weekStartsOn: 1 }))
   const [showForm, setShowForm]     = useState(false)
+  const [staffFilter, setStaffFilter] = useState<string>('todos')
 
-  const weekDays        = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const dayAppointments = [...appointments.filter((a) => isSameDay(parseISO(a.scheduled_at), selectedDate))]
-    .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))
+  const weekDays = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+
+  const dayAppointments = [...appointments.filter((a) => {
+    if (!isSameDay(parseISO(a.scheduled_at), selectedDate)) return false
+    if (staffFilter !== 'todos' && a.staff_id !== staffFilter) return false
+    return true
+  })].sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))
 
   const pendingWeb = publicAppointments.filter((a) => a.status === 'pendiente').length
 
@@ -104,6 +110,25 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
             </Button>
           </div>
 
+          {/* Filtro por empleado */}
+          {staff.length > 0 && (
+            <div className="flex items-center gap-2 flex-wrap">
+              <Users2 className="w-3.5 h-3.5 text-muted-foreground" />
+              <div className="flex gap-1.5 p-1 rounded-xl bg-white/5 border border-white/10 flex-wrap">
+                <button onClick={() => setStaffFilter('todos')}
+                  className={`text-xs px-3 py-1.5 rounded-lg transition-all ${staffFilter === 'todos' ? 'bg-violet-600 text-white' : 'text-muted-foreground hover:text-foreground'}`}>
+                  Todos
+                </button>
+                {staff.map((s) => (
+                  <button key={s.id} onClick={() => setStaffFilter(s.id)}
+                    className={`text-xs px-3 py-1.5 rounded-lg transition-all ${staffFilter === s.id ? 'bg-violet-600 text-white' : 'text-muted-foreground hover:text-foreground'}`}>
+                    {s.full_name.split(' ')[0]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Calendario semanal */}
           <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
             <div className="flex items-center justify-between mb-3">
@@ -148,7 +173,7 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
           </div>
 
           {showForm && (
-            <AppointmentForm customers={customers} services={services} defaultDate={selectedDate} onClose={() => setShowForm(false)} />
+            <AppointmentForm customers={customers} services={services} staff={staff} defaultDate={selectedDate} onClose={() => setShowForm(false)} />
           )}
 
           {/* Timeline */}
@@ -172,19 +197,20 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
               </div>
               <div className="divide-y divide-white/5">
                 {dayAppointments.map((appt, index) => {
-                  const customer  = customers.find((c) => c.id === appt.customer_id)
-                  const service   = services.find((s)  => s.id === appt.service_id)
-                  const startDate = parseISO(appt.scheduled_at)
-                  const endDate   = addMinutes(startDate, service?.duration_minutes ?? 0)
-                  const startTime = format(startDate, 'HH:mm')
-                  const endTime   = service ? format(endDate, 'HH:mm') : null
-                  const next      = dayAppointments[index + 1]
-                  const gapMins   = next
+                  const customer    = customers.find((c) => c.id === appt.customer_id)
+                  const service     = services.find((s)  => s.id === appt.service_id)
+                  const staffMember = staff.find((s)     => s.id === appt.staff_id)
+                  const startDate   = parseISO(appt.scheduled_at)
+                  const endDate     = addMinutes(startDate, service?.duration_minutes ?? 0)
+                  const startTime   = format(startDate, 'HH:mm')
+                  const endTime     = service ? format(endDate, 'HH:mm') : null
+                  const next        = dayAppointments[index + 1]
+                  const gapMins     = next
                     ? Math.round((parseISO(next.scheduled_at).getTime() - endDate.getTime()) / 60000)
                     : null
                   return (
                     <TimelineRow key={appt.id} appointment={appt} customer={customer} service={service}
-                      startTime={startTime} endTime={endTime} gapMinutes={gapMins} />
+                      staffMember={staffMember} startTime={startTime} endTime={endTime} gapMinutes={gapMins} />
                   )
                 })}
               </div>
@@ -208,8 +234,8 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
 
 // ─── Timeline row ─────────────────────────────────────────────────────────────
 
-function TimelineRow({ appointment, customer, service, startTime, endTime, gapMinutes }: {
-  appointment: Appointment; customer?: Customer; service?: Service
+function TimelineRow({ appointment, customer, service, staffMember, startTime, endTime, gapMinutes }: {
+  appointment: Appointment; customer?: Customer; service?: Service; staffMember?: StaffRow
   startTime: string; endTime: string | null; gapMinutes: number | null
 }) {
   const [isPending, startTransition] = useTransition()
@@ -261,6 +287,12 @@ function TimelineRow({ appointment, customer, service, startTime, endTime, gapMi
                   <Scissors className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
                   <span className="text-sm text-muted-foreground">{service.name}</span>
                   <span className="text-sm font-semibold">${Number(service.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
+                </div>
+              )}
+              {staffMember && (
+                <div className="flex items-center gap-2">
+                  <Users2 className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                  <span className="text-sm text-muted-foreground">{staffMember.full_name}</span>
                 </div>
               )}
               {appointment.notes && <p className="text-xs text-muted-foreground mt-1 italic">"{appointment.notes}"</p>}

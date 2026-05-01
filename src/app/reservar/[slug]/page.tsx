@@ -17,6 +17,8 @@ export default async function ReservarPage({ params }: Props) {
       tenant={data.tenant}
       services={data.services}
       existingAppointments={data.appointments}
+      staff={data.staff}
+      staffServices={data.staffServices}
     />
   )
 }
