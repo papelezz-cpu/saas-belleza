@@ -77,7 +77,7 @@ export async function getBookingPageData(slug: string) {
 
 // Auto-asignación: empleado con menos citas ese día que ofrezca el servicio
 async function autoAssignStaff(
-  supabase: ReturnType<typeof createServiceClient>,
+  supabase: ReturnType<typeof createPublicClient>,
   tenantId:    string,
   serviceId:   string,
   scheduledAt: string,
@@ -126,7 +126,7 @@ async function autoAssignStaff(
 }
 
 export async function createPublicAppointment(formData: FormData) {
-  const supabase = createServiceClient()
+  const supabase = createPublicClient()
 
   const tenantId   = formData.get('tenant_id')  as string
   const serviceId  = formData.get('service_id') as string
