@@ -239,15 +239,46 @@ function TimelineRow({ appointment, customer, service, staffMember, startTime, e
   startTime: string; endTime: string | null; gapMinutes: number | null
 }) {
   const [isPending, startTransition] = useTransition()
-  const [expanded, setExpanded]      = useState(false)
+  const [showPayment, setShowPayment] = useState(false)
+  const [paymentMethod, setPaymentMethod] = useState<'efectivo' | 'transferencia' | 'tarjeta'>('efectivo')
+
   const cfg        = STATUS_CONFIG[appointment.status]
   const nextStatus = NEXT_STATUS[appointment.status]
   const isDone     = appointment.status === 'completada' || appointment.status === 'cancelada'
+  const isConfirmada = appointment.status === 'confirmada'
 
   function handle(status: AppointmentStatus) {
     startTransition(async () => {
       const result = await updateAppointmentStatus(appointment.id, status)
       if (result?.error) toast.error(result.error)
+    })
+  }
+
+  function handleComplete() {
+    // Si hay servicio con precio, mostrar panel de pago antes de completar
+    if (service && Number(service.price) > 0) {
+      setShowPayment(true)
+    } else {
+      handle('completada')
+    }
+  }
+
+  async function handleCompleteWithPayment() {
+    startTransition(async () => {
+      const [statusResult, incomeResult] = await Promise.all([
+        updateAppointmentStatus(appointment.id, 'completada'),
+        import('@/lib/actions/income').then(({ createIncomeRecord }) => {
+          const fd = new FormData()
+          fd.set('amount', String(service?.price ?? 0))
+          fd.set('payment_method', paymentMethod)
+          fd.set('service_id', appointment.service_id ?? '')
+          fd.set('customer_id', appointment.customer_id ?? '')
+          return createIncomeRecord(fd)
+        }),
+      ])
+      if (statusResult?.error) toast.error(statusResult.error)
+      else if (incomeResult?.error) toast.error(incomeResult.error)
+      else { toast.success('Cita completada e ingreso registrado'); setShowPayment(false) }
     })
   }
 
@@ -262,73 +293,114 @@ function TimelineRow({ appointment, customer, service, staffMember, startTime, e
 
   return (
     <div className={isDone ? 'opacity-60' : ''}>
-      <button onClick={() => setExpanded((v) => !v)} className="w-full text-left hover:bg-white/5 transition-colors">
-        <div className="flex items-stretch gap-0">
-          <div className="flex flex-col items-end justify-center px-5 py-4 w-28 shrink-0 border-r border-white/8">
-            <div className="flex items-baseline gap-1">
-              <p className="text-xl font-bold tabular-nums">{startTime}</p>
+      {/* Fila principal */}
+      <div className="flex items-stretch gap-0 hover:bg-white/3 transition-colors">
+        {/* Hora */}
+        <div className="flex flex-col items-end justify-center px-5 py-4 w-28 shrink-0 border-r border-white/8">
+          <p className="text-xl font-bold tabular-nums">{startTime}</p>
+          {endTime && <p className="text-xs text-muted-foreground mt-0.5">→ {endTime}</p>}
+          {service && <p className="text-xs text-muted-foreground">{service.duration_minutes} min</p>}
+        </div>
+
+        {/* Dot + línea */}
+        <div className="flex flex-col items-center w-6 shrink-0 py-4">
+          <div className={`w-3 h-3 rounded-full shrink-0 mt-1 ${cfg.dot}`} />
+          <div className="w-px flex-1 bg-white/10 mt-1" />
+        </div>
+
+        {/* Contenido + acciones */}
+        <div className="flex-1 flex items-center justify-between gap-3 px-4 py-4 min-w-0">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-1">
+              <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+              <span className="font-semibold truncate">{customer?.full_name ?? 'Sin nombre'}</span>
+              {customer?.phone && <span className="text-xs text-muted-foreground hidden sm:inline">{customer.phone}</span>}
             </div>
-            {endTime && <p className="text-xs text-muted-foreground mt-0.5">→ {endTime}</p>}
-            {service && <p className="text-xs text-muted-foreground">{service.duration_minutes} min</p>}
-          </div>
-          <div className="flex flex-col items-center w-6 shrink-0 py-4">
-            <div className={`w-3 h-3 rounded-full shrink-0 mt-1 ${cfg.dot}`} />
-            <div className="w-px flex-1 bg-white/10 mt-1" />
-          </div>
-          <div className="flex-1 flex items-center justify-between gap-3 px-4 py-4 min-w-0">
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 mb-1">
-                <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                <span className="font-semibold truncate">{customer?.full_name ?? 'Sin nombre'}</span>
-                {customer?.phone && <span className="text-xs text-muted-foreground hidden sm:inline">{customer.phone}</span>}
+            {service && (
+              <div className="flex items-center gap-2">
+                <Scissors className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                <span className="text-sm text-muted-foreground">{service.name}</span>
+                <span className="text-sm font-semibold">${Number(service.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
               </div>
-              {service && (
-                <div className="flex items-center gap-2">
-                  <Scissors className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                  <span className="text-sm text-muted-foreground">{service.name}</span>
-                  <span className="text-sm font-semibold">${Number(service.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
-                </div>
-              )}
-              {staffMember && (
-                <div className="flex items-center gap-2">
-                  <Users2 className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-                  <span className="text-sm text-muted-foreground">{staffMember.full_name}</span>
-                </div>
-              )}
-              {appointment.notes && <p className="text-xs text-muted-foreground mt-1 italic">"{appointment.notes}"</p>}
-            </div>
-            <span className={`shrink-0 text-xs px-2.5 py-1 rounded-full border font-medium ${cfg.badge}`}>{cfg.label}</span>
+            )}
+            {staffMember && (
+              <div className="flex items-center gap-2">
+                <Users2 className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                <span className="text-sm text-muted-foreground">{staffMember.full_name}</span>
+              </div>
+            )}
+            {appointment.notes && <p className="text-xs text-muted-foreground mt-1 italic">"{appointment.notes}"</p>}
+          </div>
+
+          {/* Acciones directas */}
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className={`text-xs px-2.5 py-1 rounded-full border font-medium ${cfg.badge}`}>{cfg.label}</span>
+            {!isDone && (
+              <>
+                {nextStatus === 'confirmada' && (
+                  <Button size="sm" onClick={() => handle('confirmada')} disabled={isPending}
+                    className="bg-violet-600 hover:bg-violet-500 text-white text-xs gap-1 shadow-violet-500/20 h-7 px-2.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Confirmar
+                  </Button>
+                )}
+                {nextStatus === 'completada' && (
+                  <Button size="sm" onClick={handleComplete} disabled={isPending}
+                    className="bg-emerald-600 hover:bg-emerald-500 text-white text-xs gap-1 h-7 px-2.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" /> Completar
+                  </Button>
+                )}
+                <Button size="sm" variant="outline" onClick={() => handle('cancelada')} disabled={isPending}
+                  className="border-white/10 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400 h-7 px-2">
+                  <XCircle className="w-3.5 h-3.5" />
+                </Button>
+                <Button size="sm" variant="outline" onClick={handleDelete} disabled={isPending}
+                  className="border-white/10 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400 h-7 px-2">
+                  <Trash2 className="w-3.5 h-3.5" />
+                </Button>
+              </>
+            )}
+            {isDone && (
+              <Button size="sm" variant="outline" onClick={handleDelete} disabled={isPending}
+                className="border-white/10 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400 h-7 px-2">
+                <Trash2 className="w-3.5 h-3.5" />
+              </Button>
+            )}
           </div>
         </div>
-      </button>
+      </div>
 
-      {expanded && !isDone && (
-        <div className="flex gap-2 px-5 pb-4 ml-28 pl-10">
-          {nextStatus && (
-            <Button size="sm" onClick={() => handle(nextStatus)} disabled={isPending}
-              className="bg-violet-600 hover:bg-violet-500 text-white text-xs gap-1.5 shadow-lg shadow-violet-500/20">
-              <CheckCircle2 className="w-3.5 h-3.5" /> Marcar {STATUS_CONFIG[nextStatus].label.toLowerCase()}
+      {/* Panel de pago al completar */}
+      {showPayment && (
+        <div className="mx-5 mb-3 ml-34 pl-10 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
+          <p className="text-sm font-semibold mb-3 flex items-center gap-2">
+            <DollarSign className="w-4 h-4 text-emerald-400" />
+            Registrar cobro — ${Number(service?.price ?? 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+          </p>
+          <div className="flex gap-2 mb-3">
+            {(['efectivo', 'transferencia', 'tarjeta'] as const).map((m) => (
+              <button key={m} onClick={() => setPaymentMethod(m)}
+                className={`flex-1 text-xs py-2 rounded-lg border capitalize transition-all ${
+                  paymentMethod === m
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'border-white/10 text-muted-foreground hover:text-foreground hover:bg-white/5'
+                }`}>
+                {m}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => setShowPayment(false)} disabled={isPending}
+              className="flex-1 border-white/10 hover:bg-white/5 text-xs">Cancelar</Button>
+            <Button size="sm" onClick={handleCompleteWithPayment} disabled={isPending}
+              className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              {isPending ? 'Guardando...' : 'Confirmar cobro'}
             </Button>
-          )}
-          <Button size="sm" variant="outline" onClick={() => handle('cancelada')} disabled={isPending}
-            className="text-xs border-white/10 hover:bg-white/5 gap-1">
-            <XCircle className="w-3.5 h-3.5" /> Cancelar
-          </Button>
-          <Button size="sm" variant="outline" onClick={handleDelete} disabled={isPending}
-            className="border-white/10 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400">
-            <Trash2 className="w-3.5 h-3.5" />
-          </Button>
-        </div>
-      )}
-      {expanded && isDone && (
-        <div className="px-5 pb-4 ml-28 pl-10">
-          <Button size="sm" variant="outline" onClick={handleDelete} disabled={isPending}
-            className="text-xs border-white/10 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400 gap-1.5">
-            <Trash2 className="w-3 h-3" /> Eliminar
-          </Button>
+          </div>
         </div>
       )}
 
+      {/* Brecha entre citas */}
       {gapMinutes !== null && gapMinutes >= 15 && (
         <div className="flex items-center gap-3 px-5 py-2 ml-28 pl-10">
           <div className="flex-1 h-px bg-white/5" />
@@ -441,10 +513,12 @@ function WebBookingRow({ appointment, customer, service, bookingMode }: {
 }) {
   const [isPending, startTransition] = useTransition()
   const [open, setOpen]              = useState(false)
+
   const cfg       = STATUS_CONFIG[appointment.status]
   const scheduled = parseISO(appointment.scheduled_at)
   const created   = parseISO(appointment.created_at)
   const endTime   = service ? format(addMinutes(scheduled, service.duration_minutes), 'HH:mm') : null
+  const isPendiente = appointment.status === 'pendiente' && bookingMode === 'manual'
 
   function handle(status: AppointmentStatus) {
     startTransition(async () => {
@@ -455,119 +529,104 @@ function WebBookingRow({ appointment, customer, service, bookingMode }: {
   }
 
   return (
-    <div>
-      <button onClick={() => setOpen((v) => !v)} className="w-full text-left hover:bg-white/5 transition-colors">
-        <div className="flex items-center px-5 py-4 gap-4">
-          <div className={`w-1 h-10 rounded-full shrink-0 ${cfg.dot}`} />
-          <div className="w-28 shrink-0">
-            <div className="flex items-baseline gap-1">
-              <span className="text-xl font-bold tabular-nums">{format(scheduled, 'HH:mm')}</span>
-              {endTime && <span className="text-xs text-muted-foreground">→{endTime}</span>}
-            </div>
-            <span className="text-xs text-muted-foreground capitalize">
-              {isToday(scheduled) ? 'Hoy' : format(scheduled, "d MMM", { locale: es })}
-            </span>
-          </div>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
-              <span className="font-semibold truncate">{customer?.full_name ?? 'Sin nombre'}</span>
-            </div>
-            {customer?.phone && (
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <Phone className="w-3 h-3 text-muted-foreground" />
-                <span className="text-xs text-muted-foreground">{customer.phone}</span>
-              </div>
-            )}
-          </div>
-          <div className="flex-1 min-w-0 hidden sm:block">
-            {service && (
-              <>
-                <div className="flex items-center gap-1.5">
-                  <Scissors className="w-3.5 h-3.5 text-muted-foreground" />
-                  <span className="text-sm truncate">{service.name}</span>
-                </div>
-                <div className="flex items-center gap-1 mt-0.5">
-                  <DollarSign className="w-3 h-3 text-muted-foreground" />
-                  <span className="text-xs font-semibold">{Number(service.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
-                </div>
-              </>
-            )}
-          </div>
-          <span className={`text-xs px-2.5 py-1 rounded-full border font-medium shrink-0 ${cfg.badge}`}>{cfg.label}</span>
-          <div className="w-24 shrink-0 text-right hidden lg:block">
-            <span className="text-xs text-muted-foreground" title={format(created, "d MMM yyyy HH:mm", { locale: es })}>
-              {formatDistanceToNow(created, { locale: es, addSuffix: true })}
-            </span>
-          </div>
-          {open ? <ChevronUp className="w-4 h-4 text-muted-foreground shrink-0" /> : <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />}
-        </div>
-      </button>
+    <div className={`transition-colors ${isPendiente ? 'bg-amber-500/3' : ''}`}>
+      {/* Fila principal */}
+      <div className="flex items-start px-5 py-4 gap-4">
+        <div className={`w-1 self-stretch rounded-full shrink-0 ${cfg.dot}`} />
 
-      {open && (
-        <div className="mx-5 mb-4 rounded-xl border border-white/10 bg-white/3 overflow-hidden">
-          <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-white/8">
-            <div className="p-4 space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Cita</p>
-              <div className="space-y-1.5 text-sm">
-                <div className="flex items-center gap-2">
-                  <CalendarDays className="w-4 h-4 text-muted-foreground" />
-                  <span className="capitalize">{format(scheduled, "EEEE d 'de' MMMM yyyy", { locale: es })}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Clock className="w-4 h-4 text-muted-foreground" />
-                  <span>{format(scheduled, 'HH:mm')}{endTime && ` → ${endTime}`}{service && ` (${service.duration_minutes} min)`}</span>
-                </div>
-                {service && (
-                  <div className="flex items-center gap-2">
-                    <DollarSign className="w-4 h-4 text-muted-foreground" />
-                    <span className="font-semibold">${Number(service.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}</span>
-                  </div>
-                )}
-                {appointment.notes && (
-                  <div className="flex items-start gap-2 pt-1">
-                    <MessageSquare className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-                    <p className="text-muted-foreground italic text-xs">"{appointment.notes}"</p>
-                  </div>
-                )}
-              </div>
-            </div>
-            <div className="p-4 space-y-2">
-              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Cliente</p>
-              <div className="space-y-1.5 text-sm">
-                <div className="flex items-center gap-2">
-                  <User className="w-4 h-4 text-muted-foreground" />
-                  <span className="font-semibold">{customer?.full_name ?? 'Sin nombre'}</span>
-                </div>
-                {customer?.phone && (
-                  <div className="flex items-center gap-2">
-                    <Phone className="w-4 h-4 text-muted-foreground" />
-                    <a href={`tel:${customer.phone}`} className="text-violet-400 hover:text-violet-300">{customer.phone}</a>
-                  </div>
-                )}
-                <div className="flex items-start gap-2 pt-2 border-t border-white/8">
-                  <TrendingUp className="w-4 h-4 text-muted-foreground shrink-0 mt-0.5" />
-                  <div>
-                    <p className="text-xs text-muted-foreground">Solicitada</p>
-                    <p className="text-xs font-medium">{format(created, "d 'de' MMMM yyyy 'a las' HH:mm", { locale: es })}</p>
-                    <p className="text-xs text-muted-foreground">({formatDistanceToNow(created, { locale: es, addSuffix: true })})</p>
-                  </div>
-                </div>
-              </div>
-            </div>
+        {/* Hora */}
+        <div className="w-24 shrink-0">
+          <div className="flex items-baseline gap-1">
+            <span className="text-xl font-bold tabular-nums">{format(scheduled, 'HH:mm')}</span>
           </div>
-          {appointment.status === 'pendiente' && bookingMode === 'manual' && (
-            <div className="flex gap-2 p-4 border-t border-white/8">
-              <Button onClick={() => handle('confirmada')} disabled={isPending}
-                className="flex-1 bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 gap-2">
-                <CheckCircle2 className="w-4 h-4" /> Confirmar
+          {endTime && <span className="text-xs text-muted-foreground">→ {endTime}</span>}
+          <div className="text-xs text-muted-foreground capitalize mt-0.5">
+            {isToday(scheduled) ? 'Hoy' : format(scheduled, "d MMM", { locale: es })}
+          </div>
+        </div>
+
+        {/* Info cliente + servicio */}
+        <div className="flex-1 min-w-0 space-y-1">
+          <div className="flex items-center gap-2">
+            <span className="font-semibold truncate">{customer?.full_name ?? 'Sin nombre'}</span>
+            {customer?.phone && (
+              <a href={`tel:${customer.phone}`} className="text-xs text-violet-400 hover:text-violet-300 shrink-0">
+                {customer.phone}
+              </a>
+            )}
+          </div>
+          {service && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Scissors className="w-3.5 h-3.5 shrink-0" />
+              <span>{service.name}</span>
+              <span className="font-semibold text-foreground">
+                ${Number(service.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+              </span>
+            </div>
+          )}
+          {appointment.notes && (
+            <p className="text-xs text-muted-foreground italic">"{appointment.notes}"</p>
+          )}
+          <p className="text-xs text-muted-foreground" title={format(created, "d MMM yyyy HH:mm", { locale: es })}>
+            Solicitada {formatDistanceToNow(created, { locale: es, addSuffix: true })}
+          </p>
+        </div>
+
+        {/* Derecha: badge + acciones */}
+        <div className="flex flex-col items-end gap-2 shrink-0">
+          <span className={`text-xs px-2.5 py-1 rounded-full border font-medium ${cfg.badge}`}>
+            {cfg.label}
+          </span>
+
+          {/* Botones DIRECTOS para pendientes */}
+          {isPendiente && (
+            <div className="flex gap-1.5">
+              <Button size="sm" onClick={() => handle('confirmada')} disabled={isPending}
+                className="bg-violet-600 hover:bg-violet-500 text-white shadow-violet-500/20 gap-1 text-xs h-7 px-2.5">
+                <CheckCircle2 className="w-3.5 h-3.5" /> Confirmar
               </Button>
-              <Button variant="outline" onClick={() => handle('cancelada')} disabled={isPending}
-                className="flex-1 border-white/10 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400 gap-2">
-                <XCircle className="w-4 h-4" /> Rechazar
+              <Button size="sm" variant="outline" onClick={() => handle('cancelada')} disabled={isPending}
+                className="border-white/10 hover:bg-red-500/10 hover:border-red-500/20 hover:text-red-400 text-xs h-7 px-2">
+                <XCircle className="w-3.5 h-3.5" />
               </Button>
             </div>
           )}
+
+          {/* Ver detalles */}
+          <button onClick={() => setOpen((v) => !v)}
+            className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-0.5 transition-colors">
+            {open ? <><ChevronUp className="w-3 h-3" /> Ocultar</> : <><ChevronDown className="w-3 h-3" /> Detalles</>}
+          </button>
+        </div>
+      </div>
+
+      {/* Panel expandido — solo detalles adicionales */}
+      {open && (
+        <div className="mx-5 mb-4 rounded-xl border border-white/10 bg-white/3 p-4 grid sm:grid-cols-2 gap-4 text-sm">
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">Cita</p>
+            <div className="flex items-center gap-2">
+              <CalendarDays className="w-4 h-4 text-muted-foreground" />
+              <span className="capitalize">{format(scheduled, "EEEE d 'de' MMMM yyyy", { locale: es })}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <Clock className="w-4 h-4 text-muted-foreground" />
+              <span>{format(scheduled, 'HH:mm')}{endTime && ` → ${endTime}`}{service && ` · ${service.duration_minutes} min`}</span>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-widest mb-2">Solicitud</p>
+            <div className="flex items-center gap-2">
+              <TrendingUp className="w-4 h-4 text-muted-foreground" />
+              <span>{format(created, "d 'de' MMMM yyyy 'a las' HH:mm", { locale: es })}</span>
+            </div>
+            {customer?.phone && (
+              <div className="flex items-center gap-2">
+                <Phone className="w-4 h-4 text-muted-foreground" />
+                <a href={`tel:${customer.phone}`} className="text-violet-400 hover:text-violet-300">{customer.phone}</a>
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

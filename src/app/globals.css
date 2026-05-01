@@ -129,4 +129,17 @@
   html {
     @apply font-sans;
   }
+
+  /* Fix: opciones de select nativo en tema oscuro */
+  select option {
+    background-color: oklch(0.15 0.005 285);
+    color: oklch(0.97 0 0);
+  }
+  select option:disabled {
+    color: oklch(0.5 0 0);
+  }
+  select option:checked,
+  select option:hover {
+    background-color: oklch(0.606 0.24 277 / 20%);
+  }
 }

@@ -2,9 +2,9 @@ import { requireTenantAdmin } from '@/lib/auth'
 import { getActiveModules } from '@/lib/modules'
 import { MODULE_LABELS, MODULE_ROUTES } from '@/lib/module-config'
 import { createClient } from '@/lib/supabase/server'
-import { BookOpen, CalendarDays, Users, DollarSign, MessageCircle, ArrowRight, TrendingUp } from 'lucide-react'
+import { BookOpen, CalendarDays, Users, DollarSign, MessageCircle, ArrowRight, TrendingUp, Clock, Scissors, User } from 'lucide-react'
 import Link from 'next/link'
-import { format } from 'date-fns'
+import { format, parseISO, addMinutes } from 'date-fns'
 import { es } from 'date-fns/locale'
 import type { ModuleKey } from '@/lib/supabase/types'
 
@@ -32,29 +32,50 @@ const MODULE_COLORS: Record<ModuleKey, string> = {
   whatsapp: 'text-green-400 bg-green-500/10 border-green-500/20',
 }
 
+const STATUS_COLORS: Record<string, string> = {
+  pendiente:  'bg-amber-400',
+  confirmada: 'bg-violet-400',
+  completada: 'bg-emerald-400',
+  cancelada:  'bg-zinc-500',
+}
+
 export default async function DashboardPage() {
   const user = await requireTenantAdmin()
   const supabase = await createClient()
 
-  const [activeModules, { data: todayAppointments }, { data: todayIncome }] = await Promise.all([
+  const todayStart = new Date().toISOString().slice(0, 10)
+  const todayEnd   = new Date(Date.now() + 86400000).toISOString().slice(0, 10)
+
+  const [activeModules, { data: todayAppointments }, { data: todayIncome }, { data: customers }, { data: services }] = await Promise.all([
     getActiveModules(user.tenantId!),
     supabase
       .from('appointments')
-      .select('id, status')
+      .select('id, scheduled_at, status, customer_id, service_id')
       .eq('tenant_id', user.tenantId!)
-      .gte('scheduled_at', new Date().toISOString().slice(0, 10))
-      .lt('scheduled_at', new Date(Date.now() + 86400000).toISOString().slice(0, 10)),
+      .gte('scheduled_at', todayStart)
+      .lt('scheduled_at', todayEnd)
+      .order('scheduled_at', { ascending: true }),
     supabase
       .from('income_records')
       .select('amount')
       .eq('tenant_id', user.tenantId!)
-      .gte('recorded_at', new Date().toISOString().slice(0, 10)),
+      .gte('recorded_at', todayStart),
+    supabase
+      .from('customers')
+      .select('id, full_name')
+      .eq('tenant_id', user.tenantId!),
+    supabase
+      .from('services')
+      .select('id, name, duration_minutes')
+      .eq('tenant_id', user.tenantId!),
   ])
 
-  const totalHoy  = (todayIncome ?? []).reduce((sum, r) => sum + Number(r.amount), 0)
-  const citasHoy  = todayAppointments?.length ?? 0
+  const totalHoy   = (todayIncome ?? []).reduce((sum, r) => sum + Number(r.amount), 0)
+  const citasHoy   = todayAppointments?.length ?? 0
   const pendientes = todayAppointments?.filter((a) => a.status === 'pendiente').length ?? 0
-  const today     = format(new Date(), "EEEE d 'de' MMMM", { locale: es })
+  const today      = format(new Date(), "EEEE d 'de' MMMM", { locale: es })
+
+  const agendaActiva = activeModules.includes('agenda')
 
   return (
     <div className="space-y-8">
@@ -67,20 +88,18 @@ export default async function DashboardPage() {
       </div>
 
       {/* KPIs */}
-      {(activeModules.includes('agenda') || activeModules.includes('ingresos')) && (
+      {(agendaActiva || activeModules.includes('ingresos')) && (
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          {activeModules.includes('agenda') && (
-            <>
-              <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-                <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Citas hoy</p>
-                <p className="text-4xl font-bold">{citasHoy}</p>
-                {pendientes > 0 && (
-                  <p className="text-xs text-amber-400 mt-2 flex items-center gap-1">
-                    <TrendingUp className="w-3 h-3" /> {pendientes} pendiente{pendientes !== 1 ? 's' : ''}
-                  </p>
-                )}
-              </div>
-            </>
+          {agendaActiva && (
+            <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
+              <p className="text-xs text-muted-foreground uppercase tracking-wider mb-2">Citas hoy</p>
+              <p className="text-4xl font-bold">{citasHoy}</p>
+              {pendientes > 0 && (
+                <p className="text-xs text-amber-400 mt-2 flex items-center gap-1">
+                  <TrendingUp className="w-3 h-3" /> {pendientes} pendiente{pendientes !== 1 ? 's' : ''}
+                </p>
+              )}
+            </div>
           )}
           {activeModules.includes('ingresos') && (
             <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
@@ -91,6 +110,61 @@ export default async function DashboardPage() {
               <p className="text-xs text-emerald-400 mt-2">MXN</p>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Mini agenda del día */}
+      {agendaActiva && todayAppointments && todayAppointments.length > 0 && (
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-2">
+              <CalendarDays className="w-3.5 h-3.5" /> Agenda de hoy
+            </h2>
+            <Link href="/dashboard/agenda" className="text-xs text-violet-400 hover:text-violet-300 transition-colors">
+              Ver completa →
+            </Link>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-white/5 overflow-hidden">
+            <div className="divide-y divide-white/5">
+              {todayAppointments.map((appt) => {
+                const customer = customers?.find((c) => c.id === appt.customer_id)
+                const service  = services?.find((s)  => s.id === appt.service_id)
+                const start    = parseISO(appt.scheduled_at)
+                const end      = service ? addMinutes(start, service.duration_minutes) : null
+                const dot      = STATUS_COLORS[appt.status] ?? 'bg-zinc-500'
+
+                return (
+                  <Link key={appt.id} href="/dashboard/agenda"
+                    className="flex items-center gap-4 px-5 py-3.5 hover:bg-white/5 transition-colors group">
+                    {/* Dot de estado */}
+                    <div className={`w-2 h-2 rounded-full shrink-0 ${dot}`} />
+
+                    {/* Hora */}
+                    <div className="w-20 shrink-0">
+                      <p className="text-sm font-bold tabular-nums">{format(start, 'HH:mm')}</p>
+                      {end && <p className="text-xs text-muted-foreground">→ {format(end, 'HH:mm')}</p>}
+                    </div>
+
+                    {/* Cliente y servicio */}
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <User className="w-3.5 h-3.5 text-muted-foreground shrink-0" />
+                        <span className="font-medium text-sm truncate">{customer?.full_name ?? 'Sin nombre'}</span>
+                      </div>
+                      {service && (
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <Scissors className="w-3 h-3 text-muted-foreground shrink-0" />
+                          <span className="text-xs text-muted-foreground truncate">{service.name}</span>
+                        </div>
+                      )}
+                    </div>
+
+                    <ArrowRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-violet-400 transition-colors shrink-0" />
+                  </Link>
+                )
+              })}
+            </div>
+          </div>
         </div>
       )}
 
@@ -114,15 +188,12 @@ export default async function DashboardPage() {
         ) : (
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {activeModules.map((key, i) => {
-              const Icon    = MODULE_ICONS[key]
-              const colors  = MODULE_COLORS[key]
+              const Icon   = MODULE_ICONS[key]
+              const colors = MODULE_COLORS[key]
               return (
-                <Link
-                  key={key}
-                  href={MODULE_ROUTES[key]}
+                <Link key={key} href={MODULE_ROUTES[key]}
                   style={{ animationDelay: `${i * 60}ms` }}
-                  className="group animate-fade-in flex items-center justify-between p-4 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/8 hover:border-violet-500/30 transition-all duration-200"
-                >
+                  className="group animate-fade-in flex items-center justify-between p-4 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/8 hover:border-violet-500/30 transition-all duration-200">
                   <div className="flex items-center gap-3.5">
                     <div className={`flex items-center justify-center w-10 h-10 rounded-xl border ${colors}`}>
                       <Icon className="w-4.5 h-4.5" />
