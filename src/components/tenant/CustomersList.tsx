@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -18,7 +18,7 @@ const AVATAR_COLORS = [
   'bg-emerald-500/15 text-emerald-400',
   'bg-teal-500/15 text-teal-400',
   'bg-sky-500/15 text-sky-400',
-  'bg-violet-500/15 text-violet-400',
+  'bg-violet-500/15 text-[var(--ds-accent)]',
   'bg-pink-500/15 text-pink-400',
 ]
 
@@ -51,8 +51,8 @@ export function CustomersList({ customers }: { customers: Customer[] }) {
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-4">
         {[
-          { label: 'Total clientes', value: customers.length, icon: Users,  color: 'text-violet-400 bg-violet-500/10 border-violet-500/20' },
-          { label: 'Con teléfono',   value: withPhone,        icon: Phone,  color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+          { label: 'Total clientes', value: customers.length, icon: Users,  color: 'text-[var(--ds-accent)] bg-[var(--ds-accent-bg)] border-[var(--ds-accent-line)]' },
+          { label: 'Con telÃ©fono',   value: withPhone,        icon: Phone,  color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
           { label: 'Con email',      value: withEmail,        icon: Mail,   color: 'text-sky-400 bg-sky-500/10 border-sky-500/20' },
         ].map(({ label, value, icon: Icon, color }) => (
           <div key={label} className="rounded-2xl border border-white/10 bg-white/5 p-5">
@@ -77,13 +77,13 @@ export function CustomersList({ customers }: { customers: Customer[] }) {
             placeholder="Buscar clientes..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9 bg-white/5 border-white/10 focus:border-violet-500"
+            className="pl-9 bg-white/5 border-white/10 focus:border-[var(--ds-accent)]"
           />
         </div>
         {!showForm && (
           <Button
             onClick={() => setShowForm(true)}
-            className="bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 transition-all duration-200 gap-2"
+            className="bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] shadow-[var(--shadow-accent)] transition-all duration-200 gap-2"
           >
             <Plus className="w-4 h-4" /> Nuevo cliente
           </Button>
@@ -98,15 +98,15 @@ export function CustomersList({ customers }: { customers: Customer[] }) {
           <div className="p-4 rounded-2xl bg-white/5 mb-4">
             <Users className="w-8 h-8 text-muted-foreground" />
           </div>
-          <p className="font-medium">{customers.length === 0 ? 'Aún no hay clientes' : 'Sin resultados'}</p>
+          <p className="font-medium">{customers.length === 0 ? 'AÃºn no hay clientes' : 'Sin resultados'}</p>
           <p className="text-sm text-muted-foreground mt-1">
-            {customers.length === 0 ? 'Agrega tu primer cliente' : 'Intenta con otro nombre o teléfono'}
+            {customers.length === 0 ? 'Agrega tu primer cliente' : 'Intenta con otro nombre o telÃ©fono'}
           </p>
           {customers.length === 0 && (
             <Button
               onClick={() => setShowForm(true)}
               variant="outline"
-              className="mt-5 border-violet-500/30 text-violet-400 hover:bg-violet-500/10 gap-2"
+              className="mt-5 border-[var(--ds-accent-line)] text-[var(--ds-accent)] hover:bg-[var(--ds-accent-bg)] gap-2"
             >
               <Plus className="w-4 h-4" /> Agregar primer cliente
             </Button>
@@ -134,14 +134,14 @@ export function CustomersList({ customers }: { customers: Customer[] }) {
   )
 }
 
-// ─── Tarjeta ──────────────────────────────────────────────────────────────────
+// â”€â”€â”€ Tarjeta â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function CustomerCard({ customer, index, onEdit }: { customer: Customer; index: number; onEdit: () => void }) {
   const [isPending, startTransition] = useTransition()
   const color = avatarColor(customer.full_name)
 
   function handleDelete() {
-    if (!confirm(`¿Eliminar a "${customer.full_name}"? Esta acción no se puede deshacer.`)) return
+    if (!confirm(`Â¿Eliminar a "${customer.full_name}"? Esta acciÃ³n no se puede deshacer.`)) return
     startTransition(async () => {
       const result = await deleteCustomer(customer.id)
       if (result?.error) toast.error(result.error)
@@ -151,7 +151,7 @@ function CustomerCard({ customer, index, onEdit }: { customer: Customer; index: 
 
   return (
     <div
-      className="group animate-fade-in rounded-2xl border border-white/10 bg-white/5 hover:bg-white/8 hover:border-violet-500/20 transition-all duration-200 p-5"
+      className="group animate-fade-in rounded-2xl border border-white/10 bg-white/5 hover:bg-white/8 hover:border-[var(--ds-accent-line)] transition-all duration-200 p-5"
       style={{ animationDelay: `${index * 40}ms` }}
     >
       <div className="flex items-start justify-between gap-2 mb-4">
@@ -170,7 +170,7 @@ function CustomerCard({ customer, index, onEdit }: { customer: Customer; index: 
           <button
             onClick={onEdit}
             disabled={isPending}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 transition-colors"
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-[var(--ds-accent)] hover:bg-[var(--ds-accent-bg)] transition-colors"
           >
             <Pencil className="w-3.5 h-3.5" />
           </button>
@@ -214,7 +214,7 @@ function CustomerCard({ customer, index, onEdit }: { customer: Customer; index: 
   )
 }
 
-// ─── Formulario ───────────────────────────────────────────────────────────────
+// â”€â”€â”€ Formulario â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function CustomerForm({
   mode, customer, onClose,
@@ -236,7 +236,7 @@ function CustomerForm({
   }
 
   return (
-    <div className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-6">
+    <div className="rounded-2xl border border-[var(--ds-accent-line)] bg-violet-500/5 p-6">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex items-center justify-between">
           <div>
@@ -252,8 +252,8 @@ function CustomerForm({
 
         <div className="grid sm:grid-cols-2 gap-4">
           {[
-            { id: 'full_name', label: 'Nombre completo *', placeholder: 'Ej. María González', type: 'text', required: true, defaultValue: customer?.full_name },
-            { id: 'phone',     label: 'Teléfono',          placeholder: 'Ej. 555-0000',        type: 'text', required: false, defaultValue: customer?.phone ?? '' },
+            { id: 'full_name', label: 'Nombre completo *', placeholder: 'Ej. MarÃ­a GonzÃ¡lez', type: 'text', required: true, defaultValue: customer?.full_name },
+            { id: 'phone',     label: 'TelÃ©fono',          placeholder: 'Ej. 555-0000',        type: 'text', required: false, defaultValue: customer?.phone ?? '' },
             { id: 'email',     label: 'Email',             placeholder: 'Ej. maria@correo.com', type: 'email', required: false, defaultValue: customer?.email ?? '' },
             { id: 'notes',     label: 'Notas',             placeholder: 'Preferencias, alergias...', type: 'text', required: false, defaultValue: customer?.notes ?? '' },
           ].map(({ id, label, placeholder, type, required, defaultValue }) => (
@@ -267,7 +267,7 @@ function CustomerForm({
                 defaultValue={defaultValue}
                 required={required}
                 autoFocus={id === 'full_name'}
-                className="bg-white/5 border-white/10 focus:border-violet-500"
+                className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]"
               />
             </div>
           ))}
@@ -277,7 +277,7 @@ function CustomerForm({
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending} className="flex-1 border-white/10 hover:bg-white/5">
             Cancelar
           </Button>
-          <Button type="submit" disabled={isPending} className="flex-1 bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20">
+          <Button type="submit" disabled={isPending} className="flex-1 bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] shadow-[var(--shadow-accent)]">
             {isPending ? 'Guardando...' : (mode === 'create' ? 'Crear cliente' : 'Guardar cambios')}
           </Button>
         </div>
@@ -285,3 +285,4 @@ function CustomerForm({
     </div>
   )
 }
+

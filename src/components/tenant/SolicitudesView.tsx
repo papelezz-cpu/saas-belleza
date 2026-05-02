@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useTransition } from 'react'
 import { format, parseISO, formatDistanceToNow, addMinutes, isToday, isTomorrow, isPast } from 'date-fns'
@@ -25,14 +25,14 @@ type FilterStatus = 'todas' | AppointmentStatus
 const STATUS_CONFIG: Record<AppointmentStatus, { label: string; badge: string; dot: string }> = {
   pendiente:  { label: 'Pendiente',  badge: 'bg-amber-500/10 text-amber-400 border-amber-500/20',    dot: 'bg-amber-400'   },
   confirmada: { label: 'Confirmada', badge: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20', dot: 'bg-emerald-400' },
-  completada: { label: 'Completada', badge: 'bg-violet-500/10 text-violet-400 border-violet-500/20',  dot: 'bg-violet-400'  },
+  completada: { label: 'Completada', badge: 'bg-[var(--ds-accent-bg)] text-[var(--ds-accent)] border-[var(--ds-accent-line)]',  dot: 'bg-violet-400'  },
   cancelada:  { label: 'Cancelada',  badge: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20',        dot: 'bg-zinc-500'    },
 }
 
 function dayLabel(iso: string) {
   const d = parseISO(iso)
   if (isToday(d))    return 'Hoy'
-  if (isTomorrow(d)) return 'Mañana'
+  if (isTomorrow(d)) return 'MaÃ±ana'
   return format(d, "EEE d MMM", { locale: es })
 }
 
@@ -65,9 +65,9 @@ export function SolicitudesView({ appointments, customers, services, bookingMode
         <div className="p-4 rounded-2xl bg-white/5 mb-4">
           <Globe className="w-8 h-8 text-muted-foreground" />
         </div>
-        <p className="font-medium">Sin reservas en línea aún</p>
+        <p className="font-medium">Sin reservas en lÃ­nea aÃºn</p>
         <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-          Cuando los clientes reserven desde tu página pública aparecerán aquí con todos sus detalles
+          Cuando los clientes reserven desde tu pÃ¡gina pÃºblica aparecerÃ¡n aquÃ­ con todos sus detalles
         </p>
       </div>
     )
@@ -83,7 +83,7 @@ export function SolicitudesView({ appointments, customers, services, bookingMode
           <p className="text-3xl font-bold">{total}</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Próximas</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">PrÃ³ximas</p>
           <p className="text-3xl font-bold text-emerald-400">{upcoming}</p>
           <p className="text-xs text-muted-foreground mt-1">sin cancelar</p>
         </div>
@@ -91,7 +91,7 @@ export function SolicitudesView({ appointments, customers, services, bookingMode
           <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
             <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Pendientes</p>
             <p className={`text-3xl font-bold ${pending > 0 ? 'text-amber-400' : ''}`}>{pending}</p>
-            {pending > 0 && <p className="text-xs text-amber-400 mt-1">requieren aprobación</p>}
+            {pending > 0 && <p className="text-xs text-amber-400 mt-1">requieren aprobaciÃ³n</p>}
           </div>
         )}
         <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
@@ -113,7 +113,7 @@ export function SolicitudesView({ appointments, customers, services, bookingMode
             return (
               <button key={f} onClick={() => setFilter(f)}
                 className={`text-xs px-3 py-1.5 rounded-lg capitalize transition-all gap-1.5 flex items-center ${
-                  filter === f ? 'bg-violet-600 text-white' : 'text-muted-foreground hover:text-foreground'
+                  filter === f ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)]' : 'text-muted-foreground hover:text-foreground'
                 }`}>
                 {f === 'todas' ? 'Todas' : STATUS_CONFIG[f as AppointmentStatus].label}
                 <span className={`text-xs ${filter === f ? 'opacity-70' : 'text-muted-foreground'}`}>({count})</span>
@@ -156,7 +156,7 @@ export function SolicitudesView({ appointments, customers, services, bookingMode
   )
 }
 
-// ─── Fila expandible ──────────────────────────────────────────────────────────
+// â”€â”€â”€ Fila expandible â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function SolicitudRow({
   appointment, customer, service, bookingMode,
@@ -196,7 +196,7 @@ function SolicitudRow({
           <div className="w-32 shrink-0">
             <div className="flex items-baseline gap-1">
               <span className="text-xl font-bold tabular-nums">{format(scheduled, 'HH:mm')}</span>
-              {endTime && <span className="text-xs text-muted-foreground">→{endTime}</span>}
+              {endTime && <span className="text-xs text-muted-foreground">â†’{endTime}</span>}
             </div>
             <span className="text-xs text-muted-foreground capitalize">{dayLabel(appointment.scheduled_at)}</span>
             {service && <span className="text-xs text-muted-foreground block">{service.duration_minutes} min</span>}
@@ -243,7 +243,7 @@ function SolicitudRow({
             </span>
           </div>
 
-          {/* Cuándo se solicitó */}
+          {/* CuÃ¡ndo se solicitÃ³ */}
           <div className="w-28 shrink-0 text-right hidden lg:block">
             <span className="text-xs text-muted-foreground" title={format(created, "d MMM yyyy HH:mm", { locale: es })}>
               {formatDistanceToNow(created, { locale: es, addSuffix: true })}
@@ -276,7 +276,7 @@ function SolicitudRow({
                   <Clock className="w-4 h-4 text-muted-foreground shrink-0" />
                   <span>
                     {format(scheduled, 'HH:mm')}
-                    {endTime && ` → ${endTime}`}
+                    {endTime && ` â†’ ${endTime}`}
                     {service && ` (${service.duration_minutes} min)`}
                   </span>
                 </div>
@@ -315,7 +315,7 @@ function SolicitudRow({
                   <div className="flex items-center gap-2">
                     <Phone className="w-4 h-4 text-muted-foreground shrink-0" />
                     <a href={`tel:${customer.phone}`}
-                      className="text-violet-400 hover:text-violet-300 transition-colors">
+                      className="text-[var(--ds-accent)] hover:text-[var(--ds-accent-2)] transition-colors">
                       {customer.phone}
                     </a>
                   </div>
@@ -336,11 +336,11 @@ function SolicitudRow({
             </div>
           </div>
 
-          {/* Acciones — solo si está pendiente y el modo es manual */}
+          {/* Acciones â€” solo si estÃ¡ pendiente y el modo es manual */}
           {appointment.status === 'pendiente' && bookingMode === 'manual' && (
             <div className="flex gap-2 p-4 border-t border-white/8">
               <Button onClick={() => handle('confirmada')} disabled={isPending}
-                className="flex-1 bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 gap-2">
+                className="flex-1 bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] shadow-[var(--shadow-accent)] gap-2">
                 <CheckCircle2 className="w-4 h-4" /> Confirmar cita
               </Button>
               <Button variant="outline" onClick={() => handle('cancelada')} disabled={isPending}
@@ -354,3 +354,4 @@ function SolicitudRow({
     </div>
   )
 }
+

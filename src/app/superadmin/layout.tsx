@@ -5,10 +5,10 @@ export default async function SuperadminLayout({ children }: { children: React.R
   const user = await requireSuperAdmin()
 
   return (
-    <div className="flex h-screen bg-gray-50">
+    <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', height: '100vh', background: 'var(--bg)', overflow: 'hidden' }}>
       <SuperadminSidebar userEmail={user.email} />
-      <main className="flex-1 overflow-y-auto">
-        <div className="max-w-7xl mx-auto px-6 py-8">
+      <main style={{ overflow: 'auto' }}>
+        <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 32px 60px' }}>
           {children}
         </div>
       </main>

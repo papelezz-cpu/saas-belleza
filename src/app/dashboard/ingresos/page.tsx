@@ -15,17 +15,12 @@ export default async function IngresosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20">
-            <DollarSign className="w-5 h-5 text-amber-400" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Control de ingresos</h1>
-            <p className="text-muted-foreground text-sm mt-1">Registra y revisa tus cobros</p>
-          </div>
-        </div>
-      </div>
+      <header style={{ paddingTop: 28, paddingBottom: 4 }}>
+        <p className="t-eyebrow">Ingresos</p>
+        <h1 style={{ fontFamily: 'var(--font-fraunces)', fontSize: 26, fontWeight: 600, letterSpacing: '-.01em', marginTop: 4 }}>
+          Reporte de ventas
+        </h1>
+      </header>
       <IncomeView records={records ?? []} services={services ?? []} customers={customers ?? []} />
     </div>
   )

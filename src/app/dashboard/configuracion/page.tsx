@@ -21,15 +21,12 @@ export default async function ConfiguracionPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3 mb-8">
-        <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-violet-500/10 border border-violet-500/20">
-          <Settings className="w-5 h-5 text-violet-400" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Configuración</h1>
-          <p className="text-muted-foreground text-sm mt-1">Ajusta cómo funciona tu panel y tu página de reservas</p>
-        </div>
-      </div>
+      <header style={{ paddingTop: 28, paddingBottom: 4 }}>
+        <p className="t-eyebrow">Configuración</p>
+        <h1 style={{ fontFamily: 'var(--font-fraunces)', fontSize: 26, fontWeight: 600, letterSpacing: '-.01em', marginTop: 4 }}>
+          Tu negocio
+        </h1>
+      </header>
 
       <ConfiguracionView
         tenant={tenant ?? { id: user.tenantId!, name: '', slug: null, booking_mode: 'auto', brand_color: '#7c3aed', phone: null, email: null }}

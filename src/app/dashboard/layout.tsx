@@ -23,17 +23,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ])
 
   return (
-    <div className="flex h-screen bg-background">
+    <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', height: '100vh', background: 'var(--bg)', overflow: 'hidden' }}>
       <TenantSidebar
         tenantName={tenant?.name ?? 'Mi negocio'}
-        brandColor={tenant?.brand_color ?? '#7c3aed'}
+        brandColor={tenant?.brand_color ?? '#c5a572'}
         activeModules={activeModules}
         userEmail={user.email}
         fullName={user.fullName}
         pendingCount={pendingCount ?? 0}
       />
-      <main className="flex-1 overflow-y-auto">
-        <div className="max-w-6xl mx-auto px-6 py-8">
+      <main style={{ overflow: 'auto', position: 'relative' }}>
+        <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 32px 60px' }}>
           {children}
         </div>
       </main>

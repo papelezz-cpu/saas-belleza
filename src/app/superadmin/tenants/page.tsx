@@ -1,14 +1,14 @@
-import { createClient } from '@/lib/supabase/server'
+﻿import { createClient } from '@/lib/supabase/server'
 import { Plus, Building2, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
 import { cn } from '@/lib/utils'
 import { buttonVariants } from '@/components/ui/button'
 
 const BUSINESS_LABELS: Record<string, string> = {
-  barberia: 'Barbería',
+  barberia: 'BarberÃ­a',
   manicure: 'Manicure / Pedicure',
-  estetica: 'Estética',
-  salon:    'Salón de belleza',
+  estetica: 'EstÃ©tica',
+  salon:    'SalÃ³n de belleza',
   otro:     'Otro',
 }
 
@@ -27,18 +27,20 @@ export default async function TenantsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between mb-8">
+      <header style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', paddingTop: 28, paddingBottom: 4 }}>
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Negocios</h1>
-          <p className="text-muted-foreground text-sm mt-1">
+          <p className="t-eyebrow">Sistema</p>
+          <h1 style={{ fontFamily: 'var(--font-fraunces)', fontSize: 26, fontWeight: 600, letterSpacing: '-.01em', marginTop: 4 }}>
+            Negocios
+          </h1>
+          <p className="t-meta" style={{ marginTop: 4 }}>
             {tenants?.length ?? 0} negocio{tenants?.length !== 1 ? 's' : ''} registrado{tenants?.length !== 1 ? 's' : ''}
           </p>
         </div>
-        <Link href="/superadmin/tenants/new"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-sm font-medium shadow-lg shadow-violet-500/20 transition-all duration-200">
-          <Plus className="w-4 h-4" /> Nuevo negocio
+        <Link href="/superadmin/tenants/new" className="ds-btn ds-btn-primary" style={{ textDecoration: 'none', marginTop: 32 }}>
+          <Plus size={14} /> Nuevo negocio
         </Link>
-      </div>
+      </header>
 
       {!tenants?.length ? (
         <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-dashed border-white/10">
@@ -46,7 +48,7 @@ export default async function TenantsPage() {
             <Building2 className="w-8 h-8 text-muted-foreground" />
           </div>
           <p className="font-medium">Sin negocios registrados</p>
-          <p className="text-sm text-muted-foreground mt-1">Crea el primero con el botón de arriba</p>
+          <p className="text-sm text-muted-foreground mt-1">Crea el primero con el botÃ³n de arriba</p>
         </div>
       ) : (
         <div className="rounded-2xl border border-white/10 bg-white/5 overflow-hidden">
@@ -55,7 +57,7 @@ export default async function TenantsPage() {
               <tr className="border-b border-white/8 bg-white/3">
                 <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-widest">Negocio</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-widest">Tipo</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-widest">Módulos</th>
+                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-widest">MÃ³dulos</th>
                 <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-widest">Estado</th>
                 <th className="px-5 py-3" />
               </tr>
@@ -71,7 +73,7 @@ export default async function TenantsPage() {
                     {BUSINESS_LABELS[t.business_type] ?? t.business_type}
                   </td>
                   <td className="px-5 py-3.5">
-                    <span className="font-semibold text-violet-400">{moduleCountMap[t.id] ?? 0}</span>
+                    <span className="font-semibold text-[var(--ds-accent)]">{moduleCountMap[t.id] ?? 0}</span>
                     <span className="text-muted-foreground"> / 5</span>
                   </td>
                   <td className="px-5 py-3.5">
@@ -98,3 +100,4 @@ export default async function TenantsPage() {
     </div>
   )
 }
+

@@ -3,9 +3,6 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { Mail, Lock, AlertCircle, ArrowRight, Loader2 } from 'lucide-react'
 
 export function LoginForm() {
@@ -49,69 +46,90 @@ export function LoginForm() {
   }
 
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 backdrop-blur-sm shadow-2xl p-8">
-      <div className="mb-6">
-        <h2 className="text-xl font-semibold tracking-tight">Iniciar sesión</h2>
-        <p className="text-muted-foreground text-sm mt-1">Ingresa tus credenciales para acceder</p>
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Email */}
+      <div className="field" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <label
+          htmlFor="email"
+          style={{ fontSize: 11, fontWeight: 500, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--fg-muted)' }}
+        >
+          Correo
+        </label>
+        <div style={{ position: 'relative' }}>
+          <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--fg-muted)', display: 'flex' }}>
+            <Mail size={14} />
+          </span>
+          <input
+            id="email"
+            type="email"
+            placeholder="tu@negocio.mx"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            autoComplete="email"
+            disabled={loading}
+            className="ds-input"
+            style={{ paddingLeft: 36 }}
+          />
+        </div>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="email" className="text-sm font-medium">Correo electrónico</Label>
-          <div className="relative">
-            <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              id="email"
-              type="email"
-              placeholder="tu@correo.com"
-              value={email}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEmail(e.target.value)}
-              required
-              autoComplete="email"
-              disabled={loading}
-              className="pl-10 bg-white/5 border-white/10 focus:border-violet-500"
-            />
-          </div>
+      {/* Password */}
+      <div className="field" style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <label
+            htmlFor="password"
+            style={{ fontSize: 11, fontWeight: 500, letterSpacing: '.08em', textTransform: 'uppercase', color: 'var(--fg-muted)' }}
+          >
+            Contraseña
+          </label>
+          <a href="#" style={{ fontSize: 11, color: 'var(--ds-accent-2)' }}>¿Olvidaste?</a>
         </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor="password" className="text-sm font-medium">Contraseña</Label>
-          <div className="relative">
-            <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <Input
-              id="password"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-              disabled={loading}
-              className="pl-10 bg-white/5 border-white/10 focus:border-violet-500"
-            />
-          </div>
+        <div style={{ position: 'relative' }}>
+          <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: 'var(--fg-muted)', display: 'flex' }}>
+            <Lock size={14} />
+          </span>
+          <input
+            id="password"
+            type="password"
+            placeholder="•••••••"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoComplete="current-password"
+            disabled={loading}
+            className="ds-input"
+            style={{ paddingLeft: 36 }}
+          />
         </div>
+      </div>
 
-        {error && (
-          <div className="flex items-start gap-2.5 rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-            <p className="text-sm text-red-400">{error}</p>
-          </div>
+      {error && (
+        <div style={{
+          display: 'flex', alignItems: 'flex-start', gap: 10,
+          padding: '12px 14px',
+          borderRadius: 10,
+          background: 'var(--bad-bg)',
+          border: '1px solid rgba(248,113,113,.25)',
+        }}>
+          <AlertCircle size={14} style={{ color: 'var(--bad)', flexShrink: 0, marginTop: 1 }} />
+          <p style={{ fontSize: 13, color: 'var(--bad)', margin: 0 }}>{error}</p>
+        </div>
+      )}
+
+      <button
+        type="submit"
+        disabled={loading}
+        className="ds-btn ds-btn-primary"
+        style={{ justifyContent: 'center', marginTop: 8, height: 44, fontSize: 14, opacity: loading ? 0.7 : 1 }}
+      >
+        {loading ? (
+          <><Loader2 size={14} className="animate-spin" /> Ingresando...</>
+        ) : (
+          <>Entrar <ArrowRight size={14} /></>
         )}
-
-        <Button
-          type="submit"
-          disabled={loading}
-          className="w-full bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 transition-all duration-200 mt-2 gap-2"
-        >
-          {loading ? (
-            <><Loader2 className="w-4 h-4 animate-spin" /> Ingresando...</>
-          ) : (
-            <>Entrar <ArrowRight className="w-4 h-4" /></>
-          )}
-        </Button>
-      </form>
-    </div>
+      </button>
+    </form>
   )
 }
 

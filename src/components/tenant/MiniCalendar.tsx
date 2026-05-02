@@ -1,121 +1,123 @@
 'use client'
 
 import { useState } from 'react'
-import { format, startOfMonth, endOfMonth, startOfWeek, addDays, isSameMonth, isToday, addMonths, subMonths } from 'date-fns'
+import { format, startOfMonth, startOfWeek, addDays, isSameMonth, isToday, addMonths, subMonths } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
 interface Props {
-  monthLabel:    string
-  apptsByDate:   Record<string, { status: string }[]>
-  statusColors:  Record<string, string>
+  monthLabel:   string
+  apptsByDate:  Record<string, { status: string }[]>
+  statusColors: Record<string, string>
 }
 
-export function MiniCalendar({ monthLabel, apptsByDate, statusColors }: Props) {
-  const router = useRouter()
+const DAYS_SHORT = ['lu', 'ma', 'mi', 'ju', 'vi', 'sá', 'do']
+
+export function MiniCalendar({ apptsByDate, statusColors }: Props) {
+  const router   = useRouter()
   const [current, setCurrent] = useState(startOfMonth(new Date()))
 
   const calStart = startOfWeek(current, { weekStartsOn: 1 })
   const calDays  = Array.from({ length: 42 }, (_, i) => addDays(calStart, i))
 
-  function handleDayClick(day: Date) {
-    // Navega a la agenda con el día seleccionado
-    router.push('/dashboard/agenda')
-  }
-
   return (
-    <div className="rounded-2xl border border-white/10 bg-white/5 overflow-hidden">
-      {/* Cabecera */}
-      <div className="flex items-center justify-between px-5 py-4 border-b border-white/8">
-        <button onClick={() => setCurrent(subMonths(current, 1))}
-          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
-          <ChevronLeft className="w-4 h-4" />
-        </button>
-        <h2 className="text-sm font-semibold capitalize">
+    <div className="ds-card" style={{ padding: 16 }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+        <p style={{ fontFamily: 'var(--font-fraunces)', fontSize: 14, fontWeight: 600, textTransform: 'capitalize' }}>
           {format(current, 'MMMM yyyy', { locale: es })}
-        </h2>
-        <button onClick={() => setCurrent(addMonths(current, 1))}
-          className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
-          <ChevronRight className="w-4 h-4" />
-        </button>
+        </p>
+        <div style={{ display: 'flex', gap: 4 }}>
+          <button
+            onClick={() => setCurrent(subMonths(current, 1))}
+            style={{ width: 26, height: 26, borderRadius: 6, display: 'grid', placeItems: 'center', border: 'none', background: 'transparent', color: 'var(--fg-muted)', cursor: 'pointer' }}
+          >
+            <ChevronLeft size={12} />
+          </button>
+          <button
+            onClick={() => setCurrent(addMonths(current, 1))}
+            style={{ width: 26, height: 26, borderRadius: 6, display: 'grid', placeItems: 'center', border: 'none', background: 'transparent', color: 'var(--fg-muted)', cursor: 'pointer' }}
+          >
+            <ChevronRight size={12} />
+          </button>
+        </div>
       </div>
 
-      {/* Encabezados de días */}
-      <div className="grid grid-cols-7 border-b border-white/8">
-        {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => (
-          <div key={d} className="text-center text-xs text-muted-foreground py-2.5 font-semibold">{d}</div>
+      {/* Day headers */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 2, marginBottom: 4 }}>
+        {DAYS_SHORT.map(d => (
+          <div key={d} style={{ textAlign: 'center', fontSize: 10, color: 'var(--fg-muted)', padding: '4px 0', textTransform: 'uppercase', letterSpacing: '.06em' }}>
+            {d}
+          </div>
         ))}
       </div>
 
-      {/* Cuadrícula de días */}
-      <div className="grid grid-cols-7 p-3 gap-1">
+      {/* Day grid */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 2 }}>
         {calDays.map((day) => {
-          const key        = day.toISOString().slice(0, 10)
-          const inMonth    = isSameMonth(day, current)
-          const today      = isToday(day)
-          const dayAppts   = apptsByDate[key] ?? []
-          const hasAppts   = dayAppts.length > 0
-
-          // Colores únicos de los estados del día (máx 3 puntos)
-          const dots = [...new Set(dayAppts.map((a) => a.status))].slice(0, 3)
+          const key      = day.toISOString().slice(0, 10)
+          const inMonth  = isSameMonth(day, current)
+          const isToday_ = isToday(day)
+          const dayAppts = apptsByDate[key] ?? []
+          const has      = dayAppts.length > 0
 
           return (
             <button
               key={key}
-              onClick={handleDayClick.bind(null, day)}
+              onClick={() => inMonth && router.push('/dashboard/agenda')}
               disabled={!inMonth}
-              className={`flex flex-col items-center justify-start pt-1.5 pb-2 rounded-xl h-14 transition-all duration-150 ${
-                !inMonth
-                  ? 'opacity-20 cursor-default'
-                  : today
-                    ? 'bg-violet-600 text-white shadow-lg shadow-violet-500/30 hover:bg-violet-500'
-                    : hasAppts
-                      ? 'hover:bg-white/10 text-foreground'
-                      : 'hover:bg-white/8 text-muted-foreground'
-              }`}
+              style={{
+                aspectRatio: '1',
+                borderRadius: 6,
+                border: 'none',
+                fontSize: 12,
+                fontFamily: 'var(--font-jetbrains)',
+                cursor: inMonth ? 'pointer' : 'default',
+                opacity: inMonth ? 1 : 0.2,
+                background: isToday_
+                  ? 'var(--ds-accent)'
+                  : has
+                    ? 'var(--ds-accent-bg)'
+                    : 'transparent',
+                color: isToday_
+                  ? 'var(--ds-accent-fg)'
+                  : has
+                    ? 'var(--fg)'
+                    : 'var(--fg-2)',
+                fontWeight: isToday_ ? 600 : 400,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 2,
+                padding: '4px 0',
+                transition: 'background .12s',
+              }}
             >
-              <span className={`text-sm font-bold leading-none ${
-                today ? 'text-white' : ''
-              }`}>
-                {format(day, 'd')}
-              </span>
-
-              {/* Puntos de estado */}
-              {hasAppts && (
-                <div className="flex gap-0.5 mt-1.5">
-                  {dots.map((status, i) => (
-                    <span
-                      key={i}
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        today ? 'bg-white/70' : (statusColors[status] ?? 'bg-zinc-500')
-                      }`}
-                    />
-                  ))}
-                </div>
-              )}
-
-              {/* Número de citas */}
-              {dayAppts.length > 0 && !today && (
-                <span className="text-xs text-violet-400 font-semibold mt-0.5 leading-none">
-                  {dayAppts.length}
-                </span>
+              <span>{format(day, 'd')}</span>
+              {has && !isToday_ && (
+                <span style={{
+                  width: 4, height: 4, borderRadius: 999,
+                  background: statusColors[dayAppts[0].status] ?? 'var(--ds-accent)',
+                  flexShrink: 0,
+                }} />
               )}
             </button>
           )
         })}
       </div>
 
-      {/* Leyenda */}
-      <div className="flex items-center gap-4 px-5 py-3 border-t border-white/8">
+      {/* Legend */}
+      <div style={{ display: 'flex', gap: 12, marginTop: 12, paddingTop: 12, borderTop: '1px solid var(--line-soft)' }}>
         {[
-          { color: 'bg-amber-400',   label: 'Pendiente' },
-          { color: 'bg-violet-400',  label: 'Confirmada' },
-          { color: 'bg-emerald-400', label: 'Completada' },
+          { color: 'var(--warn)',       label: 'Pendiente' },
+          { color: 'var(--ds-accent)',  label: 'Confirmada' },
+          { color: 'var(--ok)',         label: 'Completada' },
         ].map(({ color, label }) => (
-          <div key={label} className="flex items-center gap-1.5">
-            <span className={`w-2 h-2 rounded-full ${color}`} />
-            <span className="text-xs text-muted-foreground">{label}</span>
+          <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <span style={{ width: 6, height: 6, borderRadius: 999, background: color }} />
+            <span className="t-meta" style={{ fontSize: 10 }}>{label}</span>
           </div>
         ))}
       </div>

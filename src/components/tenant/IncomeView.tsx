@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useTransition } from 'react'
 import { format, parseISO, isToday, isThisWeek, isThisMonth } from 'date-fns'
@@ -20,12 +20,12 @@ const PAYMENT_ICONS:  Record<PaymentMethod, React.ElementType>  = { efectivo: Ba
 const PAYMENT_COLORS: Record<PaymentMethod, string>             = {
   efectivo:      'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
   transferencia: 'text-sky-400 bg-sky-500/10 border-sky-500/20',
-  tarjeta:       'text-violet-400 bg-violet-500/10 border-violet-500/20',
+  tarjeta:       'text-[var(--ds-accent)] bg-[var(--ds-accent-bg)] border-[var(--ds-accent-line)]',
 }
 
 type Period = 'hoy' | 'semana' | 'mes' | 'todo'
 
-const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm focus:outline-none focus:border-violet-500 transition-colors'
+const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm focus:outline-none focus:border-[var(--ds-accent)] transition-colors'
 
 interface Props { records: IncomeRecord[]; services: Service[]; customers: Customer[] }
 
@@ -77,14 +77,14 @@ export function IncomeView({ records, services, customers }: Props) {
           {(['hoy', 'semana', 'mes', 'todo'] as Period[]).map((p) => (
             <button key={p} onClick={() => setPeriod(p)}
               className={`text-xs px-3 py-1.5 rounded-lg transition-all capitalize ${
-                period === p ? 'bg-violet-600 text-white shadow-sm' : 'text-muted-foreground hover:text-foreground'
+                period === p ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)] shadow-sm' : 'text-muted-foreground hover:text-foreground'
               }`}>
               {p === 'todo' ? 'Todo' : p.charAt(0).toUpperCase() + p.slice(1)}
             </button>
           ))}
         </div>
         {!showForm && (
-          <Button onClick={() => setShowForm(true)} className="bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 gap-2">
+          <Button onClick={() => setShowForm(true)} className="bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] shadow-[var(--shadow-accent)] gap-2">
             <Plus className="w-4 h-4" /> Registrar ingreso
           </Button>
         )}
@@ -100,7 +100,7 @@ export function IncomeView({ records, services, customers }: Props) {
           </div>
           <p className="font-medium">Sin ingresos registrados</p>
           <p className="text-sm text-muted-foreground mt-1">
-            {period !== 'todo' ? 'Prueba cambiar el período de tiempo' : 'Registra tu primer ingreso'}
+            {period !== 'todo' ? 'Prueba cambiar el perÃ­odo de tiempo' : 'Registra tu primer ingreso'}
           </p>
         </div>
       ) : (
@@ -131,7 +131,7 @@ function IncomeRow({ record, services, customers }: { record: IncomeRecord; serv
   const colors   = PAYMENT_COLORS[method] ?? PAYMENT_COLORS.efectivo
 
   function handleDelete() {
-    if (!confirm('¿Eliminar este registro?')) return
+    if (!confirm('Â¿Eliminar este registro?')) return
     startTransition(async () => {
       const result = await deleteIncomeRecord(record.id)
       if (result?.error) toast.error(result.error)
@@ -148,7 +148,7 @@ function IncomeRow({ record, services, customers }: { record: IncomeRecord; serv
         <div>
           <p className="text-sm font-medium">{service?.name ?? 'Sin servicio'}</p>
           <p className="text-xs text-muted-foreground">
-            {customer?.full_name ?? 'Sin cliente'} · {format(parseISO(record.recorded_at), "d MMM, HH:mm", { locale: es })}
+            {customer?.full_name ?? 'Sin cliente'} Â· {format(parseISO(record.recorded_at), "d MMM, HH:mm", { locale: es })}
           </p>
           {record.notes && <p className="text-xs text-muted-foreground mt-0.5">{record.notes}</p>}
         </div>
@@ -181,7 +181,7 @@ function IncomeForm({ services, customers, onClose }: { services: Service[]; cus
   }
 
   return (
-    <div className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-6">
+    <div className="rounded-2xl border border-[var(--ds-accent-line)] bg-violet-500/5 p-6">
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex items-center justify-between">
           <p className="font-semibold">Registrar ingreso</p>
@@ -193,10 +193,10 @@ function IncomeForm({ services, customers, onClose }: { services: Service[]; cus
           <div className="space-y-1.5">
             <Label htmlFor="amount" className="text-xs text-muted-foreground">Monto *</Label>
             <Input id="amount" name="amount" type="number" min="0.01" step="0.01" placeholder="0.00" required autoFocus
-              className="bg-white/5 border-white/10 focus:border-violet-500" />
+              className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="payment_method" className="text-xs text-muted-foreground">Método de pago</Label>
+            <Label htmlFor="payment_method" className="text-xs text-muted-foreground">MÃ©todo de pago</Label>
             <select id="payment_method" name="payment_method" className={selectClass}>
               <option value="efectivo">Efectivo</option>
               <option value="transferencia">Transferencia</option>
@@ -219,12 +219,12 @@ function IncomeForm({ services, customers, onClose }: { services: Service[]; cus
           </div>
           <div className="sm:col-span-2 space-y-1.5">
             <Label htmlFor="notes" className="text-xs text-muted-foreground">Notas</Label>
-            <Input id="notes" name="notes" placeholder="Notas opcionales..." className="bg-white/5 border-white/10 focus:border-violet-500" />
+            <Input id="notes" name="notes" placeholder="Notas opcionales..." className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]" />
           </div>
         </div>
         <div className="flex gap-2 pt-2 border-t border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending} className="flex-1 border-white/10 hover:bg-white/5">Cancelar</Button>
-          <Button type="submit" disabled={isPending} className="flex-1 bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20">
+          <Button type="submit" disabled={isPending} className="flex-1 bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] shadow-[var(--shadow-accent)]">
             {isPending ? 'Guardando...' : 'Registrar'}
           </Button>
         </div>
@@ -232,3 +232,4 @@ function IncomeForm({ services, customers, onClose }: { services: Service[]; cus
     </div>
   )
 }
+

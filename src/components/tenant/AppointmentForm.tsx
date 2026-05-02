@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useTransition, useMemo } from 'react'
 import {
@@ -28,7 +28,7 @@ interface Props {
   onClose:              () => void
 }
 
-const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm focus:outline-none focus:border-violet-500 transition-colors'
+const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm focus:outline-none focus:border-[var(--ds-accent)] transition-colors'
 
 // Genera franjas de 30 min desde 08:00 a 19:30
 function getSlots(
@@ -99,7 +99,7 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
     ? `${format(selectedDate, 'yyyy-MM-dd')}T${selectedTime}:00`
     : ''
 
-  // Días del calendario
+  // DÃ­as del calendario
   const calStart = startOfWeek(pickerMonth, { weekStartsOn: 1 })
   const calDays  = Array.from({ length: 42 }, (_, i) => addDays(calStart, i))
 
@@ -119,12 +119,12 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
   }
 
   return (
-    <div className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-6 animate-slide-in-from-bottom">
+    <div className="rounded-2xl border border-[var(--ds-accent-line)] bg-violet-500/5 p-6 animate-slide-in-from-bottom">
       <form onSubmit={handleSubmit} className="space-y-5">
         {/* Header */}
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <CalendarDays className="w-4 h-4 text-violet-400" />
+            <CalendarDays className="w-4 h-4 text-[var(--ds-accent)]" />
             <p className="font-semibold">Nueva cita</p>
           </div>
           <button type="button" onClick={onClose}
@@ -137,11 +137,11 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
         <div className="space-y-3">
           <div className="flex gap-2 p-1 rounded-xl bg-white/5 border border-white/10">
             <button type="button" onClick={() => setIsNewCustomer(false)} disabled={customers.length === 0}
-              className={`flex-1 text-xs py-1.5 rounded-lg transition-all ${!isNewCustomer ? 'bg-violet-600 text-white' : 'text-muted-foreground hover:text-foreground disabled:opacity-40'}`}>
+              className={`flex-1 text-xs py-1.5 rounded-lg transition-all ${!isNewCustomer ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)]' : 'text-muted-foreground hover:text-foreground disabled:opacity-40'}`}>
               Cliente existente
             </button>
             <button type="button" onClick={() => setIsNewCustomer(true)}
-              className={`flex-1 text-xs py-1.5 rounded-lg transition-all ${isNewCustomer ? 'bg-violet-600 text-white' : 'text-muted-foreground hover:text-foreground'}`}>
+              className={`flex-1 text-xs py-1.5 rounded-lg transition-all ${isNewCustomer ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)]' : 'text-muted-foreground hover:text-foreground'}`}>
               Cliente nuevo
             </button>
           </div>
@@ -158,12 +158,12 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
               <div className="space-y-1.5">
                 <Label htmlFor="new_customer_name" className="text-xs text-muted-foreground">Nombre *</Label>
                 <Input id="new_customer_name" name="new_customer_name" placeholder="Nombre completo"
-                  required={isNewCustomer} className="bg-white/5 border-white/10 focus:border-violet-500" />
+                  required={isNewCustomer} className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]" />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="new_customer_phone" className="text-xs text-muted-foreground">Teléfono</Label>
+                <Label htmlFor="new_customer_phone" className="text-xs text-muted-foreground">TelÃ©fono</Label>
                 <Input id="new_customer_phone" name="new_customer_phone" placeholder="555-0000"
-                  className="bg-white/5 border-white/10 focus:border-violet-500" />
+                  className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]" />
               </div>
             </div>
           )}
@@ -178,7 +178,7 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
               onChange={(e) => { setServiceId(e.target.value); setSelectedTime(null) }}>
               <option value="">Sin especificar</option>
               {services.map((s) => (
-                <option key={s.id} value={s.id}>{s.name} · {s.duration_minutes}min</option>
+                <option key={s.id} value={s.id}>{s.name} Â· {s.duration_minutes}min</option>
               ))}
             </select>
           </div>
@@ -197,7 +197,7 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
           </div>
         </div>
 
-        {/* ── PICKER VISUAL DE FECHA ── */}
+        {/* â”€â”€ PICKER VISUAL DE FECHA â”€â”€ */}
         <div className="space-y-1.5">
           <Label className="text-xs text-muted-foreground">Fecha y hora *</Label>
 
@@ -217,14 +217,14 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
               </button>
             </div>
 
-            {/* Días de la semana */}
+            {/* DÃ­as de la semana */}
             <div className="grid grid-cols-7 border-b border-white/8">
               {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => (
                 <div key={d} className="text-center text-xs text-muted-foreground py-2 font-medium">{d}</div>
               ))}
             </div>
 
-            {/* Días */}
+            {/* DÃ­as */}
             <div className="grid grid-cols-7 p-2 gap-1">
               {calDays.map((day) => {
                 const inMonth  = isSameMonth(day, pickerMonth)
@@ -242,9 +242,9 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
                       !inMonth || isDisabled
                         ? 'opacity-25 cursor-not-allowed'
                         : isSelected
-                          ? 'bg-violet-600 text-white font-semibold shadow-lg shadow-violet-500/20'
+                          ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)] font-semibold shadow-lg shadow-violet-500/20'
                           : isToday(day)
-                            ? 'border border-violet-500/50 text-violet-400 hover:bg-violet-500/10'
+                            ? 'border border-violet-500/50 text-[var(--ds-accent)] hover:bg-[var(--ds-accent-bg)]'
                             : 'hover:bg-white/10 text-foreground'
                     }`}
                   >
@@ -262,11 +262,11 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
               <div className="border-t border-white/8 p-3">
                 <p className="text-xs text-muted-foreground mb-2 capitalize">
                   {format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}
-                  {service && ` · ${service.duration_minutes} min`}
+                  {service && ` Â· ${service.duration_minutes} min`}
                 </p>
                 {slots.length === 0 ? (
                   <p className="text-xs text-muted-foreground text-center py-3">
-                    No hay horarios disponibles para este día
+                    No hay horarios disponibles para este dÃ­a
                   </p>
                 ) : (
                   <div className="grid grid-cols-5 gap-1.5">
@@ -277,8 +277,8 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
                         onClick={() => setSelectedTime(slot)}
                         className={`py-2 rounded-lg text-xs font-semibold tabular-nums transition-all ${
                           selectedTime === slot
-                            ? 'bg-violet-600 text-white shadow-lg shadow-violet-500/20'
-                            : 'bg-white/5 border border-white/10 text-foreground hover:bg-violet-500/10 hover:border-violet-500/30'
+                            ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)] shadow-lg shadow-violet-500/20'
+                            : 'bg-white/5 border border-white/10 text-foreground hover:bg-[var(--ds-accent-bg)] hover:border-[var(--ds-accent-line)]'
                         }`}
                       >
                         {slot}
@@ -290,9 +290,9 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
             )}
           </div>
 
-          {/* Resumen de selección */}
+          {/* Resumen de selecciÃ³n */}
           {selectedDate && selectedTime && (
-            <p className="text-xs text-violet-400 flex items-center gap-1.5">
+            <p className="text-xs text-[var(--ds-accent)] flex items-center gap-1.5">
               <CalendarDays className="w-3 h-3" />
               {format(selectedDate, "d 'de' MMMM", { locale: es })} a las {selectedTime}
             </p>
@@ -306,14 +306,14 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
         <div className="space-y-1.5">
           <Label htmlFor="notes" className="text-xs text-muted-foreground">Notas</Label>
           <Input id="notes" name="notes" placeholder="Notas opcionales..."
-            className="bg-white/5 border-white/10 focus:border-violet-500" />
+            className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]" />
         </div>
 
         <div className="flex gap-2 pt-2 border-t border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}
             className="flex-1 border-white/10 hover:bg-white/5">Cancelar</Button>
           <Button type="submit" disabled={isPending || !scheduledAt}
-            className="flex-1 bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 disabled:opacity-50">
+            className="flex-1 bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] shadow-[var(--shadow-accent)] disabled:opacity-50">
             {isPending ? 'Guardando...' : 'Crear cita'}
           </Button>
         </div>
@@ -321,3 +321,4 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
     </div>
   )
 }
+

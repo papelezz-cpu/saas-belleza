@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -52,12 +52,12 @@ export function ConfiguracionView({ tenant, bookingUrl }: Props) {
 
       if (error) {
         if (error.code === '23505') {
-          toast.error('Ese slug ya está en uso. Elige otro.')
+          toast.error('Ese slug ya estÃ¡ en uso. Elige otro.')
         } else {
-          toast.error('No se pudo guardar la configuración.')
+          toast.error('No se pudo guardar la configuraciÃ³n.')
         }
       } else {
-        toast.success('Configuración guardada')
+        toast.success('ConfiguraciÃ³n guardada')
         router.refresh()
       }
     })
@@ -66,12 +66,12 @@ export function ConfiguracionView({ tenant, bookingUrl }: Props) {
   return (
     <div className="space-y-6 max-w-2xl">
 
-      {/* Página pública de reservas */}
+      {/* PÃ¡gina pÃºblica de reservas */}
       <div className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-5">
         <div>
-          <h2 className="font-semibold">Página pública de reservas</h2>
+          <h2 className="font-semibold">PÃ¡gina pÃºblica de reservas</h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Comparte este link con tus clientes — pueden reservar sin crear una cuenta
+            Comparte este link con tus clientes â€” pueden reservar sin crear una cuenta
           </p>
         </div>
 
@@ -97,12 +97,12 @@ export function ConfiguracionView({ tenant, bookingUrl }: Props) {
         </div>
 
         {bookingUrl && (
-          <div className="flex items-center gap-2 p-3 rounded-xl bg-violet-500/5 border border-violet-500/20">
-            <Link2 className="w-4 h-4 text-violet-400 shrink-0" />
-            <p className="text-sm text-violet-300 truncate flex-1">{bookingUrl}</p>
+          <div className="flex items-center gap-2 p-3 rounded-xl bg-violet-500/5 border border-[var(--ds-accent-line)]">
+            <Link2 className="w-4 h-4 text-[var(--ds-accent)] shrink-0" />
+            <p className="text-sm text-[var(--ds-accent-2)] truncate flex-1">{bookingUrl}</p>
             <button
               onClick={handleCopy}
-              className="flex items-center gap-1.5 text-xs text-violet-400 hover:text-violet-300 transition-colors shrink-0"
+              className="flex items-center gap-1.5 text-xs text-[var(--ds-accent)] hover:text-[var(--ds-accent-2)] transition-colors shrink-0"
             >
               {copied ? <><Check className="w-3.5 h-3.5" /> Copiado</> : <><Copy className="w-3.5 h-3.5" /> Copiar</>}
             </button>
@@ -110,12 +110,12 @@ export function ConfiguracionView({ tenant, bookingUrl }: Props) {
         )}
       </div>
 
-      {/* Modo de aprobación */}
+      {/* Modo de aprobaciÃ³n */}
       <div className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-5">
         <div>
-          <h2 className="font-semibold">Modo de aprobación</h2>
+          <h2 className="font-semibold">Modo de aprobaciÃ³n</h2>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Decide si las reservas públicas se confirman solas o requieren tu aprobación
+            Decide si las reservas pÃºblicas se confirman solas o requieren tu aprobaciÃ³n
           </p>
         </div>
 
@@ -123,13 +123,13 @@ export function ConfiguracionView({ tenant, bookingUrl }: Props) {
           {[
             {
               value: 'auto',
-              title: 'Automático',
+              title: 'AutomÃ¡tico',
               desc: 'Las citas se confirman inmediatamente al reservar. Ideal cuando tienes horarios fijos.',
             },
             {
               value: 'manual',
               title: 'Manual',
-              desc: 'Cada reserva llega como solicitud pendiente. Tú decides si confirmarla o rechazarla.',
+              desc: 'Cada reserva llega como solicitud pendiente. TÃº decides si confirmarla o rechazarla.',
             },
           ].map((opt) => (
             <button
@@ -138,16 +138,16 @@ export function ConfiguracionView({ tenant, bookingUrl }: Props) {
               onClick={() => setBookingMode(opt.value)}
               className={`text-left p-4 rounded-xl border transition-all ${
                 bookingMode === opt.value
-                  ? 'border-violet-500/40 bg-violet-500/10'
+                  ? 'border-violet-500/40 bg-[var(--ds-accent-bg)]'
                   : 'border-white/10 bg-white/3 hover:bg-white/5'
               }`}
             >
               <div className="flex items-center justify-between mb-2">
-                <p className={`font-medium text-sm ${bookingMode === opt.value ? 'text-violet-300' : ''}`}>
+                <p className={`font-medium text-sm ${bookingMode === opt.value ? 'text-[var(--ds-accent-2)]' : ''}`}>
                   {opt.title}
                 </p>
                 {bookingMode === opt.value
-                  ? <ToggleRight className="w-5 h-5 text-violet-400" />
+                  ? <ToggleRight className="w-5 h-5 text-[var(--ds-accent)]" />
                   : <ToggleLeft className="w-5 h-5 text-muted-foreground" />}
               </div>
               <p className="text-xs text-muted-foreground leading-relaxed">{opt.desc}</p>
@@ -158,7 +158,7 @@ export function ConfiguracionView({ tenant, bookingUrl }: Props) {
         {bookingMode === 'manual' && (
           <div className="flex items-start gap-2.5 rounded-xl bg-amber-500/10 border border-amber-500/20 px-4 py-3">
             <p className="text-xs text-amber-400">
-              Las solicitudes pendientes aparecen en <strong>Solicitudes</strong> en el menú lateral con un contador de notificación.
+              Las solicitudes pendientes aparecen en <strong>Solicitudes</strong> en el menÃº lateral con un contador de notificaciÃ³n.
             </p>
           </div>
         )}
@@ -167,11 +167,12 @@ export function ConfiguracionView({ tenant, bookingUrl }: Props) {
       <Button
         onClick={handleSave}
         disabled={isPending}
-        className="bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 gap-2"
+        className="bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] shadow-[var(--shadow-accent)] gap-2"
       >
         <Save className="w-4 h-4" />
-        {isPending ? 'Guardando...' : 'Guardar configuración'}
+        {isPending ? 'Guardando...' : 'Guardar configuraciÃ³n'}
       </Button>
     </div>
   )
 }
+

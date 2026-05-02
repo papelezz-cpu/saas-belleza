@@ -17,7 +17,7 @@ const DURATION_OPTIONS = [
   { value: 90, label: '1h 30min' }, { value: 120, label: '2 horas' },
 ]
 
-const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm focus:outline-none focus:border-violet-500 transition-colors'
+const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm focus:outline-none transition-colors'
 
 export function ServicesList({ services }: { services: Service[] }) {
   const [showForm, setShowForm]   = useState(false)
@@ -31,7 +31,7 @@ export function ServicesList({ services }: { services: Service[] }) {
       {/* Stats */}
       <div className="grid grid-cols-3 gap-4">
         {[
-          { label: 'Total servicios', value: services.length,  color: 'text-violet-400 bg-violet-500/10 border-violet-500/20', icon: BookOpen },
+          { label: 'Total servicios', value: services.length,  color: 'text-amber-300 bg-amber-500/10 border-amber-500/20', icon: BookOpen },
           { label: 'Activos',         value: active.length,    color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20', icon: Check },
           { label: 'Inactivos',       value: inactive.length,  color: 'text-zinc-400 bg-zinc-500/10 border-zinc-500/20', icon: X },
         ].map(({ label, value, color, icon: Icon }) => (
@@ -51,9 +51,9 @@ export function ServicesList({ services }: { services: Service[] }) {
 
       <div className="flex justify-end">
         {!showForm && (
-          <Button onClick={() => setShowForm(true)} className="bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 gap-2">
-            <Plus className="w-4 h-4" /> Nuevo servicio
-          </Button>
+          <button onClick={() => setShowForm(true)} className="ds-btn ds-btn-primary">
+            <Plus size={14} /> Nuevo servicio
+          </button>
         )}
       </div>
 
@@ -108,7 +108,7 @@ function ServiceCard({ service, index, onEdit }: { service: Service; index: numb
 
   return (
     <div
-      className={`animate-fade-in group rounded-2xl border border-white/10 bg-white/5 hover:border-violet-500/20 transition-all duration-200 p-5 ${!service.is_active ? 'opacity-50' : ''}`}
+      className={`animate-fade-in group rounded-2xl border border-white/10 bg-white/5 hover:border-white/20 transition-all duration-200 p-5 ${!service.is_active ? 'opacity-50' : ''}`}
       style={{ animationDelay: `${index * 40}ms` }}
     >
       <div className="flex items-start justify-between gap-2 mb-3">
@@ -168,7 +168,7 @@ function ServiceForm({ mode, service, onClose }: { mode: 'create' | 'edit'; serv
   }
 
   return (
-    <div className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-6">
+    <div className="rounded-2xl border border-white/10 bg-white/5 p-6" style={{ borderColor: 'var(--ds-accent-line)', background: 'var(--ds-accent-bg)' }}>
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex items-center justify-between">
           <p className="font-semibold">{mode === 'create' ? 'Nuevo servicio' : 'Editar servicio'}</p>
@@ -203,7 +203,7 @@ function ServiceForm({ mode, service, onClose }: { mode: 'create' | 'edit'; serv
 
         <div className="flex gap-2 pt-2 border-t border-white/10">
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending} className="flex-1 border-white/10 hover:bg-white/5">Cancelar</Button>
-          <Button type="submit" disabled={isPending} className="flex-1 bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20">
+          <Button type="submit" disabled={isPending} className="flex-1 ds-btn ds-btn-primary">
             {isPending ? 'Guardando...' : (mode === 'create' ? 'Crear' : 'Guardar')}
           </Button>
         </div>

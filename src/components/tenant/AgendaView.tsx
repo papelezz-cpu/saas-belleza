@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useTransition } from 'react'
 import {
@@ -31,7 +31,7 @@ type Service  = Pick<Database['public']['Tables']['services']['Row'],  'id' | 'n
 
 const STATUS_CONFIG: Record<AppointmentStatus, { label: string; dot: string; badge: string }> = {
   pendiente:  { label: 'Pendiente',  dot: 'bg-amber-400',   badge: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
-  confirmada: { label: 'Confirmada', dot: 'bg-violet-400',  badge: 'bg-violet-500/10 text-violet-400 border-violet-500/20' },
+  confirmada: { label: 'Confirmada', dot: 'bg-amber-300',   badge: 'bg-amber-500/10 text-amber-300 border-amber-500/20' },
   completada: { label: 'Completada', dot: 'bg-emerald-400', badge: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
   cancelada:  { label: 'Cancelada',  dot: 'bg-zinc-500',    badge: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20' },
 }
@@ -80,13 +80,13 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
       <div className="flex gap-1 p-1 rounded-xl bg-white/5 border border-white/10 w-fit">
         <button onClick={() => setTab('citas')}
           className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-            tab === 'citas' ? 'bg-violet-600 text-white shadow' : 'text-muted-foreground hover:text-foreground'
+            tab === 'citas' ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)] shadow' : 'text-muted-foreground hover:text-foreground'
           }`}>
           <CalendarDays className="w-4 h-4" /> Citas
         </button>
         <button onClick={() => setTab('web')}
           className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-            tab === 'web' ? 'bg-violet-600 text-white shadow' : 'text-muted-foreground hover:text-foreground'
+            tab === 'web' ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)] shadow' : 'text-muted-foreground hover:text-foreground'
           }`}>
           <Globe className="w-4 h-4" />
           Reservas web
@@ -98,7 +98,7 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
         </button>
       </div>
 
-      {/* ── TAB CITAS ─────────────────────────────────────────────── */}
+      {/* â”€â”€ TAB CITAS â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {tab === 'citas' && (
         <div className="space-y-4">
           {/* Header con toggles de vista */}
@@ -114,7 +114,7 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
               {calView === 'dia' && (
                 <p className="text-sm text-muted-foreground mt-0.5">
                   {active.length} cita{active.length !== 1 ? 's' : ''}
-                  {totalMinutes > 0 && ` · ${Math.floor(totalMinutes / 60)}h${totalMinutes % 60 > 0 ? ` ${totalMinutes % 60}min` : ''}`}
+                  {totalMinutes > 0 && ` Â· ${Math.floor(totalMinutes / 60)}h${totalMinutes % 60 > 0 ? ` ${totalMinutes % 60}min` : ''}`}
                 </p>
               )}
             </div>
@@ -122,20 +122,20 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
               {/* Toggle de vistas */}
               <div className="flex gap-0.5 p-1 rounded-lg bg-white/5 border border-white/10">
                 {([
-                  { v: 'dia' as CalView,    icon: AlignLeft,   label: 'Día' },
+                  { v: 'dia' as CalView,    icon: AlignLeft,   label: 'DÃ­a' },
                   { v: 'semana' as CalView, icon: Rows3,        label: 'Semana' },
                   { v: 'mes' as CalView,    icon: LayoutGrid,   label: 'Mes' },
                 ]).map(({ v, icon: Icon, label }) => (
                   <button key={v} onClick={() => setCalView(v)} title={label}
                     className={`p-1.5 rounded-md transition-all ${
-                      calView === v ? 'bg-violet-600 text-white' : 'text-muted-foreground hover:text-foreground'
+                      calView === v ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)]' : 'text-muted-foreground hover:text-foreground'
                     }`}>
                     <Icon className="w-3.5 h-3.5" />
                   </button>
                 ))}
               </div>
               <Button onClick={() => setShowForm(true)}
-                className="bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 gap-2">
+                className="ds-btn-primary bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] shadow-[var(--shadow-accent)] gap-2">
                 <Plus className="w-4 h-4" /> Nueva cita
               </Button>
             </div>
@@ -147,12 +147,12 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
               <Users2 className="w-3.5 h-3.5 text-muted-foreground" />
               <div className="flex gap-1.5 p-1 rounded-xl bg-white/5 border border-white/10 flex-wrap">
                 <button onClick={() => setStaffFilter('todos')}
-                  className={`text-xs px-3 py-1.5 rounded-lg transition-all ${staffFilter === 'todos' ? 'bg-violet-600 text-white' : 'text-muted-foreground hover:text-foreground'}`}>
+                  className={`text-xs px-3 py-1.5 rounded-lg transition-all ${staffFilter === 'todos' ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)]' : 'text-muted-foreground hover:text-foreground'}`}>
                   Todos
                 </button>
                 {staff.map((s) => (
                   <button key={s.id} onClick={() => setStaffFilter(s.id)}
-                    className={`text-xs px-3 py-1.5 rounded-lg transition-all ${staffFilter === s.id ? 'bg-violet-600 text-white' : 'text-muted-foreground hover:text-foreground'}`}>
+                    className={`text-xs px-3 py-1.5 rounded-lg transition-all ${staffFilter === s.id ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)]' : 'text-muted-foreground hover:text-foreground'}`}>
                     {s.full_name.split(' ')[0]}
                   </button>
                 ))}
@@ -160,7 +160,7 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
             </div>
           )}
 
-          {/* ── VISTA MENSUAL ── */}
+          {/* â”€â”€ VISTA MENSUAL â”€â”€ */}
           {calView === 'mes' && (
             <MonthView
               monthStart={monthStart}
@@ -172,7 +172,7 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
             />
           )}
 
-          {/* ── VISTA SEMANAL ── */}
+          {/* â”€â”€ VISTA SEMANAL â”€â”€ */}
           {calView === 'semana' && (
             <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
               <div className="flex items-center justify-between mb-3">
@@ -196,17 +196,17 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
                   return (
                     <button key={day.toISOString()} onClick={() => { setDate(day); setCalView('dia') }}
                       className={`flex flex-col items-center py-2.5 rounded-xl transition-all duration-150 ${
-                        active ? 'bg-violet-600 text-white shadow-lg shadow-violet-500/20'
+                        active ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)] shadow-lg shadow-[var(--shadow-accent)]'
                                : 'hover:bg-white/10 text-muted-foreground hover:text-foreground'
                       }`}>
-                      <span className={`text-xs mb-1 ${active ? 'text-violet-200' : ''}`}>
+                      <span className={`text-xs mb-1 ${active ? 'text-[var(--ds-accent-2)]' : ''}`}>
                         {format(day, 'EEE', { locale: es })}
                       </span>
-                      <span className={`text-sm font-bold ${today && !active ? 'text-violet-400' : ''}`}>
+                      <span className={`text-sm font-bold ${today && !active ? 'text-[var(--ds-accent)]' : ''}`}>
                         {format(day, 'd')}
                       </span>
                       {count > 0 ? (
-                        <span className={`mt-1 text-xs font-semibold ${active ? 'text-violet-200' : 'text-violet-400'}`}>
+                        <span className={`mt-1 text-xs font-semibold ${active ? 'text-[var(--ds-accent-2)]' : 'text-[var(--ds-accent)]'}`}>
                           {count}
                         </span>
                       ) : <span className="mt-1 h-4" />}
@@ -233,10 +233,10 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
                           const dot = STATUS_CONFIG[a.status]?.dot ?? 'bg-zinc-500'
                           return (
                             <button key={a.id} onClick={() => { setDate(day); setCalView('dia') }}
-                              className="flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg bg-white/5 border border-white/10 hover:border-violet-500/30 transition-colors">
+                              className="flex items-center gap-1.5 text-xs px-2 py-1 rounded-lg bg-white/5 border border-white/10 hover:border-[var(--ds-accent-line)] transition-colors">
                               <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dot}`} />
                               <span className="font-medium tabular-nums">{format(parseISO(a.scheduled_at), 'HH:mm')}</span>
-                              <span className="text-muted-foreground truncate max-w-[80px]">{cust?.full_name?.split(' ')[0] ?? '—'}</span>
+                              <span className="text-muted-foreground truncate max-w-[80px]">{cust?.full_name?.split(' ')[0] ?? 'â€”'}</span>
                             </button>
                           )
                         })}
@@ -248,10 +248,10 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
             </div>
           )}
 
-          {/* ── VISTA DIARIA ── */}
+          {/* â”€â”€ VISTA DIARIA â”€â”€ */}
           {calView === 'dia' && (
             <>
-              {/* Navegación de día */}
+              {/* NavegaciÃ³n de dÃ­a */}
               <div className="flex items-center gap-2">
                 <button onClick={() => setDate(addDays(selectedDate, -1))}
                   className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
@@ -278,7 +278,7 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
                 />
               )}
 
-              {/* Grid horario — vista diaria */}
+              {/* Grid horario â€” vista diaria */}
               <DayGrid
                 date={selectedDate}
                 appointments={dayAppointments}
@@ -292,7 +292,7 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
         </div>
       )}
 
-      {/* ── TAB RESERVAS WEB ──────────────────────────────────────── */}
+      {/* â”€â”€ TAB RESERVAS WEB â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {tab === 'web' && (
         <WebBookingsView
           appointments={publicAppointments}
@@ -305,7 +305,7 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
   )
 }
 
-// ─── Vista mensual ────────────────────────────────────────────────────────────
+// â”€â”€â”€ Vista mensual â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function MonthView({ monthStart, appointments, selectedDate, onSelectDate, onPrev, onNext }: {
   monthStart:    Date
@@ -332,13 +332,13 @@ function MonthView({ monthStart, appointments, selectedDate, onSelectDate, onPre
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
-      {/* Días de semana */}
+      {/* DÃ­as de semana */}
       <div className="grid grid-cols-7 border-b border-white/8">
         {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => (
           <div key={d} className="text-center text-xs text-muted-foreground py-2 font-medium">{d}</div>
         ))}
       </div>
-      {/* Cuadrícula */}
+      {/* CuadrÃ­cula */}
       <div className="grid grid-cols-7">
         {calDays.map((day, i) => {
           const inMonth    = isSameMonth(day, monthStart)
@@ -353,13 +353,13 @@ function MonthView({ monthStart, appointments, selectedDate, onSelectDate, onPre
               onClick={() => onSelectDate(day)}
               className={`flex flex-col p-1.5 min-h-[72px] border-b border-r border-white/5 transition-colors text-left ${
                 !inMonth ? 'opacity-30' : 'hover:bg-white/5'
-              } ${isSelected ? 'bg-violet-500/10' : ''}`}
+              } ${isSelected ? 'bg-[var(--ds-accent-bg)]' : ''}`}
             >
               <span className={`text-xs font-bold w-6 h-6 flex items-center justify-center rounded-full mb-1 ${
                 isSelected
-                  ? 'bg-violet-600 text-white'
+                  ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)]'
                   : today
-                    ? 'text-violet-400 border border-violet-500/50'
+                    ? 'text-[var(--ds-accent)] border border-[var(--ds-accent-line)]'
                     : 'text-foreground'
               }`}>
                 {format(day, 'd')}
@@ -375,7 +375,7 @@ function MonthView({ monthStart, appointments, selectedDate, onSelectDate, onPre
                   )
                 })}
                 {dayAppts.length > 3 && (
-                  <p className="text-xs text-muted-foreground px-1">+{dayAppts.length - 3} más</p>
+                  <p className="text-xs text-muted-foreground px-1">+{dayAppts.length - 3} mÃ¡s</p>
                 )}
               </div>
             </button>
@@ -386,7 +386,7 @@ function MonthView({ monthStart, appointments, selectedDate, onSelectDate, onPre
   )
 }
 
-// ─── Vista diaria con grid horario ────────────────────────────────────────────
+// â”€â”€â”€ Vista diaria con grid horario â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 const HOUR_HEIGHT = 64 // px por hora
 const DAY_START   = 8  // 8am
@@ -419,7 +419,7 @@ function DayGrid({ date, appointments, customers, services, staff, onAddAt }: {
         <div className="p-4 rounded-2xl bg-white/5 mb-4">
           <CalendarDays className="w-7 h-7 text-muted-foreground" />
         </div>
-        <p className="font-medium">Sin citas para este día</p>
+        <p className="font-medium">Sin citas para este dÃ­a</p>
       </div>
     )
   }
@@ -438,15 +438,15 @@ function DayGrid({ date, appointments, customers, services, staff, onAddAt }: {
           ))}
         </div>
 
-        {/* Grid con líneas y citas */}
+        {/* Grid con lÃ­neas y citas */}
         <div className="flex-1 relative">
-          {/* Líneas de hora */}
+          {/* LÃ­neas de hora */}
           {hours.map((h) => (
             <div key={h} className="border-b border-white/5 absolute w-full"
               style={{ top: (h - DAY_START) * HOUR_HEIGHT + 4, height: HOUR_HEIGHT }} />
           ))}
 
-          {/* Área clickeable (min-height = total horas) */}
+          {/* Ãrea clickeable (min-height = total horas) */}
           <div style={{ height: (DAY_END - DAY_START) * HOUR_HEIGHT + 4, position: 'relative' }}>
             {/* Bloques de citas */}
             {positioned.map((a) => {
@@ -459,12 +459,12 @@ function DayGrid({ date, appointments, customers, services, staff, onAddAt }: {
                   className={`rounded-lg border px-2 py-1 overflow-hidden cursor-default transition-all ${
                     isDone
                       ? 'opacity-50 bg-white/3 border-white/10'
-                      : 'bg-violet-500/15 border-violet-500/30 hover:bg-violet-500/20'
+                      : 'bg-[var(--ds-accent-bg-2)] border-[var(--ds-accent-line)] hover:bg-violet-500/20'
                   }`}
                 >
                   <div className="flex items-center gap-1.5">
                     <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${cfg?.dot ?? 'bg-zinc-500'}`} />
-                    <span className="text-xs font-semibold tabular-nums text-violet-300">
+                    <span className="text-xs font-semibold tabular-nums text-[var(--ds-accent-2)]">
                       {format(parseISO(a.scheduled_at), 'HH:mm')}
                     </span>
                   </div>
@@ -486,7 +486,7 @@ function DayGrid({ date, appointments, customers, services, staff, onAddAt }: {
   )
 }
 
-// ─── Timeline row ─────────────────────────────────────────────────────────────
+// â”€â”€â”€ Timeline row â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function TimelineRow({ appointment, customer, service, staffMember, startTime, endTime, gapMinutes }: {
   appointment: Appointment; customer?: Customer; service?: Service; staffMember?: StaffRow
@@ -537,7 +537,7 @@ function TimelineRow({ appointment, customer, service, staffMember, startTime, e
   }
 
   function handleDelete() {
-    if (!confirm('¿Eliminar esta cita?')) return
+    if (!confirm('Â¿Eliminar esta cita?')) return
     startTransition(async () => {
       const result = await deleteAppointment(appointment.id)
       if (result?.error) toast.error(result.error)
@@ -552,11 +552,11 @@ function TimelineRow({ appointment, customer, service, staffMember, startTime, e
         {/* Hora */}
         <div className="flex flex-col items-end justify-center px-5 py-4 w-28 shrink-0 border-r border-white/8">
           <p className="text-xl font-bold tabular-nums">{startTime}</p>
-          {endTime && <p className="text-xs text-muted-foreground mt-0.5">→ {endTime}</p>}
+          {endTime && <p className="text-xs text-muted-foreground mt-0.5">â†’ {endTime}</p>}
           {service && <p className="text-xs text-muted-foreground">{service.duration_minutes} min</p>}
         </div>
 
-        {/* Dot + línea */}
+        {/* Dot + lÃ­nea */}
         <div className="flex flex-col items-center w-6 shrink-0 py-4">
           <div className={`w-3 h-3 rounded-full shrink-0 mt-1 ${cfg.dot}`} />
           <div className="w-px flex-1 bg-white/10 mt-1" />
@@ -593,7 +593,7 @@ function TimelineRow({ appointment, customer, service, staffMember, startTime, e
               <>
                 {nextStatus === 'confirmada' && (
                   <Button size="sm" onClick={() => handle('confirmada')} disabled={isPending}
-                    className="bg-violet-600 hover:bg-violet-500 text-white text-xs gap-1 shadow-violet-500/20 h-7 px-2.5">
+                    className="bg-violet-600 hover:bg-violet-500 text-white text-xs gap-1 shadow-[var(--shadow-accent)] h-7 px-2.5">
                     <CheckCircle2 className="w-3.5 h-3.5" /> Confirmar
                   </Button>
                 )}
@@ -628,7 +628,7 @@ function TimelineRow({ appointment, customer, service, staffMember, startTime, e
         <div className="mx-5 mb-3 ml-34 pl-10 rounded-xl border border-emerald-500/20 bg-emerald-500/5 p-4">
           <p className="text-sm font-semibold mb-3 flex items-center gap-2">
             <DollarSign className="w-4 h-4 text-emerald-400" />
-            Registrar cobro — ${Number(service?.price ?? 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+            Registrar cobro â€” ${Number(service?.price ?? 0).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
           </p>
           <div className="flex gap-2 mb-3">
             {(['efectivo', 'transferencia', 'tarjeta'] as const).map((m) => (
@@ -670,7 +670,7 @@ function TimelineRow({ appointment, customer, service, staffMember, startTime, e
   )
 }
 
-// ─── Reservas web (tab) ───────────────────────────────────────────────────────
+// â”€â”€â”€ Reservas web (tab) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
 function WebBookingsView({ appointments, customers, services, bookingMode }: {
   appointments: PublicAppointment[]
@@ -695,9 +695,9 @@ function WebBookingsView({ appointments, customers, services, bookingMode }: {
         <div className="p-4 rounded-2xl bg-white/5 mb-4">
           <Globe className="w-8 h-8 text-muted-foreground" />
         </div>
-        <p className="font-medium">Sin reservas web aún</p>
+        <p className="font-medium">Sin reservas web aÃºn</p>
         <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-          Las reservas desde tu página pública aparecerán aquí
+          Las reservas desde tu pÃ¡gina pÃºblica aparecerÃ¡n aquÃ­
         </p>
       </div>
     )
@@ -735,7 +735,7 @@ function WebBookingsView({ appointments, customers, services, bookingMode }: {
           return (
             <button key={f} onClick={() => setFilter(f)}
               className={`text-xs px-3 py-1.5 rounded-lg capitalize transition-all flex items-center gap-1.5 ${
-                filter === f ? 'bg-violet-600 text-white' : 'text-muted-foreground hover:text-foreground'
+                filter === f ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)]' : 'text-muted-foreground hover:text-foreground'
               }`}>
               {f === 'todas' ? 'Todas' : STATUS_CONFIG[f as AppointmentStatus].label}
               <span className="opacity-60">({count})</span>
@@ -793,7 +793,7 @@ function WebBookingRow({ appointment, customer, service, bookingMode }: {
           <div className="flex items-baseline gap-1">
             <span className="text-xl font-bold tabular-nums">{format(scheduled, 'HH:mm')}</span>
           </div>
-          {endTime && <span className="text-xs text-muted-foreground">→ {endTime}</span>}
+          {endTime && <span className="text-xs text-muted-foreground">â†’ {endTime}</span>}
           <div className="text-xs text-muted-foreground capitalize mt-0.5">
             {isToday(scheduled) ? 'Hoy' : format(scheduled, "d MMM", { locale: es })}
           </div>
@@ -804,7 +804,7 @@ function WebBookingRow({ appointment, customer, service, bookingMode }: {
           <div className="flex items-center gap-2">
             <span className="font-semibold truncate">{customer?.full_name ?? 'Sin nombre'}</span>
             {customer?.phone && (
-              <a href={`tel:${customer.phone}`} className="text-xs text-violet-400 hover:text-violet-300 shrink-0">
+              <a href={`tel:${customer.phone}`} className="text-xs text-[var(--ds-accent)] hover:text-[var(--ds-accent-2)] shrink-0">
                 {customer.phone}
               </a>
             )}
@@ -836,7 +836,7 @@ function WebBookingRow({ appointment, customer, service, bookingMode }: {
           {isPendiente && (
             <div className="flex gap-1.5">
               <Button size="sm" onClick={() => handle('confirmada')} disabled={isPending}
-                className="bg-violet-600 hover:bg-violet-500 text-white shadow-violet-500/20 gap-1 text-xs h-7 px-2.5">
+                className="bg-violet-600 hover:bg-violet-500 text-white shadow-[var(--shadow-accent)] gap-1 text-xs h-7 px-2.5">
                 <CheckCircle2 className="w-3.5 h-3.5" /> Confirmar
               </Button>
               <Button size="sm" variant="outline" onClick={() => handle('cancelada')} disabled={isPending}
@@ -854,7 +854,7 @@ function WebBookingRow({ appointment, customer, service, bookingMode }: {
         </div>
       </div>
 
-      {/* Panel expandido — solo detalles adicionales */}
+      {/* Panel expandido â€” solo detalles adicionales */}
       {open && (
         <div className="mx-5 mb-4 rounded-xl border border-white/10 bg-white/3 p-4 grid sm:grid-cols-2 gap-4 text-sm">
           <div className="space-y-1.5">
@@ -865,7 +865,7 @@ function WebBookingRow({ appointment, customer, service, bookingMode }: {
             </div>
             <div className="flex items-center gap-2">
               <Clock className="w-4 h-4 text-muted-foreground" />
-              <span>{format(scheduled, 'HH:mm')}{endTime && ` → ${endTime}`}{service && ` · ${service.duration_minutes} min`}</span>
+              <span>{format(scheduled, 'HH:mm')}{endTime && ` â†’ ${endTime}`}{service && ` Â· ${service.duration_minutes} min`}</span>
             </div>
           </div>
           <div className="space-y-1.5">
@@ -877,7 +877,7 @@ function WebBookingRow({ appointment, customer, service, bookingMode }: {
             {customer?.phone && (
               <div className="flex items-center gap-2">
                 <Phone className="w-4 h-4 text-muted-foreground" />
-                <a href={`tel:${customer.phone}`} className="text-violet-400 hover:text-violet-300">{customer.phone}</a>
+                <a href={`tel:${customer.phone}`} className="text-[var(--ds-accent)] hover:text-[var(--ds-accent-2)]">{customer.phone}</a>
               </div>
             )}
           </div>
@@ -886,3 +886,4 @@ function WebBookingRow({ appointment, customer, service, bookingMode }: {
     </div>
   )
 }
+

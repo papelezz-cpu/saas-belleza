@@ -15,17 +15,12 @@ export default async function TurnosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between mb-8">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-            <Users className="w-5 h-5 text-emerald-400" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Turno Digital</h1>
-            <p className="text-muted-foreground text-sm mt-1">Cola de espera del día</p>
-          </div>
-        </div>
-      </div>
+      <header style={{ paddingTop: 28, paddingBottom: 4 }}>
+        <p className="t-eyebrow">Turno Digital</p>
+        <h1 style={{ fontFamily: 'var(--font-fraunces)', fontSize: 26, fontWeight: 600, letterSpacing: '-.01em', marginTop: 4 }}>
+          Cola de espera
+        </h1>
+      </header>
       <QueueView entries={entries ?? []} services={services ?? []} />
     </div>
   )

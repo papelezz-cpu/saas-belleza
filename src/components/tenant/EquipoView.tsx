@@ -56,7 +56,7 @@ export function EquipoView({ staff, services, staffServices }: Props) {
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-4">
         {[
-          { label: 'Total',    value: staff.length,   color: 'text-violet-400 bg-violet-500/10 border-violet-500/20',   icon: Users2 },
+          { label: 'Total',    value: staff.length,   color: 'text-amber-300 bg-amber-500/10 border-amber-500/20',   icon: Users2 },
           { label: 'Activos',  value: active.length,  color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20', icon: Check },
           { label: 'Inactivos',value: inactive.length, color: 'text-zinc-400 bg-zinc-500/10 border-zinc-500/20',          icon: X },
         ].map(({ label, value, color, icon: Icon }) => (
@@ -78,7 +78,7 @@ export function EquipoView({ staff, services, staffServices }: Props) {
       <div className="flex justify-end">
         {!showForm && (
           <Button onClick={() => setShowForm(true)}
-            className="bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 gap-2">
+            className="ds-btn ds-btn-primary gap-2">
             <Plus className="w-4 h-4" /> Nuevo empleado
           </Button>
         )}
@@ -100,7 +100,7 @@ export function EquipoView({ staff, services, staffServices }: Props) {
           <p className="font-medium">Sin empleados registrados</p>
           <p className="text-sm text-muted-foreground mt-1">Agrega a tu equipo para gestionar sus agendas</p>
           <Button onClick={() => setShowForm(true)} variant="outline"
-            className="mt-5 border-violet-500/30 text-violet-400 hover:bg-violet-500/10 gap-2">
+            className="mt-5 border-white/10 text-foreground hover:bg-white/5 gap-2">
             <Plus className="w-4 h-4" /> Agregar primer empleado
           </Button>
         </div>
@@ -332,7 +332,7 @@ function StaffForm({ member, services, selectedServiceIds = [], onClose }: {
           <Button type="button" variant="outline" onClick={onClose} disabled={isPending}
             className="flex-1 border-white/10 hover:bg-white/5">Cancelar</Button>
           <Button type="submit" disabled={isPending}
-            className="flex-1 bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20">
+            className="flex-1 ds-btn ds-btn-primary">
             {isPending ? 'Guardando...' : (member ? 'Guardar cambios' : 'Crear empleado')}
           </Button>
         </div>
