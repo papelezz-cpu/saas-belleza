@@ -135,11 +135,24 @@
     background-color: oklch(0.15 0.005 285);
     color: oklch(0.97 0 0);
   }
-  select option:disabled {
-    color: oklch(0.5 0 0);
-  }
+  select option:disabled { color: oklch(0.5 0 0); }
   select option:checked,
-  select option:hover {
-    background-color: oklch(0.606 0.24 277 / 20%);
+  select option:hover { background-color: oklch(0.606 0.24 277 / 20%); }
+
+  /* Focus ring del DS: 3px · 15% opacity violet */
+  [data-slot="input"]:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: none;
+    border-color: oklch(0.666 0.24 277);
+    box-shadow: 0 0 0 3px rgb(139 92 246 / 0.15);
+  }
+
+  /* Primary button shadow exacto del DS */
+  [data-slot="button"][class*="bg-violet"] {
+    box-shadow: 0 8px 24px -6px rgb(139 92 246 / 0.30);
+  }
+  [data-slot="button"][class*="bg-violet"]:hover {
+    box-shadow: 0 8px 32px -4px rgb(139 92 246 / 0.40);
   }
 }
