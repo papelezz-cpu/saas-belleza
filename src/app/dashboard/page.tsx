@@ -38,7 +38,6 @@ export default async function DashboardPage() {
   const pendingWeb   = (monthAppts ?? []).filter(a => a.status === 'pendiente').length
   const ingresosHoy  = (todayIncome ?? []).reduce((s, r) => s + Number(r.amount), 0)
   const agendaActiva = activeModules.includes('agenda')
-
   const nextWeekAppts = (monthAppts ?? []).filter(a => {
     const diff = (parseISO(a.scheduled_at).getTime() - now.getTime()) / 86400000
     return diff >= 0 && diff < 7
@@ -58,20 +57,13 @@ export default async function DashboardPage() {
   return (
     <div className="page-content">
 
-      {/* ── Greeting ─────────────────────────────────────────── */}
-      <div style={{
-        display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between',
-        marginBottom: 28, flexWrap: 'wrap', gap: 16,
-      }}>
+      {/* Greeting */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 28, flexWrap: 'wrap', gap: 16 }}>
         <div>
           <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--accent)', marginBottom: 6 }}>
             {format(now, "EEEE, d 'de' MMMM", { locale: es })}
           </p>
-          <h2 style={{
-            fontFamily: 'var(--font-playfair), Georgia, serif',
-            fontSize: 30, fontWeight: 600, letterSpacing: '-.02em',
-            color: 'var(--text-primary)', lineHeight: 1.15, margin: 0,
-          }}>
+          <h2 style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: 30, fontWeight: 600, letterSpacing: '-.02em', color: 'var(--text-primary)', lineHeight: 1.15, margin: 0 }}>
             {greeting}, {firstName}.
           </h2>
         </div>
@@ -90,11 +82,10 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      {/* ── KPI Cards ────────────────────────────────────────── */}
+      {/* KPIs */}
       {agendaActiva && (
-        <div className="kpi-grid anim-fade-up">
-          {/* Citas hoy */}
-          <div className="kpi-card delay-1 anim-fade-up">
+        <div className="kpi-grid">
+          <div className="kpi-card anim-fade-up delay-1">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <p className="kpi-label">Citas hoy</p>
               <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--accent-subtle-2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -108,8 +99,7 @@ export default async function DashboardPage() {
             </p>
           </div>
 
-          {/* Por confirmar */}
-          <div className="kpi-card delay-2 anim-fade-up">
+          <div className="kpi-card anim-fade-up delay-2">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <p className="kpi-label">Por confirmar</p>
               <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--warn-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -120,9 +110,8 @@ export default async function DashboardPage() {
             <p className="kpi-hint">Solicitudes web</p>
           </div>
 
-          {/* Ingresos hoy */}
           {activeModules.includes('ingresos') ? (
-            <div className="kpi-card delay-3 anim-fade-up">
+            <div className="kpi-card anim-fade-up delay-3">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
                 <p className="kpi-label">Ingresos hoy</p>
                 <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--ok-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -135,7 +124,7 @@ export default async function DashboardPage() {
               <p className="kpi-hint">MXN registrados</p>
             </div>
           ) : (
-            <div className="kpi-card delay-3 anim-fade-up">
+            <div className="kpi-card anim-fade-up delay-3">
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
                 <p className="kpi-label">Semana</p>
                 <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--info-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -147,8 +136,7 @@ export default async function DashboardPage() {
             </div>
           )}
 
-          {/* Esta semana */}
-          <div className="kpi-card delay-4 anim-fade-up">
+          <div className="kpi-card anim-fade-up delay-4">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <p className="kpi-label">Esta semana</p>
               <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--info-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -161,38 +149,21 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {/* ── Main grid ────────────────────────────────────────── */}
+      {/* Main grid */}
       {agendaActiva && (
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 280px', gap: 18, alignItems: 'start' }}
-          className="lg-grid-cols">
-
+        <div className="dashboard-grid">
           {/* Agenda de hoy */}
-          <div className="surface anim-scale-in" style={{ overflow: 'hidden' }}>
-            <div style={{
-              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-              padding: '18px 20px',
-              borderBottom: '1px solid var(--border-subtle)',
-            }}>
+          <div className="surface" style={{ overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px', borderBottom: '1px solid var(--border-subtle)' }}>
               <div>
-                <h3 style={{
-                  fontFamily: 'var(--font-playfair), Georgia, serif',
-                  fontSize: 16, fontWeight: 600, color: 'var(--text-primary)',
-                  letterSpacing: '-.01em', margin: 0,
-                }}>
+                <h3 style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-.01em', margin: 0 }}>
                   Agenda de hoy
                 </h3>
                 <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
-                  {todayAppts.length === 0
-                    ? 'Sin citas programadas'
-                    : `${todayAppts.length} cita${todayAppts.length !== 1 ? 's' : ''} programada${todayAppts.length !== 1 ? 's' : ''}`}
+                  {todayAppts.length === 0 ? 'Sin citas programadas' : `${todayAppts.length} cita${todayAppts.length !== 1 ? 's' : ''} programada${todayAppts.length !== 1 ? 's' : ''}`}
                 </p>
               </div>
-              <Link href="/dashboard/agenda"
-                style={{
-                  display: 'flex', alignItems: 'center', gap: 5,
-                  fontSize: 12, fontWeight: 500, color: 'var(--accent)',
-                  textDecoration: 'none', transition: 'opacity .15s',
-                }}>
+              <Link href="/dashboard/agenda" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 500, color: 'var(--accent)', textDecoration: 'none' }}>
                 Ver agenda <ArrowRight style={{ width: 12, height: 12 }} />
               </Link>
             </div>
@@ -201,7 +172,7 @@ export default async function DashboardPage() {
               <div className="empty-state" style={{ paddingTop: 40, paddingBottom: 40 }}>
                 <Calendar className="empty-icon" style={{ width: 36, height: 36 }} />
                 <p className="empty-title">Sin citas para hoy</p>
-                <p className="empty-hint">Crea una nueva cita desde el modulo de Agenda</p>
+                <p className="empty-hint">Crea una nueva desde el modulo de Agenda</p>
               </div>
             ) : (
               <div>
@@ -215,44 +186,24 @@ export default async function DashboardPage() {
                   const isLast   = i === todayAppts.length - 1
                   return (
                     <Link key={appt.id} href="/dashboard/agenda"
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: 14,
-                        padding: '14px 20px',
-                        borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)',
-                        textDecoration: 'none',
-                        transition: 'background .12s',
-                      }}
-                      onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'var(--accent-subtle)'}
-                      onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
-                    >
-                      {/* Time */}
+                      className="hover-surface"
+                      style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 20px', borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)', textDecoration: 'none', transition: 'background .12s' }}>
                       <div style={{ width: 48, textAlign: 'right', flexShrink: 0 }}>
-                        <p style={{
-                          fontFamily: 'var(--font-jetbrains), monospace',
-                          fontSize: 13, fontWeight: 500, color: 'var(--text-primary)',
-                        }}>
+                        <p style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>
                           {format(start, 'HH:mm')}
                         </p>
                         {end && <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 1 }}>{format(end, 'HH:mm')}</p>}
                       </div>
-
-                      {/* Accent line */}
                       <div style={{ width: 2, height: 32, borderRadius: 999, background: st.dot, flexShrink: 0 }} />
-
-                      {/* Info */}
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-                          <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>
-                            {customer?.full_name ?? '-'}
-                          </p>
+                          <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>{customer?.full_name ?? '-'}</p>
                           {appt.source === 'public' && <span className="badge badge-web">Web</span>}
                         </div>
                         <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {service?.name ?? '-'}{staffM ? ` - ${staffM.full_name}` : ''}
                         </p>
                       </div>
-
-                      {/* Status */}
                       <span className={`badge ${st.badgeCls}`}>{st.label}</span>
                     </Link>
                   )
@@ -264,38 +215,25 @@ export default async function DashboardPage() {
           {/* Right column */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <MiniCalendar apptsByDate={apptsByDate} />
-
-            {/* Quick actions */}
             <div className="surface" style={{ padding: 16 }}>
               <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 10 }}>
                 Acciones rapidas
               </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>
-                {[
-                  { href: '/dashboard/agenda', icon: Plus, label: 'Nueva cita', hint: 'Agendar manualmente', accent: false },
-                  ...(pendingWeb > 0 ? [{ href: '/dashboard/agenda', icon: Globe, label: 'Solicitudes web', hint: `${pendingWeb} pendiente${pendingWeb !== 1 ? 's' : ''}`, accent: true }] : []),
-                  ...(activeModules.includes('ingresos') ? [{ href: '/dashboard/ingresos', icon: Wallet, label: 'Ver ingresos', hint: 'Reporte del dia', accent: false }] : []),
-                ].map(({ href, icon: Icon, label, hint, accent }) => (
-                  <Link key={label} href={href} style={{
-                    display: 'flex', alignItems: 'center', gap: 10,
-                    padding: '9px 10px', borderRadius: 8, textDecoration: 'none',
-                    transition: 'background .12s',
-                  }}
-                  onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'var(--accent-subtle)'}
-                  onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
-                  >
-                    <div style={{
-                      width: 28, height: 28, borderRadius: 7,
-                      background: 'var(--accent-subtle-2)',
-                      border: '1px solid var(--border-strong)',
-                      display: 'flex', alignItems: 'center', justifyContent: 'center',
-                      flexShrink: 0,
-                    }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                {([
+                  { href: '/dashboard/agenda', Icon: Plus,   label: 'Nueva cita',       hint: 'Agendar manualmente',  warnHint: false },
+                  ...(pendingWeb > 0 ? [{ href: '/dashboard/agenda', Icon: Globe,   label: 'Solicitudes web',   hint: `${pendingWeb} pendiente${pendingWeb !== 1 ? 's' : ''}`,  warnHint: true  }] : []),
+                  ...(activeModules.includes('ingresos') ? [{ href: '/dashboard/ingresos', Icon: Wallet,  label: 'Ver ingresos',      hint: 'Reporte del dia',      warnHint: false }] : []),
+                ] as { href: string; Icon: React.ElementType; label: string; hint: string; warnHint: boolean }[]).map(({ href, Icon, label, hint, warnHint }) => (
+                  <Link key={label} href={href}
+                    className="hover-surface"
+                    style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 8, textDecoration: 'none', transition: 'background .12s' }}>
+                    <div style={{ width: 28, height: 28, borderRadius: 7, background: 'var(--accent-subtle-2)', border: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                       <Icon style={{ width: 13, height: 13, color: 'var(--accent)' }} />
                     </div>
                     <div>
                       <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', lineHeight: 1.2 }}>{label}</p>
-                      <p style={{ fontSize: 10, color: accent ? 'var(--warn)' : 'var(--text-muted)', marginTop: 1 }}>{hint}</p>
+                      <p style={{ fontSize: 10, color: warnHint ? 'var(--warn)' : 'var(--text-muted)', marginTop: 1 }}>{hint}</p>
                     </div>
                   </Link>
                 ))}
@@ -306,9 +244,8 @@ export default async function DashboardPage() {
       )}
 
       <style>{`
-        @media (max-width: 900px) {
-          .lg-grid-cols { grid-template-columns: 1fr !important; }
-        }
+        .dashboard-grid { display: grid; grid-template-columns: 1fr 280px; gap: 18px; align-items: start; }
+        @media (max-width: 900px) { .dashboard-grid { grid-template-columns: 1fr; } }
       `}</style>
     </div>
   )

@@ -473,6 +473,10 @@
 .delay-3 { animation-delay: .15s; }
 .delay-4 { animation-delay: .20s; }
 
+/* Hover utility (usable en server components sin JS) */
+.hover-surface:hover { background: var(--accent-subtle) !important; }
+.hover-row:hover td  { background: var(--accent-subtle) !important; }
+
 /* Mobile helpers */
 @media (max-width: 767px) {
   .desktop-only { display: none !important; }

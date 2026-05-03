@@ -28,10 +28,10 @@ export default async function SuperadminDashboardPage() {
   }, {})
 
   const kpis = [
-    { label: 'Total negocios',  value: totalTenants ?? 0,                          icon: Building2,    ok: false },
-    { label: 'Activos',         value: activeTenants ?? 0,                         icon: CheckCircle2, ok: true },
-    { label: 'Inactivos',       value: (totalTenants ?? 0) - (activeTenants ?? 0), icon: XCircle,      ok: false },
-    { label: 'Modulos activos', value: moduleCounts?.length ?? 0,                  icon: Layers,       ok: false },
+    { label: 'Total negocios',  value: totalTenants ?? 0,                          icon: Building2,    colorVar: 'var(--accent)', bgVar: 'var(--accent-subtle-2)' },
+    { label: 'Activos',         value: activeTenants ?? 0,                         icon: CheckCircle2, colorVar: 'var(--ok)',     bgVar: 'var(--ok-bg)' },
+    { label: 'Inactivos',       value: (totalTenants ?? 0) - (activeTenants ?? 0), icon: XCircle,      colorVar: 'var(--bad)',    bgVar: 'var(--bad-bg)' },
+    { label: 'Modulos activos', value: moduleCounts?.length ?? 0,                  icon: Layers,       colorVar: 'var(--info)',   bgVar: 'var(--info-bg)' },
   ]
 
   return (
@@ -45,16 +45,12 @@ export default async function SuperadminDashboardPage() {
 
       {/* KPIs */}
       <div className="kpi-grid">
-        {kpis.map(({ label, value, icon: Icon, ok }) => (
+        {kpis.map(({ label, value, icon: Icon, colorVar, bgVar }) => (
           <div key={label} className="kpi-card">
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <p className="kpi-label">{label}</p>
-              <div style={{
-                width: 30, height: 30, borderRadius: 8,
-                background: ok ? 'var(--ok-bg)' : 'var(--accent-subtle-2)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-              }}>
-                <Icon style={{ width: 14, height: 14, color: ok ? 'var(--ok)' : 'var(--accent)' }} />
+              <div style={{ width: 30, height: 30, borderRadius: 8, background: bgVar, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                <Icon style={{ width: 14, height: 14, color: colorVar }} />
               </div>
             </div>
             <p className="kpi-value">{value}</p>
@@ -63,20 +59,14 @@ export default async function SuperadminDashboardPage() {
       </div>
 
       {/* Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}
-        className="responsive-grid">
-
+      <div className="sa-grid">
         {/* Negocios recientes */}
         <div className="surface" style={{ overflow: 'hidden' }}>
-          <div style={{
-            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-            padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)',
-          }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)' }}>
             <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-playfair), Georgia, serif' }}>
               Negocios recientes
             </p>
-            <Link href="/superadmin/tenants"
-              style={{ fontSize: 12, color: 'var(--accent)', textDecoration: 'none', fontWeight: 500 }}>
+            <Link href="/superadmin/tenants" style={{ fontSize: 12, color: 'var(--accent)', textDecoration: 'none', fontWeight: 500 }}>
               Ver todos
             </Link>
           </div>
@@ -87,20 +77,12 @@ export default async function SuperadminDashboardPage() {
           ) : (
             <div>
               {recentTenants.map((t, i) => (
-                <Link key={t.id} href={`/superadmin/tenants/${t.id}`} style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '12px 20px',
-                  borderBottom: i === (recentTenants?.length ?? 0) - 1 ? 'none' : '1px solid var(--border-subtle)',
-                  textDecoration: 'none', transition: 'background .12s',
-                }}
-                onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'var(--accent-subtle)'}
-                onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
-                >
+                <Link key={t.id} href={`/superadmin/tenants/${t.id}`}
+                  className="hover-surface"
+                  style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 20px', borderBottom: i === (recentTenants?.length ?? 0) - 1 ? 'none' : '1px solid var(--border-subtle)', textDecoration: 'none', transition: 'background .12s' }}>
                   <div>
                     <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>{t.name}</p>
-                    <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
-                      {BUSINESS_LABELS[t.business_type] ?? t.business_type}
-                    </p>
+                    <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>{BUSINESS_LABELS[t.business_type] ?? t.business_type}</p>
                   </div>
                   <span className={`badge ${t.is_active ? 'badge-active' : 'badge-cancelled'}`}>
                     {t.is_active ? 'Activo' : 'Inactivo'}
@@ -131,11 +113,7 @@ export default async function SuperadminDashboardPage() {
                     </span>
                   </div>
                   <div style={{ height: 4, background: 'var(--border-default)', borderRadius: 999, overflow: 'hidden' }}>
-                    <div style={{
-                      height: '100%', width: `${pct}%`,
-                      background: 'var(--accent)', borderRadius: 999,
-                      transition: 'width .4s ease',
-                    }} />
+                    <div style={{ height: '100%', width: `${pct}%`, background: 'var(--accent)', borderRadius: 999, transition: 'width .4s ease' }} />
                   </div>
                 </div>
               )
@@ -145,7 +123,8 @@ export default async function SuperadminDashboardPage() {
       </div>
 
       <style>{`
-        @media (max-width: 768px) { .responsive-grid { grid-template-columns: 1fr !important; } }
+        .sa-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+        @media (max-width: 768px) { .sa-grid { grid-template-columns: 1fr; } }
       `}</style>
     </div>
   )
