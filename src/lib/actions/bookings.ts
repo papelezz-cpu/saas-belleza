@@ -62,12 +62,19 @@ export async function getBookingPageData(slug: string) {
     if (staffErr) console.error('[booking] staff error:', staffErr.message)
     if (ssErr)    console.error('[booking] staff_services error:', ssErr.message)
 
+    // Traer horarios de los empleados activos
+    const staffIds = (staff ?? []).map(s => s.id)
+    const { data: staffSchedules } = staffIds.length > 0
+      ? await supabase.from('staff_schedules').select('*').in('staff_id', staffIds)
+      : { data: [] }
+
     return {
       tenant,
-      services:      services      ?? [],
-      appointments:  appointments  ?? [],
-      staff:         staff         ?? [],
-      staffServices: staffServices ?? [],
+      services:       services        ?? [],
+      appointments:   appointments    ?? [],
+      staff:          staff           ?? [],
+      staffServices:  staffServices   ?? [],
+      staffSchedules: staffSchedules  ?? [],
     }
   } catch (err) {
     console.error('[booking] unexpected error:', err)

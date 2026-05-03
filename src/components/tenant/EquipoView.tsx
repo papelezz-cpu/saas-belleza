@@ -2,120 +2,127 @@
 
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { createStaff, updateStaff, toggleStaffStatus, deleteStaff } from '@/lib/actions/staff'
-import { Plus, Pencil, Trash2, X, Phone, Mail, Users2, Check, Scissors } from 'lucide-react'
-import type { StaffRow } from '@/lib/supabase/types'
+import { Plus, Pencil, Trash2, X, Phone, Mail, Check, Users2 } from 'lucide-react'
+import type { StaffRow, StaffSchedule, DayOfWeek } from '@/lib/supabase/types'
 
-type Service = { id: string; name: string; duration_minutes: number; price: number }
+type Service     = { id: string; name: string; duration_minutes: number; price: number }
 type StaffService = { staff_id: string; service_id: string }
 
-const AVATAR_COLORS = [
-  'bg-violet-500/15 text-violet-400',
-  'bg-emerald-500/15 text-emerald-400',
-  'bg-sky-500/15 text-sky-400',
-  'bg-amber-500/15 text-amber-400',
-  'bg-rose-500/15 text-rose-400',
-  'bg-teal-500/15 text-teal-400',
+/* ── Constantes de días ─────────────────────────────────────────── */
+const DAYS: { key: DayOfWeek; short: string; label: string }[] = [
+  { key: 1, short: 'Lun', label: 'Lunes' },
+  { key: 2, short: 'Mar', label: 'Martes' },
+  { key: 3, short: 'Mie', label: 'Miercoles' },
+  { key: 4, short: 'Jue', label: 'Jueves' },
+  { key: 5, short: 'Vie', label: 'Viernes' },
+  { key: 6, short: 'Sab', label: 'Sabado' },
+  { key: 0, short: 'Dom', label: 'Domingo' },
 ]
 
-function avatarColor(name: string) {
-  let hash = 0
-  for (let i = 0; i < name.length; i++) hash = name.charCodeAt(i) + ((hash << 5) - hash)
-  return AVATAR_COLORS[Math.abs(hash) % AVATAR_COLORS.length]
+/* ── Helpers de avatar ──────────────────────────────────────────── */
+const PALETTE: [string, string][] = [
+  ['#EDE9FE','#5B21B6'], ['#DBEAFE','#1E40AF'], ['#D1FAE5','#065F46'],
+  ['#FEF3C7','#92400E'], ['#FCE7F3','#831843'], ['#F1F5F9','#1E293B'],
+]
+function avatarPal(name: string): [string, string] {
+  let h = 0; for (const c of name) h = c.charCodeAt(0) + ((h << 5) - h)
+  return PALETTE[Math.abs(h) % PALETTE.length]
+}
+function ini(name: string) {
+  return name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase()
 }
 
-function initials(name: string) {
-  return name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+/* ── Resumen de horario legible ─────────────────────────────────── */
+function scheduleSummary(schedules: StaffSchedule[]): string {
+  const working = DAYS.filter(d => schedules.find(s => s.day_of_week === d.key && s.is_working))
+  if (working.length === 0) return 'Sin dias laborales'
+  const times = [...new Set(working.map(d => {
+    const s = schedules.find(x => x.day_of_week === d.key)!
+    return `${s.start_time}-${s.end_time}`
+  }))]
+  const dayStr = working.map(d => d.short).join(', ')
+  return `${dayStr} · ${times[0]}${times.length > 1 ? ' (variable)' : ''}`
 }
 
+/* ── Props del componente principal ─────────────────────────────── */
 interface Props {
-  staff:        StaffRow[]
-  services:     Service[]
+  staff:         StaffRow[]
+  services:      Service[]
   staffServices: StaffService[]
+  staffSchedules: StaffSchedule[]
 }
 
-export function EquipoView({ staff, services, staffServices }: Props) {
+export function EquipoView({ staff, services, staffServices, staffSchedules }: Props) {
   const [showForm, setShowForm]   = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
 
-  const active   = staff.filter((s) => s.is_active)
-  const inactive = staff.filter((s) => !s.is_active)
-
-  // Mapa: staff_id → service_id[]
-  const serviceMap = staffServices.reduce<Record<string, string[]>>((acc, ss) => {
+  const serviceMap  = staffServices.reduce<Record<string, string[]>>((acc, ss) => {
     if (!acc[ss.staff_id]) acc[ss.staff_id] = []
-    acc[ss.staff_id].push(ss.service_id)
-    return acc
+    acc[ss.staff_id].push(ss.service_id); return acc
   }, {})
 
-  return (
-    <div className="space-y-6">
-      {/* KPIs */}
-      <div className="grid grid-cols-3 gap-4">
-        {[
-          { label: 'Total',    value: staff.length,   color: 'text-amber-300 bg-amber-500/10 border-amber-500/20',   icon: Users2 },
-          { label: 'Activos',  value: active.length,  color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20', icon: Check },
-          { label: 'Inactivos',value: inactive.length, color: 'text-zinc-400 bg-zinc-500/10 border-zinc-500/20',          icon: X },
-        ].map(({ label, value, color, icon: Icon }) => (
-          <div key={label} className="rounded-2xl border border-white/10 bg-white/5 p-5">
-            <div className="flex items-center gap-3">
-              <div className={`flex items-center justify-center w-9 h-9 rounded-xl border ${color}`}>
-                <Icon className="w-4 h-4" />
-              </div>
-              <div>
-                <p className="text-2xl font-bold">{value}</p>
-                <p className="text-xs text-muted-foreground">{label}</p>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+  const scheduleMap = staffSchedules.reduce<Record<string, StaffSchedule[]>>((acc, s) => {
+    if (!acc[s.staff_id]) acc[s.staff_id] = []
+    acc[s.staff_id].push(s); return acc
+  }, {})
 
-      {/* Acción */}
-      <div className="flex justify-end">
-        {!showForm && (
-          <Button onClick={() => setShowForm(true)}
-            className="ds-btn ds-btn-primary gap-2">
-            <Plus className="w-4 h-4" /> Nuevo empleado
-          </Button>
+  const active   = staff.filter(s => s.is_active)
+  const inactive = staff.filter(s => !s.is_active)
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+
+      {/* Header */}
+      <div className="page-header">
+        <div>
+          <h1 className="page-title">Equipo</h1>
+          <p className="page-subtitle">{staff.length} empleado{staff.length !== 1 ? 's' : ''} registrado{staff.length !== 1 ? 's' : ''}</p>
+        </div>
+        {!showForm && !editingId && (
+          <button onClick={() => setShowForm(true)} className="btn btn-accent">
+            <Plus style={{ width: 15, height: 15 }} /> Nuevo empleado
+          </button>
         )}
       </div>
 
+      {/* KPIs */}
+      <div className="kpi-grid" style={{ gridTemplateColumns: 'repeat(3, 1fr)' }}>
+        <div className="kpi-card"><p className="kpi-label">Total</p><p className="kpi-value">{staff.length}</p></div>
+        <div className="kpi-card"><p className="kpi-label">Activos</p><p className="kpi-value" style={{ color: 'var(--ok)' }}>{active.length}</p></div>
+        <div className="kpi-card"><p className="kpi-label">Inactivos</p><p className="kpi-value" style={{ color: 'var(--text-muted)' }}>{inactive.length}</p></div>
+      </div>
+
+      {/* Formulario crear */}
       {showForm && (
-        <StaffForm
-          services={services}
-          onClose={() => setShowForm(false)}
-        />
+        <StaffForm services={services} onClose={() => setShowForm(false)} />
       )}
 
-      {/* Empty state */}
+      {/* Empty */}
       {staff.length === 0 && !showForm && (
-        <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-dashed border-white/10">
-          <div className="p-4 rounded-2xl bg-white/5 mb-4">
-            <Users2 className="w-8 h-8 text-muted-foreground" />
+        <div className="surface">
+          <div className="empty-state">
+            <Users2 className="empty-icon" style={{ width: 40, height: 40 }} />
+            <p className="empty-title">Sin empleados registrados</p>
+            <p className="empty-hint">Agrega a tu equipo para gestionar sus agendas y horarios</p>
+            <button onClick={() => setShowForm(true)} className="btn btn-accent" style={{ marginTop: 20 }}>
+              <Plus style={{ width: 14, height: 14 }} /> Agregar primer empleado
+            </button>
           </div>
-          <p className="font-medium">Sin empleados registrados</p>
-          <p className="text-sm text-muted-foreground mt-1">Agrega a tu equipo para gestionar sus agendas</p>
-          <Button onClick={() => setShowForm(true)} variant="outline"
-            className="mt-5 border-white/10 text-foreground hover:bg-white/5 gap-2">
-            <Plus className="w-4 h-4" /> Agregar primer empleado
-          </Button>
         </div>
       )}
 
       {/* Grid de empleados */}
       {staff.length > 0 && (
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {staff.map((member, i) =>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 14 }}>
+          {staff.map(member =>
             editingId === member.id ? (
-              <div key={member.id} className="sm:col-span-2 lg:col-span-3">
+              <div key={member.id} style={{ gridColumn: '1 / -1' }}>
                 <StaffForm
                   member={member}
                   services={services}
                   selectedServiceIds={serviceMap[member.id] ?? []}
+                  currentSchedules={scheduleMap[member.id] ?? []}
                   onClose={() => setEditingId(null)}
                 />
               </div>
@@ -125,7 +132,7 @@ export function EquipoView({ staff, services, staffServices }: Props) {
                 member={member}
                 services={services}
                 serviceIds={serviceMap[member.id] ?? []}
-                index={i}
+                schedules={scheduleMap[member.id] ?? []}
                 onEdit={() => setEditingId(member.id)}
               />
             )
@@ -136,191 +143,363 @@ export function EquipoView({ staff, services, staffServices }: Props) {
   )
 }
 
-// ─── Tarjeta de empleado ──────────────────────────────────────────────────────
-
-function StaffCard({ member, services, serviceIds, index, onEdit }: {
-  member:     StaffRow
-  services:   Service[]
-  serviceIds: string[]
-  index:      number
-  onEdit:     () => void
+/* ── Tarjeta de empleado ─────────────────────────────────────────── */
+function StaffCard({ member, services, serviceIds, schedules, onEdit }: {
+  member:    StaffRow; services: Service[]
+  serviceIds: string[]; schedules: StaffSchedule[]; onEdit: () => void
 }) {
   const [isPending, startTransition] = useTransition()
-  const color    = avatarColor(member.full_name)
-  const myServices = services.filter((s) => serviceIds.includes(s.id))
+  const [bg, fg] = avatarPal(member.full_name)
+  const myServices = services.filter(s => serviceIds.includes(s.id))
 
   function handleToggle() {
     startTransition(async () => {
-      const result = await toggleStaffStatus(member.id, !member.is_active)
-      if (result?.error) toast.error(result.error)
+      const r = await toggleStaffStatus(member.id, !member.is_active)
+      if (r?.error) toast.error(r.error)
     })
   }
 
   function handleDelete() {
-    if (!confirm(`¿Eliminar a "${member.full_name}"?`)) return
+    if (!confirm(`Eliminar a "${member.full_name}"?`)) return
     startTransition(async () => {
-      const result = await deleteStaff(member.id)
-      if (result?.error) toast.error(result.error)
-      else toast.success('Empleado eliminado')
+      const r = await deleteStaff(member.id)
+      if (r?.error) toast.error(r.error); else toast.success('Empleado eliminado')
     })
   }
 
+  const workDays   = DAYS.filter(d => schedules.find(s => s.day_of_week === d.key && s.is_working))
+  const hasSched   = schedules.length > 0
+
   return (
-    <div
-      className={`animate-fade-in group rounded-2xl border border-white/10 bg-white/5 hover:border-violet-500/20 transition-all duration-200 p-5 ${!member.is_active ? 'opacity-50' : ''}`}
-      style={{ animationDelay: `${index * 40}ms` }}
-    >
-      <div className="flex items-start justify-between gap-2 mb-4">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className={`flex items-center justify-center w-12 h-12 rounded-full text-sm font-bold shrink-0 ${color}`}>
-            {initials(member.full_name)}
+    <div className="surface" style={{
+      padding: '20px', opacity: member.is_active ? 1 : .55,
+      transition: 'opacity .15s',
+    }}>
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 16 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, minWidth: 0 }}>
+          <div style={{
+            width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
+            background: bg, color: fg,
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 15, fontWeight: 700,
+          }}>
+            {ini(member.full_name)}
           </div>
-          <div className="min-w-0">
-            <p className="font-semibold truncate">{member.full_name}</p>
+          <div style={{ minWidth: 0 }}>
+            <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', letterSpacing: '-.01em' }}>
+              {member.full_name}
+            </p>
             {member.speciality && (
-              <p className="text-xs text-muted-foreground mt-0.5">{member.speciality}</p>
+              <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>{member.speciality}</p>
             )}
-            <span className={`text-xs px-2 py-0.5 rounded-full border font-medium mt-1 inline-block ${
-              member.is_active
-                ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                : 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20'
-            }`}>
-              {member.is_active ? 'Activo' : 'Inactivo'}
-            </span>
           </div>
         </div>
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
-          <button onClick={onEdit} disabled={isPending}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-violet-400 hover:bg-violet-500/10 transition-colors">
-            <Pencil className="w-3.5 h-3.5" />
+        <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+          <button onClick={onEdit} className="btn-icon btn-icon-sm" title="Editar">
+            <Pencil style={{ width: 13, height: 13 }} />
           </button>
-          <button onClick={handleDelete} disabled={isPending}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-colors">
-            <Trash2 className="w-3.5 h-3.5" />
+          <button onClick={handleDelete} disabled={isPending} className="btn-icon btn-icon-sm"
+            style={{ color: 'var(--bad)' }} title="Eliminar">
+            <Trash2 style={{ width: 13, height: 13 }} />
           </button>
         </div>
       </div>
 
-      {/* Datos de contacto */}
-      <div className="space-y-1.5 mb-4">
-        {member.phone && (
-          <a href={`tel:${member.phone}`} className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors">
-            <Phone className="w-3.5 h-3.5 shrink-0" /> {member.phone}
-          </a>
-        )}
-        {member.email && (
-          <div className="flex items-center gap-2 text-sm text-muted-foreground">
-            <Mail className="w-3.5 h-3.5 shrink-0" /> <span className="truncate">{member.email}</span>
+      {/* Contacto */}
+      {(member.phone || member.email) && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 4, marginBottom: 14 }}>
+          {member.phone && (
+            <a href={`tel:${member.phone}`} style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: 'var(--text-muted)', textDecoration: 'none' }}>
+              <Phone style={{ width: 12, height: 12 }} /> {member.phone}
+            </a>
+          )}
+          {member.email && (
+            <p style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 12, color: 'var(--text-muted)' }}>
+              <Mail style={{ width: 12, height: 12 }} /> {member.email}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Horario */}
+      <div style={{ marginBottom: 14, padding: '12px 14px', background: 'var(--bg-elevated)', borderRadius: 10 }}>
+        <p style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 8 }}>
+          Horario laboral
+        </p>
+        {hasSched ? (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+            {DAYS.map(d => {
+              const s = schedules.find(x => x.day_of_week === d.key)
+              const on = s?.is_working ?? false
+              return (
+                <div key={d.key} style={{
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+                  padding: '5px 7px', borderRadius: 7,
+                  background: on ? 'var(--gold-surface-2)' : 'transparent',
+                  border: `1px solid ${on ? 'var(--gold-border)' : 'var(--border-subtle)'}`,
+                  opacity: on ? 1 : .35,
+                  minWidth: 36,
+                }}>
+                  <span style={{ fontSize: 9.5, fontWeight: 700, color: on ? 'var(--gold)' : 'var(--text-muted)' }}>
+                    {d.short}
+                  </span>
+                  {on && s && (
+                    <span style={{ fontSize: 8.5, color: 'var(--text-muted)', fontFamily: 'var(--font-mono), monospace', whiteSpace: 'nowrap' }}>
+                      {s.start_time}
+                    </span>
+                  )}
+                </div>
+              )
+            })}
           </div>
+        ) : (
+          <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>Sin horario configurado</p>
         )}
       </div>
 
       {/* Servicios */}
-      {myServices.length > 0 ? (
-        <div className="space-y-1">
-          <p className="text-xs text-muted-foreground uppercase tracking-widest mb-2">Servicios</p>
-          <div className="flex flex-wrap gap-1.5">
-            {myServices.map((s) => (
-              <span key={s.id} className="flex items-center gap-1 text-xs px-2 py-0.5 rounded-full bg-white/5 border border-white/10 text-muted-foreground">
-                <Scissors className="w-3 h-3" /> {s.name}
+      {myServices.length > 0 && (
+        <div style={{ marginBottom: 14 }}>
+          <p style={{ fontSize: 9, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>
+            Servicios
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+            {myServices.map(s => (
+              <span key={s.id} style={{
+                fontSize: 11, padding: '3px 9px', borderRadius: 999,
+                background: 'var(--bg-elevated)',
+                color: 'var(--text-secondary)',
+                border: '1px solid var(--border-subtle)',
+              }}>
+                {s.name}
               </span>
             ))}
           </div>
         </div>
-      ) : (
-        <p className="text-xs text-muted-foreground">Sin servicios asignados</p>
       )}
 
-      {/* Toggle activo */}
-      <button onClick={handleToggle} disabled={isPending}
-        className="w-full mt-4 py-1.5 rounded-lg border border-white/10 text-xs text-muted-foreground hover:bg-white/5 transition-colors">
-        {member.is_active ? 'Desactivar' : 'Activar'}
-      </button>
+      {/* Footer */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: 12, borderTop: '1px solid var(--border-subtle)' }}>
+        <span className={`badge ${member.is_active ? 'badge-active' : 'badge-inactive'}`}>
+          {member.is_active ? 'Activo' : 'Inactivo'}
+        </span>
+        <button onClick={handleToggle} disabled={isPending} className="btn btn-ghost btn-sm">
+          {member.is_active ? 'Desactivar' : 'Activar'}
+        </button>
+      </div>
     </div>
   )
 }
 
-// ─── Formulario crear / editar ────────────────────────────────────────────────
+/* ── Tipo interno para el estado del horario en el form ─────────── */
+type DayState = { day_of_week: DayOfWeek; is_working: boolean; start_time: string; end_time: string }
 
-function StaffForm({ member, services, selectedServiceIds = [], onClose }: {
-  member?:            StaffRow
-  services:           Service[]
+function buildDefaultSchedule(current: StaffSchedule[]): DayState[] {
+  return DAYS.map(d => {
+    const existing = current.find(s => s.day_of_week === d.key)
+    return {
+      day_of_week: d.key,
+      is_working:  existing ? existing.is_working : (d.key >= 1 && d.key <= 5),
+      start_time:  existing?.start_time ?? '09:00',
+      end_time:    existing?.end_time   ?? '18:00',
+    }
+  })
+}
+
+/* ── Formulario crear / editar ───────────────────────────────────── */
+function StaffForm({ member, services, selectedServiceIds = [], currentSchedules = [], onClose }: {
+  member?:             StaffRow
+  services:            Service[]
   selectedServiceIds?: string[]
-  onClose:            () => void
+  currentSchedules?:   StaffSchedule[]
+  onClose:             () => void
 }) {
   const [isPending, startTransition] = useTransition()
   const [pickedServices, setPickedServices] = useState<string[]>(selectedServiceIds)
+  const [schedule, setSchedule]             = useState<DayState[]>(buildDefaultSchedule(currentSchedules))
 
   function toggleService(id: string) {
-    setPickedServices((prev) =>
-      prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]
-    )
+    setPickedServices(prev => prev.includes(id) ? prev.filter(s => s !== id) : [...prev, id])
+  }
+
+  function toggleDay(key: DayOfWeek) {
+    setSchedule(prev => prev.map(d => d.day_of_week === key ? { ...d, is_working: !d.is_working } : d))
+  }
+
+  function updateTime(key: DayOfWeek, field: 'start_time' | 'end_time', value: string) {
+    setSchedule(prev => prev.map(d => d.day_of_week === key ? { ...d, [field]: value } : d))
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const formData = new FormData(e.currentTarget)
-    pickedServices.forEach((id) => formData.append('service_ids', id))
+    const fd = new FormData(e.currentTarget)
+    pickedServices.forEach(id => fd.append('service_ids', id))
+    fd.set('schedule', JSON.stringify(schedule))
 
     startTransition(async () => {
-      const result = member
-        ? await updateStaff(member.id, formData)
-        : await createStaff(formData)
-
-      if (result?.error) { toast.error(result.error) }
+      const r = member ? await updateStaff(member.id, fd) : await createStaff(fd)
+      if (r?.error) toast.error(r.error)
       else { toast.success(member ? 'Empleado actualizado' : 'Empleado creado'); onClose() }
     })
   }
 
   return (
-    <div className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-6">
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div className="flex items-center justify-between">
-          <p className="font-semibold">{member ? 'Editar empleado' : 'Nuevo empleado'}</p>
-          <button type="button" onClick={onClose}
-            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
-            <X className="w-4 h-4" />
+    <div className="surface" style={{ padding: '24px 26px' }}>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+
+        {/* Header */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <p style={{
+            fontFamily: 'var(--font-display), Georgia, serif',
+            fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-.01em',
+          }}>
+            {member ? 'Editar empleado' : 'Nuevo empleado'}
+          </p>
+          <button type="button" onClick={onClose} className="btn-icon">
+            <X style={{ width: 16, height: 16 }} />
           </button>
         </div>
 
-        {/* Datos básicos */}
-        <div className="grid sm:grid-cols-2 gap-4">
-          {[
-            { id: 'full_name',  label: 'Nombre completo *', placeholder: 'Ana González',      required: true,  defaultValue: member?.full_name  },
-            { id: 'speciality', label: 'Especialidad',       placeholder: 'Colorista, Barbero…', required: false, defaultValue: member?.speciality ?? '' },
-            { id: 'phone',      label: 'Teléfono',           placeholder: '555-0000',           required: false, defaultValue: member?.phone ?? '' },
-            { id: 'email',      label: 'Email',              placeholder: 'ana@negocio.com',    required: false, defaultValue: member?.email ?? '' },
-          ].map(({ id, label, placeholder, required, defaultValue }) => (
-            <div key={id} className="space-y-1.5">
-              <Label htmlFor={id} className="text-xs text-muted-foreground">{label}</Label>
-              <Input id={id} name={id} placeholder={placeholder} defaultValue={defaultValue}
-                required={required} autoFocus={id === 'full_name'}
-                className="bg-white/5 border-white/10 focus:border-violet-500" />
+        {/* Datos personales */}
+        <div>
+          <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 14 }}>
+            Datos personales
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 14 }}>
+            <div className="field" style={{ gridColumn: '1/-1' }}>
+              <label className="field-label">Nombre completo *</label>
+              <input name="full_name" placeholder="Ana Gonzalez" defaultValue={member?.full_name}
+                required autoFocus className="field-input" />
             </div>
-          ))}
+            <div className="field">
+              <label className="field-label">Especialidad</label>
+              <input name="speciality" placeholder="Colorista, Barbero..." defaultValue={member?.speciality ?? ''}
+                className="field-input" />
+            </div>
+            <div className="field">
+              <label className="field-label">Telefono</label>
+              <input name="phone" type="tel" placeholder="555-0000" defaultValue={member?.phone ?? ''}
+                className="field-input" />
+            </div>
+            <div className="field" style={{ gridColumn: '1/-1' }}>
+              <label className="field-label">Email</label>
+              <input name="email" type="email" placeholder="ana@negocio.com" defaultValue={member?.email ?? ''}
+                className="field-input" />
+            </div>
+          </div>
+        </div>
+
+        {/* ── Horario de trabajo ─────────────────────────────── */}
+        <div>
+          <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 14 }}>
+            Horario de trabajo
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {schedule.map(day => {
+              const meta = DAYS.find(d => d.key === day.day_of_week)!
+              return (
+                <div key={day.day_of_week} style={{
+                  display: 'flex', alignItems: 'center', gap: 12,
+                  padding: '10px 14px',
+                  borderRadius: 10,
+                  background: day.is_working ? 'var(--gold-surface)' : 'var(--bg-elevated)',
+                  border: `1px solid ${day.is_working ? 'var(--gold-border)' : 'var(--border-subtle)'}`,
+                  transition: 'background .15s, border-color .15s',
+                }}>
+                  {/* Toggle día */}
+                  <button
+                    type="button"
+                    onClick={() => toggleDay(day.day_of_week)}
+                    style={{
+                      width: 42, height: 24, borderRadius: 999,
+                      background: day.is_working ? 'var(--gold)' : 'var(--border-default)',
+                      border: 'none', cursor: 'pointer', flexShrink: 0,
+                      position: 'relative', transition: 'background .2s',
+                    }}
+                  >
+                    <span style={{
+                      position: 'absolute',
+                      top: 3, left: day.is_working ? 21 : 3,
+                      width: 18, height: 18, borderRadius: '50%',
+                      background: '#FFFFFF',
+                      boxShadow: '0 1px 3px rgba(0,0,0,.2)',
+                      transition: 'left .2s',
+                    }} />
+                  </button>
+
+                  {/* Nombre del día */}
+                  <span style={{
+                    width: 36, fontSize: 12, fontWeight: 600,
+                    color: day.is_working ? 'var(--gold)' : 'var(--text-muted)',
+                    flexShrink: 0,
+                  }}>
+                    {meta.label.slice(0, 3)}
+                  </span>
+
+                  {/* Horario */}
+                  {day.is_working ? (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
+                      <input
+                        type="time" value={day.start_time}
+                        onChange={e => updateTime(day.day_of_week, 'start_time', e.target.value)}
+                        style={{
+                          height: 32, padding: '0 10px', borderRadius: 7, border: 'none',
+                          background: 'var(--bg-surface)', color: 'var(--text-primary)',
+                          fontSize: 13, fontFamily: 'var(--font-mono), monospace',
+                          boxShadow: 'var(--shadow-sm)', outline: 'none',
+                        }}
+                      />
+                      <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>→</span>
+                      <input
+                        type="time" value={day.end_time}
+                        onChange={e => updateTime(day.day_of_week, 'end_time', e.target.value)}
+                        style={{
+                          height: 32, padding: '0 10px', borderRadius: 7, border: 'none',
+                          background: 'var(--bg-surface)', color: 'var(--text-primary)',
+                          fontSize: 13, fontFamily: 'var(--font-mono), monospace',
+                          boxShadow: 'var(--shadow-sm)', outline: 'none',
+                        }}
+                      />
+                    </div>
+                  ) : (
+                    <span style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>Dia de descanso</span>
+                  )}
+                </div>
+              )
+            })}
+          </div>
         </div>
 
         {/* Servicios */}
         {services.length > 0 && (
-          <div className="space-y-2">
-            <p className="text-xs text-muted-foreground uppercase tracking-widest">
+          <div>
+            <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 14 }}>
               Servicios que realiza ({pickedServices.length} seleccionados)
             </p>
-            <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
-              {services.map((s) => {
-                const selected = pickedServices.includes(s.id)
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))', gap: 8 }}>
+              {services.map(s => {
+                const sel = pickedServices.includes(s.id)
                 return (
                   <button key={s.id} type="button" onClick={() => toggleService(s.id)}
-                    className={`text-left p-3 rounded-xl border transition-all text-sm ${
-                      selected
-                        ? 'border-violet-500/40 bg-violet-500/10 text-violet-300'
-                        : 'border-white/10 bg-white/3 text-muted-foreground hover:bg-white/5'
-                    }`}>
-                    <div className="flex items-center justify-between">
-                      <span className="font-medium truncate">{s.name}</span>
-                      {selected && <Check className="w-3.5 h-3.5 text-violet-400 shrink-0" />}
+                    style={{
+                      textAlign: 'left', padding: '12px 14px',
+                      borderRadius: 10, border: 'none', cursor: 'pointer',
+                      fontFamily: 'inherit',
+                      background: 'var(--bg-surface)',
+                      boxShadow: sel ? `0 0 0 1.5px var(--gold), var(--shadow-sm)` : 'var(--shadow-sm)',
+                      transition: 'box-shadow .15s',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 4 }}>
+                      <span style={{ fontSize: 13, fontWeight: 600, color: sel ? 'var(--gold)' : 'var(--text-primary)' }}>
+                        {s.name}
+                      </span>
+                      {sel && <Check style={{ width: 13, height: 13, color: 'var(--gold)', flexShrink: 0 }} />}
                     </div>
-                    <p className="text-xs opacity-60 mt-0.5">{s.duration_minutes} min · ${Number(s.price).toLocaleString('es-MX')}</p>
+                    <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                      {s.duration_minutes} min · ${Number(s.price).toLocaleString('es-MX')}
+                    </p>
                   </button>
                 )
               })}
@@ -328,13 +507,14 @@ function StaffForm({ member, services, selectedServiceIds = [], onClose }: {
           </div>
         )}
 
-        <div className="flex gap-2 pt-2 border-t border-white/10">
-          <Button type="button" variant="outline" onClick={onClose} disabled={isPending}
-            className="flex-1 border-white/10 hover:bg-white/5">Cancelar</Button>
-          <Button type="submit" disabled={isPending}
-            className="flex-1 ds-btn ds-btn-primary">
+        {/* Acciones */}
+        <div style={{ display: 'flex', gap: 10, paddingTop: 8 }}>
+          <button type="button" onClick={onClose} className="btn btn-outline" style={{ flex: 1, justifyContent: 'center' }}>
+            Cancelar
+          </button>
+          <button type="submit" disabled={isPending} className="btn btn-accent" style={{ flex: 1, justifyContent: 'center' }}>
             {isPending ? 'Guardando...' : (member ? 'Guardar cambios' : 'Crear empleado')}
-          </Button>
+          </button>
         </div>
       </form>
     </div>

@@ -9,7 +9,6 @@ export type PaymentMethod   = 'efectivo' | 'transferencia' | 'tarjeta'
 export type BookingMode     = 'auto' | 'manual'
 export type AppointmentSource = 'dashboard' | 'public'
 
-// Tipo standalone para staff (sin necesitar Database['public']['Tables']['staff']['Row'])
 export type StaffRow = {
   id:         string
   tenant_id:  string
@@ -19,6 +18,18 @@ export type StaffRow = {
   speciality: string | null
   is_active:  boolean
   created_at: string
+}
+
+// 0=Dom 1=Lun 2=Mar 3=Mie 4=Jue 5=Vie 6=Sab
+export type DayOfWeek = 0 | 1 | 2 | 3 | 4 | 5 | 6
+
+export type StaffSchedule = {
+  id:          string
+  staff_id:    string
+  day_of_week: DayOfWeek
+  start_time:  string   // HH:MM
+  end_time:    string   // HH:MM
+  is_working:  boolean
 }
 
 export type Database = {
@@ -138,6 +149,18 @@ export type Database = {
           phone: string; message: string; sent_at?: string; status?: string
         }
         Update: Partial<Database['public']['Tables']['whatsapp_reminders']['Insert']>
+        Relationships: []
+      }
+      staff_schedules: {
+        Row: {
+          id: string; staff_id: string; day_of_week: number
+          start_time: string; end_time: string; is_working: boolean
+        }
+        Insert: {
+          id?: string; staff_id: string; day_of_week: number
+          start_time?: string; end_time?: string; is_working?: boolean
+        }
+        Update: Partial<Database['public']['Tables']['staff_schedules']['Insert']>
         Relationships: []
       }
     }

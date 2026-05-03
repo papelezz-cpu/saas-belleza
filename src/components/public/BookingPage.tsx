@@ -11,10 +11,13 @@ type Tenant       = { id: string; name: string; brand_color: string; booking_mod
 type Service      = { id: string; name: string; description: string | null; duration_minutes: number; price: number }
 type ExistingAppt = { scheduled_at: string; service_id: string | null; staff_id: string | null }
 type StaffMember  = { id: string; full_name: string; speciality: string | null }
-type StaffService = { staff_id: string; service_id: string }
+type StaffService  = { staff_id: string; service_id: string }
+type StaffSchedule = { staff_id: string; day_of_week: number; start_time: string; end_time: string; is_working: boolean }
+
 interface Props {
   tenant: Tenant; services: Service[]; existingAppointments: ExistingAppt[]
   staff: StaffMember[]; staffServices: StaffService[]
+  staffSchedules?: StaffSchedule[]
 }
 
 /* ── Color math ─────────────────────────────────────────────── */
@@ -36,20 +39,51 @@ const PAL: [string, string][] = [
 function pal(id: string): [string, string] { let h = 0; for (const c of id) h = c.charCodeAt(0) + ((h << 5) - h); return PAL[Math.abs(h) % PAL.length] }
 function ini(name: string) { return name.split(' ').slice(0, 2).map(w => w[0]).join('').toUpperCase() }
 
-/* ── Slot calc ──────────────────────────────────────────────── */
-function slots(dur: number, appts: ExistingAppt[], date: Date, svcs: Service[], sid: string | null): string[] {
+/* ── Helpers ────────────────────────────────────────────────── */
+function toMin(t: string): number { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+function padTime(t: number) { return `${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}` }
+
+/* ── Slot calc — respeta el horario del empleado ────────────── */
+function slots(
+  dur:       number,
+  appts:     ExistingAppt[],
+  date:      Date,
+  svcs:      Service[],
+  sid:       string | null,
+  schedules: StaffSchedule[],
+): string[] {
+  const dow = date.getDay() // 0=Dom, 1=Lun ... 6=Sab
+
+  let dayStart = 540   // 09:00 default
+  let dayEnd   = 1140  // 19:00 default
+
+  if (sid && sid !== 'auto') {
+    const sched = schedules.find(s => s.staff_id === sid && s.day_of_week === dow)
+    if (sched && !sched.is_working) return []  // no trabaja este dia
+    if (sched) { dayStart = toMin(sched.start_time); dayEnd = toMin(sched.end_time) }
+  } else {
+    // Cualquier empleado: usar la ventana mas amplia de los que trabajan ese dia
+    const todayOk = schedules.filter(s => s.day_of_week === dow && s.is_working)
+    if (todayOk.length > 0) {
+      dayStart = Math.min(...todayOk.map(s => toMin(s.start_time)))
+      dayEnd   = Math.max(...todayOk.map(s => toMin(s.end_time)))
+    }
+  }
+
   const busy = appts
     .filter(x => isSameDay(parseISO(x.scheduled_at), date) && (!sid || sid === 'auto' || x.staff_id === sid))
-    .map(x => { const d = parseISO(x.scheduled_at), s = d.getHours() * 60 + d.getMinutes(); return { s, e: s + (svcs.find(v => v.id === x.service_id)?.duration_minutes ?? 30) } })
-  return Array.from({ length: Math.floor((1140 - 540) / 30) }, (_, i) => 540 + i * 30)
-    .filter(t => t + dur <= 1140 && !busy.some(b => t < b.e && t + dur > b.s))
-    .map(t => `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}`)
+    .map(x => { const d = parseISO(x.scheduled_at), s = d.getHours()*60+d.getMinutes(); return { s, e: s+(svcs.find(v=>v.id===x.service_id)?.duration_minutes??30) } })
+
+  const out: string[] = []
+  for (let t = dayStart; t + dur <= dayEnd; t += 30)
+    if (!busy.some(b => t < b.e && t + dur > b.s)) out.push(padTime(t))
+  return out
 }
 
 /* ================================================================
    MAIN
    ================================================================ */
-export function BookingPage({ tenant, services, existingAppointments, staff, staffServices }: Props) {
+export function BookingPage({ tenant, services, existingAppointments, staff, staffServices, staffSchedules = [] }: Props) {
   const [step, setStep]         = useState<1 | 2 | 3 | 4>(1)
   const [service, setSvc]       = useState<Service | null>(null)
   const [staffSel, setStaff]    = useState<StaffMember | 'auto' | null>(null)
@@ -68,7 +102,7 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
   const days   = Array.from({ length: 28 }, (_, i) => addDays(startOfDay(new Date()), i))
   const avail  = service ? staff.filter(s => staffServices.some(ss => ss.staff_id === s.id && ss.service_id === service.id)) : []
   const sid    = staffSel === 'auto' ? 'auto' : (staffSel as StaffMember | null)?.id ?? null
-  const times  = service && date ? slots(service.duration_minutes, existingAppointments, date, services, sid) : []
+  const times  = service && date ? slots(service.duration_minutes, existingAppointments, date, services, sid, staffSchedules) : []
 
   useEffect(() => { scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' }) }, [step])
 
