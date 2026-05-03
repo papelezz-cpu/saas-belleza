@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+﻿import { createClient } from '@/lib/supabase/server'
 import { Building2, CheckCircle2, XCircle, Layers } from 'lucide-react'
 import Link from 'next/link'
 import { MODULE_LABELS } from '@/lib/module-config'
@@ -63,7 +63,7 @@ export default async function SuperadminDashboardPage() {
         {/* Negocios recientes */}
         <div className="surface" style={{ overflow: 'hidden' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)' }}>
-            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-display), Georgia, serif' }}>
               Negocios recientes
             </p>
             <Link href="/superadmin/tenants" style={{ fontSize: 12, color: 'var(--accent)', textDecoration: 'none', fontWeight: 500 }}>
@@ -96,7 +96,7 @@ export default async function SuperadminDashboardPage() {
         {/* Uso de modulos */}
         <div className="surface" style={{ overflow: 'hidden' }}>
           <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)' }}>
-            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-display), Georgia, serif' }}>
               Uso de modulos
             </p>
           </div>
@@ -129,3 +129,4 @@ export default async function SuperadminDashboardPage() {
     </div>
   )
 }
+

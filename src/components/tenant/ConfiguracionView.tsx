@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
@@ -60,11 +60,11 @@ export function ConfiguracionView({ tenant, bookingUrl }: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 36 }}>
 
-      {/* ── Apariencia ──────────────────────────────────────── */}
+      {/* â”€â”€ Apariencia â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <section>
         <div style={{ marginBottom: 24 }}>
           <h2 style={{
-            fontFamily: 'var(--font-playfair), Georgia, serif',
+            fontFamily: 'var(--font-display), Georgia, serif',
             fontSize: 20, fontWeight: 600,
             color: 'var(--text-primary)',
             letterSpacing: '-.015em', marginBottom: 6,
@@ -82,11 +82,11 @@ export function ConfiguracionView({ tenant, bookingUrl }: Props) {
       {/* Divider */}
       <div style={{ height: 1, background: 'var(--border-subtle)' }} />
 
-      {/* ── Pagina de reservas ──────────────────────────────── */}
+      {/* â”€â”€ Pagina de reservas â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <section style={{ maxWidth: 560 }}>
         <div style={{ marginBottom: 22 }}>
           <h2 style={{
-            fontFamily: 'var(--font-playfair), Georgia, serif',
+            fontFamily: 'var(--font-display), Georgia, serif',
             fontSize: 20, fontWeight: 600,
             color: 'var(--text-primary)',
             letterSpacing: '-.015em', marginBottom: 6,
@@ -253,3 +253,4 @@ export function ConfiguracionView({ tenant, bookingUrl }: Props) {
     </div>
   )
 }
+

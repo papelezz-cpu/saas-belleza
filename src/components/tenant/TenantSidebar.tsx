@@ -69,32 +69,41 @@ export function TenantSidebar({
           transition: 'background .25s ease, border-color .25s ease',
         }}
       >
-        {/* Logo */}
+        {/* Tenant header */}
         <div style={{
-          display: 'flex', alignItems: 'center', gap: 10,
           padding: '20px 16px 18px',
           borderBottom: '1px solid var(--sidebar-border)',
           flexShrink: 0,
         }}>
-          <div style={{
-            width: 30, height: 30, borderRadius: 8, flexShrink: 0,
-            background: 'var(--accent-subtle-2)',
-            border: '1px solid var(--border-strong)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <Scissors style={{ width: 14, height: 14, color: 'var(--accent)' }} />
-          </div>
-          <div style={{ minWidth: 0 }}>
-            <p style={{
-              fontSize: 13, fontWeight: 600, color: 'var(--sidebar-text-active)',
-              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-              lineHeight: 1.2,
+          {/* Tenant name */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 0 }}>
+            <div style={{
+              width: 32, height: 32, borderRadius: 9, flexShrink: 0,
+              background: 'var(--gold-surface-2)',
+              border: '1px solid var(--gold-border)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
             }}>
-              {tenantName}
-            </p>
-            <p style={{ fontSize: 9, color: 'var(--accent)', fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', marginTop: 2 }}>
-              Panel
-            </p>
+              <span style={{
+                fontFamily: 'var(--font-display), Georgia, serif',
+                fontSize: 18, fontWeight: 700, color: 'var(--gold)',
+                lineHeight: 1,
+              }}>
+                {tenantName[0]?.toUpperCase() ?? 'B'}
+              </span>
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <p style={{
+                fontSize: 13, fontWeight: 600,
+                color: 'var(--sidebar-text-active)',
+                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                letterSpacing: '-.01em', lineHeight: 1.2,
+              }}>
+                {tenantName}
+              </p>
+              <p style={{ fontSize: 9, color: 'var(--gold)', fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', marginTop: 2, opacity: .7 }}>
+                Panel de control
+              </p>
+            </div>
           </div>
         </div>
 
@@ -159,6 +168,7 @@ export function TenantSidebar({
           </div>
           <button
             onClick={handleLogout}
+            className="sidebar-logout-btn"
             style={{
               display: 'flex', alignItems: 'center', gap: 8,
               width: '100%', padding: '7px 8px',
@@ -166,19 +176,39 @@ export function TenantSidebar({
               color: 'var(--sidebar-text)', cursor: 'pointer', fontSize: 12,
               fontFamily: 'inherit', transition: 'background .15s, color .15s',
             }}
-            onMouseEnter={e => {
-              (e.currentTarget as HTMLElement).style.background = 'var(--accent-subtle)'
-              ;(e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'
-            }}
-            onMouseLeave={e => {
-              (e.currentTarget as HTMLElement).style.background = 'transparent'
-              ;(e.currentTarget as HTMLElement).style.color = 'var(--sidebar-text)'
-            }}
           >
             <LogOut style={{ width: 13, height: 13 }} />
             Cerrar sesion
           </button>
+
+          {/* Powered by Bfour Studio */}
+          <div style={{
+            marginTop: 12,
+            paddingTop: 10,
+            borderTop: '1px solid var(--sidebar-border)',
+            display: 'flex', alignItems: 'center', gap: 6,
+          }}>
+            <div style={{
+              width: 16, height: 16, borderRadius: 4, flexShrink: 0,
+              background: 'var(--gold-surface-2)',
+              border: '1px solid var(--gold-border)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <span style={{
+                fontFamily: 'var(--font-display), Georgia, serif',
+                fontSize: 10, fontWeight: 700, color: 'var(--gold)',
+                lineHeight: 1, opacity: .8,
+              }}>B</span>
+            </div>
+            <p style={{
+              fontSize: 9, color: 'var(--sidebar-text)',
+              letterSpacing: '.04em', opacity: .5,
+            }}>
+              Powered by <span style={{ color: 'var(--gold)', opacity: 1, fontWeight: 600 }}>Bfour Studio</span>
+            </p>
+          </div>
         </div>
+        <style>{`.sidebar-logout-btn:hover { background: var(--gold-surface) !important; color: var(--text-primary) !important; }`}</style>
       </aside>
 
       {/* ════════════════════════════════════════════════════════

@@ -30,6 +30,7 @@ export function TopHeader({ fullName, userEmail, pendingCount }: Props) {
 
   const title  = ROUTE_LABELS[pathname] ?? 'Panel'
   const avatar = (fullName ?? userEmail).split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()
+  const ac     = theme === 'barbershop' ? '#C6A15B' : theme === 'beauty' ? '#C9968A' : '#4F46E5'
 
   return (
     <header style={{
@@ -46,11 +47,11 @@ export function TopHeader({ fullName, userEmail, pendingCount }: Props) {
     }}>
       {/* Page title */}
       <h1 style={{
-        fontFamily: 'var(--font-playfair), Georgia, serif',
-        fontSize: 17,
+        fontFamily: 'var(--font-display), Georgia, serif',
+        fontSize: 18,
         fontWeight: 600,
         color: 'var(--text-primary)',
-        letterSpacing: '-.015em',
+        letterSpacing: '-.02em',
         whiteSpace: 'nowrap',
         opacity: .9,
       }}>

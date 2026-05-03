@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react'
 import { format, startOfMonth, startOfWeek, addDays, isSameMonth, isToday, addMonths, subMonths } from 'date-fns'
@@ -30,7 +30,7 @@ export function MiniCalendar({ apptsByDate }: Props) {
       {/* Header */}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
         <p style={{
-          fontFamily: 'var(--font-playfair), Georgia, serif',
+          fontFamily: 'var(--font-display), Georgia, serif',
           fontSize: 14, fontWeight: 600, color: 'var(--text-primary)',
           textTransform: 'capitalize', letterSpacing: '-.01em',
         }}>
@@ -140,3 +140,4 @@ export function MiniCalendar({ apptsByDate }: Props) {
     </div>
   )
 }
+

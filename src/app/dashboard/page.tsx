@@ -1,4 +1,4 @@
-import { requireTenantAdmin } from '@/lib/auth'
+﻿import { requireTenantAdmin } from '@/lib/auth'
 import { getActiveModules } from '@/lib/modules'
 import { createClient } from '@/lib/supabase/server'
 import { ArrowRight, Plus, Globe } from 'lucide-react'
@@ -57,7 +57,7 @@ export default async function DashboardPage() {
   return (
     <div className="page-content">
 
-      {/* ── Greeting ─────────────────────────────────────────── */}
+      {/* â”€â”€ Greeting â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 40, flexWrap: 'wrap', gap: 16 }}>
         <div>
           <p style={{
@@ -68,7 +68,7 @@ export default async function DashboardPage() {
             {format(now, "EEEE, d 'de' MMMM", { locale: es })}
           </p>
           <h2 style={{
-            fontFamily: 'var(--font-playfair), Georgia, serif',
+            fontFamily: 'var(--font-display), Georgia, serif',
             fontSize: 36, fontWeight: 600,
             letterSpacing: '-.03em', lineHeight: 1.08,
             color: 'var(--text-primary)',
@@ -91,7 +91,7 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      {/* ── KPI Cards ────────────────────────────────────────── */}
+      {/* â”€â”€ KPI Cards â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {agendaActiva && (
         <div className="kpi-grid">
           {/* Citas hoy */}
@@ -139,7 +139,7 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {/* ── Main grid ────────────────────────────────────────── */}
+      {/* â”€â”€ Main grid â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       {agendaActiva && (
         <div className="dash-grid">
 
@@ -154,7 +154,7 @@ export default async function DashboardPage() {
             }}>
               <div>
                 <h3 style={{
-                  fontFamily: 'var(--font-playfair), Georgia, serif',
+                  fontFamily: 'var(--font-display), Georgia, serif',
                   fontSize: 17, fontWeight: 600,
                   color: 'var(--text-primary)',
                   letterSpacing: '-.015em',
@@ -249,7 +249,7 @@ export default async function DashboardPage() {
                           letterSpacing: '.01em',
                         }}>
                           {service?.name ?? '-'}
-                          {staffM ? ` · ${staffM.full_name}` : ''}
+                          {staffM ? ` Â· ${staffM.full_name}` : ''}
                         </p>
                       </div>
 
@@ -317,3 +317,4 @@ export default async function DashboardPage() {
     </div>
   )
 }
+

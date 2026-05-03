@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useEffect, useRef } from 'react'
 import { useTheme } from '@/components/ThemeProvider'
@@ -6,7 +6,7 @@ import { THEMES } from '@/lib/themes'
 import type { Theme } from '@/lib/themes'
 import { Check, Scissors, Home, Calendar, Users, Wallet, Settings } from 'lucide-react'
 
-/* ── Paletas de color por tema ──────────────────────────────── */
+/* â”€â”€ Paletas de color por tema â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 const ACCENT_PRESETS: Record<Theme, string[]> = {
   barbershop: ['#C6A15B', '#B8966A', '#E8C97E', '#9B7B3F', '#D4956A', '#8FA68F'],
   beauty:     ['#C9968A', '#E8A598', '#B87878', '#D4A5B5', '#C87E7E', '#D4B0A0'],
@@ -14,12 +14,12 @@ const ACCENT_PRESETS: Record<Theme, string[]> = {
 }
 
 const THEME_META: Record<Theme, { name: string; desc: string; icon: string }> = {
-  barbershop: { name: 'Barbershop Luxury', desc: 'Negro profundo y dorado', icon: '✦' },
-  beauty:     { name: 'Beauty Salon',      desc: 'Beige calido y rosa',     icon: '✿' },
-  tech:       { name: 'Tech Minimal',      desc: 'Blanco limpio y indigo',  icon: '◈' },
+  barbershop: { name: 'Barbershop Luxury', desc: 'Negro profundo y dorado', icon: 'âœ¦' },
+  beauty:     { name: 'Beauty Salon',      desc: 'Beige calido y rosa',     icon: 'âœ¿' },
+  tech:       { name: 'Tech Minimal',      desc: 'Blanco limpio y indigo',  icon: 'â—ˆ' },
 }
 
-/* ── Mini preview — muestra el design system en tiempo real ── */
+/* â”€â”€ Mini preview â€” muestra el design system en tiempo real â”€â”€ */
 function LivePreview() {
   return (
     <div style={{
@@ -102,7 +102,7 @@ function LivePreview() {
           padding: '0 12px',
           backdropFilter: 'blur(8px)',
         }}>
-          <div style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-.01em', opacity: .9 }}>
+          <div style={{ fontFamily: 'var(--font-display), Georgia, serif', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-.01em', opacity: .9 }}>
             Agenda
           </div>
           <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
@@ -124,7 +124,7 @@ function LivePreview() {
         {/* Greeting */}
         <div>
           <div style={{ width: 80, height: 5, borderRadius: 3, background: 'var(--accent)', opacity: .4, marginBottom: 8 }} />
-          <div style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-.02em' }}>
+          <div style={{ fontFamily: 'var(--font-display), Georgia, serif', fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-.02em' }}>
             Buenos dias.
           </div>
         </div>
@@ -145,7 +145,7 @@ function LivePreview() {
               <p style={{ fontSize: 8, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 8 }}>
                 {label}
               </p>
-              <p style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.02em', lineHeight: 1 }}>
+              <p style={{ fontFamily: 'var(--font-display), Georgia, serif', fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-.02em', lineHeight: 1 }}>
                 {value}
               </p>
             </div>
@@ -165,7 +165,7 @@ function LivePreview() {
             padding: '10px 14px',
             borderBottom: '1px solid var(--border-subtle)',
           }}>
-            <p style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
+            <p style={{ fontFamily: 'var(--font-display), Georgia, serif', fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>
               Agenda de hoy
             </p>
             <p style={{ fontSize: 9, color: 'var(--accent)', fontWeight: 500 }}>Ver agenda</p>
@@ -221,7 +221,7 @@ function LivePreview() {
   )
 }
 
-/* ── Panel principal ─────────────────────────────────────────── */
+/* â”€â”€ Panel principal â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
 export function ThemeCustomizer() {
   const { theme, accent, setTheme, setAccent, applyAccent } = useTheme()
   const [localTheme,  setLocalTheme]  = useState<Theme>(theme)
@@ -236,7 +236,7 @@ export function ThemeCustomizer() {
   // Preview updates in real time
   function handleThemeChange(t: Theme) {
     setLocalTheme(t)
-    setTheme(t)           // applies immediately → live preview updates
+    setTheme(t)           // applies immediately â†’ live preview updates
     setLocalAccent(null)
     applyAccent(null)     // reset custom accent when theme changes
   }
@@ -258,7 +258,7 @@ export function ThemeCustomizer() {
     <div style={{ display: 'grid', gridTemplateColumns: '340px 1fr', gap: 24, alignItems: 'start' }}
       className="theme-customizer-grid">
 
-      {/* ── Left: Controls ─────────────────────────────────── */}
+      {/* â”€â”€ Left: Controls â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
 
         {/* Theme selector */}
@@ -394,7 +394,7 @@ export function ThemeCustomizer() {
                     : 'none',
                 }}
               >
-                {(!localAccent || presets.includes(localAccent ?? '')) && '＋'}
+                {(!localAccent || presets.includes(localAccent ?? '')) && 'ï¼‹'}
               </button>
               <input
                 ref={colorInputRef}
@@ -449,7 +449,7 @@ export function ThemeCustomizer() {
         </button>
       </div>
 
-      {/* ── Right: Live preview ─────────────────────────────── */}
+      {/* â”€â”€ Right: Live preview â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
       <div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
           <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>
@@ -461,7 +461,7 @@ export function ThemeCustomizer() {
           </div>
         </div>
 
-        {/* Preview container — uses real CSS variables, updates instantly */}
+        {/* Preview container â€” uses real CSS variables, updates instantly */}
         <div style={{
           borderRadius: 16,
           overflow: 'hidden',
@@ -488,3 +488,4 @@ export function ThemeCustomizer() {
     </div>
   )
 }
+

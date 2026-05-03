@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { Inter, Playfair_Display, JetBrains_Mono } from 'next/font/google'
+import { Inter, Cormorant_Garamond, JetBrains_Mono } from 'next/font/google'
 import { Toaster } from 'sonner'
 import { ThemeProvider } from '@/components/ThemeProvider'
 import './globals.css'
@@ -10,23 +10,24 @@ const inter = Inter({
   display: 'swap',
 })
 
-const playfair = Playfair_Display({
+const cormorant = Cormorant_Garamond({
   subsets: ['latin'],
-  variable: '--font-playfair',
+  variable: '--font-display',
   display: 'swap',
   weight: ['400', '500', '600', '700'],
+  style: ['normal', 'italic'],
 })
 
-const jetbrainsMono = JetBrains_Mono({
+const jetbrains = JetBrains_Mono({
   subsets: ['latin'],
-  variable: '--font-jetbrains',
+  variable: '--font-mono',
   display: 'swap',
   weight: ['400', '500'],
 })
 
 export const metadata: Metadata = {
-  title: 'BeautySaaS',
-  description: 'Plataforma premium para barberias y salones de belleza',
+  title: 'Bfour Studio',
+  description: 'Sistema de gestion premium para barberias y salones de belleza',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -35,17 +36,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       lang="es"
       data-theme="barbershop"
       suppressHydrationWarning
-      className={`${inter.variable} ${playfair.variable} ${jetbrainsMono.variable} h-full`}
+      className={`${inter.variable} ${cormorant.variable} ${jetbrains.variable} h-full`}
     >
       <body className="h-full">
         <ThemeProvider>
           {children}
         </ThemeProvider>
-        <Toaster
-          richColors
-          position="top-right"
-          toastOptions={{ duration: 3500 }}
-        />
+        <Toaster richColors position="top-right" toastOptions={{ duration: 3500 }} />
       </body>
     </html>
   )

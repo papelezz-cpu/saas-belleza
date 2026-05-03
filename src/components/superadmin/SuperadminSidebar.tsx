@@ -31,27 +31,37 @@ export function SuperadminSidebar({ userEmail }: { userEmail: string }) {
       height: '100vh', position: 'sticky', top: 0,
       transition: 'background .25s ease',
     }}>
-      {/* Logo */}
+      {/* Logo Bfour Studio */}
       <div style={{
-        display: 'flex', alignItems: 'center', gap: 10,
+        display: 'flex', alignItems: 'center', gap: 11,
         padding: '20px 16px 18px',
         borderBottom: '1px solid var(--sidebar-border)',
       }}>
         <div style={{
-          width: 30, height: 30, borderRadius: 8,
-          background: 'var(--accent-subtle-2)',
-          border: '1px solid var(--border-strong)',
+          width: 34, height: 34, borderRadius: 9,
+          background: 'var(--gold-surface-2)',
+          border: '1px solid var(--gold-border)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
+          flexShrink: 0,
         }}>
-          <Scissors style={{ width: 13, height: 13, color: 'var(--accent)' }} />
+          <span style={{
+            fontFamily: 'var(--font-display), Georgia, serif',
+            fontSize: 20, fontWeight: 700, color: 'var(--gold)',
+            lineHeight: 1,
+          }}>B</span>
         </div>
         <div>
-          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--sidebar-text-active)', lineHeight: 1.2 }}>
-            BeautySaaS
-          </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
-            <ShieldCheck style={{ width: 9, height: 9, color: 'var(--accent)' }} />
-            <span style={{ fontSize: 9, color: 'var(--accent)', fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
+            <span style={{ fontFamily: 'var(--font-display), Georgia, serif', fontSize: 16, fontWeight: 600, color: 'var(--sidebar-text-active)', letterSpacing: '-.01em' }}>
+              Bfour
+            </span>
+            <span style={{ fontSize: 8.5, fontWeight: 700, letterSpacing: '.18em', textTransform: 'uppercase', color: 'var(--gold)', opacity: .8 }}>
+              STUDIO
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 1 }}>
+            <ShieldCheck style={{ width: 9, height: 9, color: 'var(--gold)', opacity: .6 }} />
+            <span style={{ fontSize: 9, color: 'var(--gold)', fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', opacity: .6 }}>
               Superadmin
             </span>
           </div>
