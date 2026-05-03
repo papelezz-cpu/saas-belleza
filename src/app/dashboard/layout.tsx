@@ -1,6 +1,7 @@
 import { requireTenantAdmin } from '@/lib/auth'
 import { getActiveModules } from '@/lib/modules'
 import { TenantSidebar } from '@/components/tenant/TenantSidebar'
+import { TopHeader } from '@/components/tenant/TopHeader'
 import { createClient } from '@/lib/supabase/server'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -9,25 +10,63 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const [activeModules, { data: tenant }, { count: pendingCount }] = await Promise.all([
     getActiveModules(user.tenantId!),
-    supabase.from('tenants').select('name, brand_color, booking_mode').eq('id', user.tenantId!).single(),
+    supabase.from('tenants').select('name, brand_color').eq('id', user.tenantId!).single(),
     supabase.from('appointments').select('*', { count: 'exact', head: true })
       .eq('tenant_id', user.tenantId!).eq('source', 'public').eq('status', 'pendiente'),
   ])
 
   return (
-    <div className="flex min-h-screen bg-[#f5f6fa]">
+    <div
+      style={{
+        display: 'flex',
+        height: '100vh',
+        overflow: 'hidden',
+        background: 'var(--bg-primary)',
+        transition: 'background .25s ease',
+      }}
+    >
       <TenantSidebar
         tenantName={tenant?.name ?? 'Mi negocio'}
-        brandColor={tenant?.brand_color ?? '#7c3aed'}
+        brandColor={tenant?.brand_color ?? '#C6A15B'}
         activeModules={activeModules}
         userEmail={user.email}
         fullName={user.fullName}
         pendingCount={pendingCount ?? 0}
       />
-      {/* En mobile hay header fijo de 56px arriba y nav fijo de 56px abajo */}
-      <main className="flex-1 min-w-0 pt-14 pb-16 md:pt-0 md:pb-0">
-        {children}
-      </main>
+
+      {/* Main area */}
+      <div style={{
+        flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column',
+        height: '100vh', overflow: 'hidden',
+      }}>
+        {/* Top header (desktop only) */}
+        <div className="desktop-only" style={{ flexShrink: 0 }}>
+          <TopHeader
+            fullName={user.fullName}
+            userEmail={user.email}
+            pendingCount={pendingCount ?? 0}
+          />
+        </div>
+
+        {/* Page content */}
+        <main
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            /* mobile: space for top header + bottom nav */
+            paddingTop: 0,
+          }}
+          className="mobile-only-pt"
+        >
+          {children}
+        </main>
+      </div>
+
+      <style>{`
+        @media (max-width: 767px) {
+          .mobile-only-pt { padding-top: 54px; padding-bottom: 60px; }
+        }
+      `}</style>
     </div>
   )
 }

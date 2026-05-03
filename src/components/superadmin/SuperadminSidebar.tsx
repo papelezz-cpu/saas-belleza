@@ -7,8 +7,8 @@ import { LayoutDashboard, Building2, LogOut, Scissors, ShieldCheck } from 'lucid
 import { cn } from '@/lib/utils'
 
 const NAV = [
-  { href: '/superadmin/dashboard', label: 'Dashboard',  icon: LayoutDashboard },
-  { href: '/superadmin/tenants',   label: 'Negocios',   icon: Building2 },
+  { href: '/superadmin/dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { href: '/superadmin/tenants',   label: 'Negocios',  icon: Building2 },
 ]
 
 export function SuperadminSidebar({ userEmail }: { userEmail: string }) {
@@ -23,49 +23,86 @@ export function SuperadminSidebar({ userEmail }: { userEmail: string }) {
   }
 
   return (
-    <aside className="hidden md:flex w-[220px] shrink-0 flex-col bg-[#1a1a2e] h-screen sticky top-0">
-      <div className="flex items-center gap-3 px-5 py-5 border-b border-white/8">
-        <div className="flex items-center justify-center w-8 h-8 rounded-xl bg-violet-600 shrink-0">
-          <Scissors className="w-4 h-4 text-white" />
+    <aside style={{
+      width: 220, flexShrink: 0,
+      display: 'flex', flexDirection: 'column',
+      background: 'var(--sidebar-bg)',
+      borderRight: '1px solid var(--sidebar-border)',
+      height: '100vh', position: 'sticky', top: 0,
+      transition: 'background .25s ease',
+    }}>
+      {/* Logo */}
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: 10,
+        padding: '20px 16px 18px',
+        borderBottom: '1px solid var(--sidebar-border)',
+      }}>
+        <div style={{
+          width: 30, height: 30, borderRadius: 8,
+          background: 'var(--accent-subtle-2)',
+          border: '1px solid var(--border-strong)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+        }}>
+          <Scissors style={{ width: 13, height: 13, color: 'var(--accent)' }} />
         </div>
         <div>
-          <p className="text-sm font-bold text-white">BeautySaaS</p>
-          <div className="flex items-center gap-1 mt-0.5">
-            <ShieldCheck className="w-3 h-3 text-violet-400" />
-            <p className="text-[10px] text-violet-400 font-semibold tracking-wider uppercase">Superadmin</p>
+          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--sidebar-text-active)', lineHeight: 1.2 }}>
+            BeautySaaS
+          </p>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
+            <ShieldCheck style={{ width: 9, height: 9, color: 'var(--accent)' }} />
+            <span style={{ fontSize: 9, color: 'var(--accent)', fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase' }}>
+              Superadmin
+            </span>
           </div>
         </div>
       </div>
 
-      <nav className="flex-1 py-3 px-3 space-y-0.5">
-        <p className="section-label">Sistema</p>
+      {/* Nav */}
+      <nav style={{ flex: 1, padding: '6px 10px' }}>
+        <p className="nav-section">Sistema</p>
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = pathname === href || pathname.startsWith(href + '/')
           return (
-            <Link key={href} href={href}
-              className={cn(
-                'flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-[13px] transition-colors',
-                active
-                  ? 'bg-violet-600/20 text-white font-semibold border border-violet-500/20'
-                  : 'text-white/50 hover:bg-white/8 hover:text-white'
-              )}>
-              <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-violet-400' : 'text-white/30')} />
+            <Link key={href} href={href} style={{
+              display: 'flex', alignItems: 'center', gap: 9,
+              padding: '8px 10px', borderRadius: 8, marginBottom: 1,
+              fontSize: 13, fontWeight: active ? 500 : 400,
+              color: active ? 'var(--sidebar-text-active)' : 'var(--sidebar-text)',
+              background: active ? 'var(--sidebar-active-bg)' : 'transparent',
+              border: `1px solid ${active ? 'var(--accent-subtle-2)' : 'transparent'}`,
+              textDecoration: 'none', transition: 'background .15s, color .15s',
+            }}>
+              <Icon style={{ width: 14, height: 14, color: active ? 'var(--sidebar-active-accent)' : 'var(--sidebar-text)', flexShrink: 0 }} />
               {label}
             </Link>
           )
         })}
       </nav>
 
-      <div className="px-3 py-3 border-t border-white/8">
-        <div className="flex items-center gap-2 px-2 py-2 mb-1">
-          <div className="w-7 h-7 rounded-full bg-violet-600/30 flex items-center justify-center text-xs font-bold text-violet-300">
+      {/* Footer */}
+      <div style={{ borderTop: '1px solid var(--sidebar-border)', padding: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '7px 6px' }}>
+          <div style={{
+            width: 26, height: 26, borderRadius: '50%',
+            background: 'var(--accent-subtle-2)', border: '1px solid var(--border-strong)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            fontSize: 10, fontWeight: 700, color: 'var(--accent)',
+          }}>
             {userEmail[0]?.toUpperCase()}
           </div>
-          <p className="text-xs text-white/40 truncate">{userEmail}</p>
+          <p style={{ fontSize: 11, color: 'var(--sidebar-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {userEmail}
+          </p>
         </div>
-        <button onClick={logout}
-          className="flex items-center gap-2 w-full px-2 py-2 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/8 transition-colors">
-          <LogOut className="w-3.5 h-3.5" /> Cerrar sesion
+        <button onClick={logout} style={{
+          display: 'flex', alignItems: 'center', gap: 8,
+          width: '100%', padding: '7px 8px', borderRadius: 7,
+          border: 'none', background: 'transparent',
+          color: 'var(--sidebar-text)', cursor: 'pointer', fontSize: 12,
+          fontFamily: 'inherit', transition: 'background .15s, color .15s',
+        }}>
+          <LogOut style={{ width: 12, height: 12 }} /> Cerrar sesion
         </button>
       </div>
     </aside>

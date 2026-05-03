@@ -1,94 +1,122 @@
 import { LoginForm } from '@/components/auth/LoginForm'
-import { Scissors, Star, Calendar, Users } from 'lucide-react'
+import { Scissors } from 'lucide-react'
 
 export default function LoginPage() {
   return (
-    <div className="min-h-screen flex flex-col md:flex-row bg-[#f5f6fa]">
+    <div
+      className="min-h-screen flex"
+      style={{ background: '#0D0D0D', color: '#FFFFFF' }}
+    >
+      {/* ── Izquierda: branding ─────────────────────────────── */}
+      <div className="hidden lg:flex flex-col w-[480px] shrink-0 relative overflow-hidden"
+        style={{ borderRight: '1px solid rgba(198,161,91,.12)' }}>
 
-      {/* ── Panel izquierdo: branding ─────────────────────────── */}
-      <div className="relative hidden md:flex md:w-[420px] lg:w-[480px] shrink-0 flex-col bg-[#1a1a2e] overflow-hidden">
-        {/* Degradado decorativo */}
-        <div className="absolute inset-0 bg-gradient-to-br from-[#1a1a2e] via-[#16213e] to-[#0f3460] pointer-events-none" />
-        <div className="absolute top-0 right-0 w-72 h-72 bg-violet-600/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 left-0 w-56 h-56 bg-purple-500/8 rounded-full blur-3xl pointer-events-none" />
+        {/* Gradiente sutil */}
+        <div className="absolute inset-0 pointer-events-none"
+          style={{ background: 'radial-gradient(ellipse 80% 60% at 20% 80%, rgba(198,161,91,.06) 0%, transparent 70%)' }} />
 
-        <div className="relative z-10 flex flex-col h-full p-10">
+        <div className="relative z-10 flex flex-col h-full p-14">
           {/* Logo */}
           <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-violet-600 shadow-lg shadow-violet-600/30">
-              <Scissors className="w-5 h-5 text-white" />
+            <div className="flex items-center justify-center w-9 h-9 rounded-lg shrink-0"
+              style={{ background: 'rgba(198,161,91,.10)', border: '1px solid rgba(198,161,91,.25)' }}>
+              <Scissors className="w-4 h-4" style={{ color: '#C6A15B' }} />
             </div>
             <div>
-              <p className="font-bold text-lg text-white tracking-tight">BeautySaaS</p>
-              <p className="text-[11px] text-violet-300 font-medium tracking-widest uppercase">Panel de Gestion</p>
+              <p className="text-sm font-semibold tracking-wide" style={{ color: '#FFFFFF' }}>BeautySaaS</p>
+              <p className="text-xs tracking-widest uppercase" style={{ color: 'rgba(198,161,91,.7)', fontSize: 9 }}>Premium Platform</p>
             </div>
           </div>
 
-          {/* Contenido central */}
+          {/* Hero */}
           <div className="flex-1 flex flex-col justify-center">
-            <p className="text-sm font-semibold text-violet-400 uppercase tracking-widest mb-4">
-              Para barberias y esteticas
+            <p className="text-xs font-semibold tracking-widest uppercase mb-6"
+              style={{ color: '#C6A15B', letterSpacing: '.14em' }}>
+              Para barberias y salones de belleza
             </p>
-            <h1 className="text-4xl font-bold text-white leading-[1.2] mb-6">
-              Gestiona tu negocio<br />
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-violet-400 to-purple-300">
-                desde cualquier lugar.
-              </span>
+            <h1 style={{
+              fontFamily: 'var(--font-playfair), Georgia, serif',
+              fontSize: 42,
+              fontWeight: 600,
+              letterSpacing: '-.02em',
+              lineHeight: 1.18,
+              color: '#FFFFFF',
+              marginBottom: 24,
+            }}>
+              Tu negocio,<br />
+              <span style={{ color: '#C6A15B' }}>elevado.</span>
             </h1>
-            <p className="text-[#8892b0] text-[15px] leading-relaxed mb-10 max-w-sm">
-              Agenda de citas, control de tu equipo, reservas en linea y reporte de ingresos en un solo lugar.
+            <p style={{ color: 'rgba(255,255,255,.5)', fontSize: 15, lineHeight: 1.7, maxWidth: 360 }}>
+              La plataforma que combina la experiencia de un producto premium con la
+              potencia de un SaaS moderno.
             </p>
 
-            {/* Features */}
-            <div className="space-y-4">
+            {/* Feature list */}
+            <div className="mt-10 space-y-3.5">
               {[
-                { icon: Calendar, text: 'Agenda y citas en tiempo real' },
-                { icon: Users,    text: 'Gestion de equipo y servicios' },
-                { icon: Star,     text: 'Reservas en linea sin registro' },
-              ].map(({ icon: Icon, text }) => (
-                <div key={text} className="flex items-center gap-3">
-                  <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-violet-600/20 border border-violet-500/20 shrink-0">
-                    <Icon className="w-3.5 h-3.5 text-violet-400" />
-                  </div>
-                  <span className="text-[13px] text-[#8892b0]">{text}</span>
+                'Agenda inteligente con calendario visual',
+                'Reservas en linea sin fricciones para tus clientes',
+                'Control de ingresos y reportes en tiempo real',
+                'Gestion de equipo y servicios en un solo lugar',
+              ].map(feat => (
+                <div key={feat} className="flex items-start gap-3">
+                  <div className="mt-1.5 w-1 h-1 rounded-full shrink-0" style={{ background: '#C6A15B' }} />
+                  <p style={{ color: 'rgba(255,255,255,.45)', fontSize: 13, lineHeight: 1.5 }}>{feat}</p>
                 </div>
               ))}
             </div>
           </div>
 
           {/* Footer */}
-          <p className="text-xs text-[#4a5568]">© 2025 BeautySaaS</p>
+          <p style={{ color: 'rgba(255,255,255,.18)', fontSize: 11 }}>
+            &copy; 2025 BeautySaaS
+          </p>
         </div>
       </div>
 
-      {/* ── Panel derecho: formulario ─────────────────────────── */}
-      <div className="flex-1 flex items-center justify-center p-6 md:p-10">
-        <div className="w-full max-w-[400px]">
+      {/* ── Derecha: formulario ──────────────────────────────── */}
+      <div className="flex-1 flex items-center justify-center p-8">
+        <div className="w-full max-w-[380px]">
 
           {/* Logo mobile */}
-          <div className="flex items-center justify-center gap-2.5 mb-10 md:hidden">
-            <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-violet-600 shadow-lg shadow-violet-600/30">
-              <Scissors className="w-4.5 h-4.5 text-white" />
+          <div className="lg:hidden flex items-center gap-2.5 mb-10">
+            <div className="flex items-center justify-center w-8 h-8 rounded-lg"
+              style={{ background: 'rgba(198,161,91,.10)', border: '1px solid rgba(198,161,91,.25)' }}>
+              <Scissors className="w-3.5 h-3.5" style={{ color: '#C6A15B' }} />
             </div>
-            <div>
-              <p className="font-bold text-base text-gray-900">BeautySaaS</p>
-              <p className="text-[10px] text-violet-600 font-semibold tracking-widest uppercase">Panel de Gestion</p>
-            </div>
+            <p className="font-semibold" style={{ color: '#FFFFFF' }}>BeautySaaS</p>
           </div>
 
-          {/* Titulo */}
-          <div className="mb-8">
-            <h2 className="text-2xl font-bold text-gray-900 mb-1.5">Bienvenido de vuelta</h2>
-            <p className="text-sm text-gray-500">Ingresa tus datos para acceder a tu panel</p>
+          {/* Heading */}
+          <div className="mb-9">
+            <h2 style={{
+              fontFamily: 'var(--font-playfair), Georgia, serif',
+              fontSize: 28,
+              fontWeight: 600,
+              color: '#FFFFFF',
+              letterSpacing: '-.02em',
+              marginBottom: 8,
+            }}>
+              Bienvenido de vuelta
+            </h2>
+            <p style={{ color: 'rgba(255,255,255,.4)', fontSize: 14 }}>
+              Ingresa tus datos para acceder a tu panel
+            </p>
           </div>
 
-          {/* Card del formulario */}
-          <div className="bg-white rounded-2xl border border-gray-200 shadow-sm p-6 md:p-7">
+          {/* Card del form */}
+          <div style={{
+            background: '#141414',
+            border: '1px solid rgba(255,255,255,.08)',
+            borderRadius: 14,
+            padding: 28,
+            boxShadow: '0 8px 40px rgba(0,0,0,.5)',
+          }}>
             <LoginForm />
           </div>
 
-          <p className="text-center text-xs text-gray-400 mt-6">
-            Acceso exclusivo para administradores registrados
+          <p className="mt-6 text-center" style={{ color: 'rgba(255,255,255,.2)', fontSize: 12 }}>
+            Acceso exclusivo para administradores
           </p>
         </div>
       </div>

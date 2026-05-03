@@ -7,7 +7,7 @@ import { MODULE_LABELS, MODULE_ROUTES } from '@/lib/module-config'
 import type { ModuleKey } from '@/lib/supabase/types'
 import {
   Scissors, Home, BookOpen, CalendarDays, Users, Users2,
-  Wallet, MessageCircle, Settings, LogOut, ChevronRight, Menu, X,
+  Wallet, MessageCircle, Settings, LogOut, Menu, X,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
@@ -20,9 +20,6 @@ const MODULE_ICONS: Record<ModuleKey, React.ElementType> = {
   whatsapp: MessageCircle,
 }
 
-/* Modulos que aparecen en la barra inferior movil */
-const BOTTOM_NAV_KEYS: ModuleKey[] = ['agenda', 'catalogo', 'ingresos', 'turnos']
-
 interface Props {
   tenantName:    string
   brandColor:    string
@@ -32,9 +29,11 @@ interface Props {
   pendingCount:  number
 }
 
-export function TenantSidebar({ tenantName, activeModules, userEmail, fullName, pendingCount }: Props) {
-  const pathname   = usePathname()
-  const router     = useRouter()
+export function TenantSidebar({
+  tenantName, activeModules, userEmail, fullName, pendingCount,
+}: Props) {
+  const pathname = usePathname()
+  const router   = useRouter()
   const [open, setOpen] = useState(false)
 
   async function handleLogout() {
@@ -47,43 +46,68 @@ export function TenantSidebar({ tenantName, activeModules, userEmail, fullName, 
   const avatar = (fullName ?? userEmail)
     .split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()
 
-  const bottomItems = [
-    { href: '/dashboard', label: 'Inicio', icon: Home },
-    ...BOTTOM_NAV_KEYS
-      .filter(k => activeModules.includes(k))
-      .slice(0, 3)
-      .map(k => ({ href: MODULE_ROUTES[k], label: MODULE_LABELS[k].split(' ')[0], icon: MODULE_ICONS[k] })),
-    { href: '#menu', label: 'Menu', icon: Menu },
-  ]
+  const bottomModules = activeModules.slice(0, 3)
 
   return (
     <>
-      {/* ═══════════════════════════════════════════════════════
-          SIDEBAR DESKTOP (hidden en mobile)
-      ═══════════════════════════════════════════════════════ */}
-      <aside className="hidden md:flex w-[220px] shrink-0 flex-col bg-[#1a1a2e] h-screen sticky top-0 overflow-y-auto">
-
+      {/* ════════════════════════════════════════════════════════
+          SIDEBAR DESKTOP
+      ════════════════════════════════════════════════════════ */}
+      <aside
+        className="desktop-only"
+        style={{
+          width: 220,
+          flexShrink: 0,
+          display: 'flex',
+          flexDirection: 'column',
+          background: 'var(--sidebar-bg)',
+          borderRight: '1px solid var(--sidebar-border)',
+          height: '100vh',
+          position: 'sticky',
+          top: 0,
+          overflow: 'hidden',
+          transition: 'background .25s ease, border-color .25s ease',
+        }}
+      >
         {/* Logo */}
-        <div className="flex items-center gap-3 px-5 py-5 border-b border-white/8">
-          <div className="flex items-center justify-center w-8 h-8 rounded-xl bg-violet-600 shrink-0 shadow-lg shadow-violet-600/30">
-            <Scissors className="w-4 h-4 text-white" />
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 10,
+          padding: '20px 16px 18px',
+          borderBottom: '1px solid var(--sidebar-border)',
+          flexShrink: 0,
+        }}>
+          <div style={{
+            width: 30, height: 30, borderRadius: 8, flexShrink: 0,
+            background: 'var(--accent-subtle-2)',
+            border: '1px solid var(--border-strong)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <Scissors style={{ width: 14, height: 14, color: 'var(--accent)' }} />
           </div>
-          <div className="min-w-0">
-            <p className="text-sm font-bold text-white truncate">{tenantName}</p>
-            <p className="text-[10px] text-violet-400 font-semibold tracking-wider uppercase">Panel</p>
+          <div style={{ minWidth: 0 }}>
+            <p style={{
+              fontSize: 13, fontWeight: 600, color: 'var(--sidebar-text-active)',
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              lineHeight: 1.2,
+            }}>
+              {tenantName}
+            </p>
+            <p style={{ fontSize: 9, color: 'var(--accent)', fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', marginTop: 2 }}>
+              Panel
+            </p>
           </div>
         </div>
 
-        {/* Nav */}
-        <nav className="flex-1 py-3 px-3 space-y-0.5 overflow-y-auto">
-          <SideItem href="/dashboard" label="Inicio" icon={Home}
+        {/* Navigation */}
+        <nav style={{ flex: 1, overflowY: 'auto', padding: '6px 10px' }}>
+          <NavItem href="/dashboard" label="Inicio" icon={Home}
             active={pathname === '/dashboard'} />
 
           {activeModules.length > 0 && (
             <>
-              <p className="section-label">Modulos</p>
+              <p className="nav-section">Operaciones</p>
               {activeModules.map(key => (
-                <SideItem key={key}
+                <NavItem key={key}
                   href={MODULE_ROUTES[key]}
                   label={MODULE_LABELS[key]}
                   icon={MODULE_ICONS[key]}
@@ -94,128 +118,233 @@ export function TenantSidebar({ tenantName, activeModules, userEmail, fullName, 
             </>
           )}
 
-          <p className="section-label">General</p>
-          <SideItem href="/dashboard/equipo"        label="Equipo"        icon={Users2}   active={pathname.startsWith('/dashboard/equipo')} />
-          <SideItem href="/dashboard/clientes"      label="Clientes"      icon={Users}    active={pathname.startsWith('/dashboard/clientes')} />
-          <SideItem href="/dashboard/configuracion" label="Configuracion" icon={Settings} active={pathname.startsWith('/dashboard/configuracion')} />
+          <p className="nav-section">General</p>
+          <NavItem href="/dashboard/equipo"        label="Equipo"        icon={Users2}   active={pathname.startsWith('/dashboard/equipo')} />
+          <NavItem href="/dashboard/clientes"      label="Clientes"      icon={Users}    active={pathname.startsWith('/dashboard/clientes')} />
+          <NavItem href="/dashboard/configuracion" label="Configuracion" icon={Settings} active={pathname.startsWith('/dashboard/configuracion')} />
         </nav>
 
         {/* Footer */}
-        <div className="px-3 py-3 border-t border-white/8">
-          <div className="flex items-center gap-2.5 px-2 py-2 mb-1 rounded-lg">
-            <div className="w-7 h-7 rounded-full bg-violet-600/30 flex items-center justify-center text-xs font-bold text-violet-300 shrink-0">
+        <div style={{
+          borderTop: '1px solid var(--sidebar-border)',
+          padding: '10px 10px 12px',
+          flexShrink: 0,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '8px 6px' }}>
+            <div style={{
+              width: 28, height: 28, borderRadius: '50%', flexShrink: 0,
+              background: 'var(--accent-subtle-2)',
+              border: '1px solid var(--border-strong)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 11, fontWeight: 700, color: 'var(--accent)',
+            }}>
               {avatar}
             </div>
-            <div className="min-w-0">
-              <p className="text-xs font-medium text-white truncate leading-tight">{fullName ?? userEmail}</p>
-              {fullName && <p className="text-[10px] text-white/40 truncate">{userEmail}</p>}
+            <div style={{ minWidth: 0, flex: 1 }}>
+              <p style={{
+                fontSize: 12, fontWeight: 500, color: 'var(--sidebar-text-active)',
+                overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+              }}>
+                {fullName ?? userEmail}
+              </p>
+              {fullName && (
+                <p style={{
+                  fontSize: 10, color: 'var(--sidebar-text)',
+                  overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                }}>
+                  {userEmail}
+                </p>
+              )}
             </div>
           </div>
-          <button onClick={handleLogout}
-            className="flex items-center gap-2 w-full px-2 py-2 rounded-lg text-xs text-white/40 hover:text-white hover:bg-white/8 transition-colors">
-            <LogOut className="w-3.5 h-3.5" /> Cerrar sesion
+          <button
+            onClick={handleLogout}
+            style={{
+              display: 'flex', alignItems: 'center', gap: 8,
+              width: '100%', padding: '7px 8px',
+              borderRadius: 7, border: 'none', background: 'transparent',
+              color: 'var(--sidebar-text)', cursor: 'pointer', fontSize: 12,
+              fontFamily: 'inherit', transition: 'background .15s, color .15s',
+            }}
+            onMouseEnter={e => {
+              (e.currentTarget as HTMLElement).style.background = 'var(--accent-subtle)'
+              ;(e.currentTarget as HTMLElement).style.color = 'var(--text-primary)'
+            }}
+            onMouseLeave={e => {
+              (e.currentTarget as HTMLElement).style.background = 'transparent'
+              ;(e.currentTarget as HTMLElement).style.color = 'var(--sidebar-text)'
+            }}
+          >
+            <LogOut style={{ width: 13, height: 13 }} />
+            Cerrar sesion
           </button>
         </div>
       </aside>
 
-      {/* ═══════════════════════════════════════════════════════
-          HEADER MOBILE (solo en mobile)
-      ═══════════════════════════════════════════════════════ */}
-      <header className="md:hidden fixed top-0 left-0 right-0 z-40 flex items-center justify-between px-4 h-14 bg-[#1a1a2e] border-b border-white/8 shadow-sm">
-        <div className="flex items-center gap-2.5">
-          <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-violet-600">
-            <Scissors className="w-3.5 h-3.5 text-white" />
+      {/* ════════════════════════════════════════════════════════
+          MOBILE HEADER
+      ════════════════════════════════════════════════════════ */}
+      <header
+        className="mobile-only"
+        style={{
+          position: 'fixed', top: 0, left: 0, right: 0, zIndex: 40,
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          padding: '0 16px', height: 54,
+          background: 'var(--sidebar-bg)',
+          borderBottom: '1px solid var(--sidebar-border)',
+          backdropFilter: 'blur(12px)',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+          <div style={{
+            width: 28, height: 28, borderRadius: 7,
+            background: 'var(--accent-subtle-2)',
+            border: '1px solid var(--border-strong)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <Scissors style={{ width: 13, height: 13, color: 'var(--accent)' }} />
           </div>
-          <p className="text-sm font-bold text-white">{tenantName}</p>
+          <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--sidebar-text-active)' }}>
+            {tenantName}
+          </p>
         </div>
-        <button onClick={() => setOpen(true)}
-          className="flex items-center justify-center w-9 h-9 rounded-lg text-white/60 hover:bg-white/10 transition-colors">
-          <Menu className="w-5 h-5" />
+        <button
+          onClick={() => setOpen(true)}
+          style={{
+            width: 34, height: 34, borderRadius: 7, border: 'none',
+            background: 'var(--accent-subtle)',
+            color: 'var(--sidebar-text-active)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            cursor: 'pointer',
+          }}
+        >
+          <Menu style={{ width: 16, height: 16 }} />
         </button>
       </header>
 
-      {/* ═══════════════════════════════════════════════════════
-          DRAWER MOBILE
-      ═══════════════════════════════════════════════════════ */}
+      {/* Mobile drawer */}
       {open && (
         <>
-          {/* Overlay */}
-          <div className="md:hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm"
-            onClick={() => setOpen(false)} />
-          {/* Drawer */}
-          <div className="md:hidden fixed top-0 right-0 bottom-0 z-50 w-[280px] bg-[#1a1a2e] flex flex-col shadow-2xl overflow-y-auto">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-white/8">
-              <p className="text-sm font-bold text-white">Menu</p>
-              <button onClick={() => setOpen(false)}
-                className="flex items-center justify-center w-8 h-8 rounded-lg text-white/60 hover:bg-white/10">
-                <X className="w-4 h-4" />
+          <div
+            className="mobile-only"
+            style={{
+              position: 'fixed', inset: 0, zIndex: 50,
+              background: 'rgba(0,0,0,.6)', backdropFilter: 'blur(4px)',
+            }}
+            onClick={() => setOpen(false)}
+          />
+          <div
+            className="mobile-only"
+            style={{
+              position: 'fixed', top: 0, right: 0, bottom: 0, zIndex: 51,
+              width: 280, background: 'var(--sidebar-bg)',
+              borderLeft: '1px solid var(--sidebar-border)',
+              display: 'flex', flexDirection: 'column',
+              boxShadow: 'var(--shadow-lg)',
+            }}
+          >
+            <div style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              padding: '16px 16px', borderBottom: '1px solid var(--sidebar-border)',
+            }}>
+              <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--sidebar-text-active)' }}>Menu</p>
+              <button
+                onClick={() => setOpen(false)}
+                style={{
+                  width: 30, height: 30, borderRadius: 7, border: 'none',
+                  background: 'var(--accent-subtle)',
+                  color: 'var(--sidebar-text-active)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <X style={{ width: 14, height: 14 }} />
               </button>
             </div>
-            <nav className="flex-1 py-3 px-3 space-y-0.5" onClick={() => setOpen(false)}>
-              <SideItem href="/dashboard" label="Inicio" icon={Home} active={pathname === '/dashboard'} />
+            <nav
+              style={{ flex: 1, overflowY: 'auto', padding: '6px 10px' }}
+              onClick={() => setOpen(false)}
+            >
+              <NavItem href="/dashboard" label="Inicio" icon={Home} active={pathname === '/dashboard'} />
               {activeModules.length > 0 && (
                 <>
-                  <p className="section-label">Modulos</p>
+                  <p className="nav-section">Operaciones</p>
                   {activeModules.map(key => (
-                    <SideItem key={key} href={MODULE_ROUTES[key]} label={MODULE_LABELS[key]}
+                    <NavItem key={key} href={MODULE_ROUTES[key]} label={MODULE_LABELS[key]}
                       icon={MODULE_ICONS[key]} active={pathname.startsWith(MODULE_ROUTES[key])}
                       badge={key === 'agenda' && pendingCount > 0 ? pendingCount : undefined} />
                   ))}
                 </>
               )}
-              <p className="section-label">General</p>
-              <SideItem href="/dashboard/equipo"        label="Equipo"        icon={Users2}   active={pathname.startsWith('/dashboard/equipo')} />
-              <SideItem href="/dashboard/clientes"      label="Clientes"      icon={Users}    active={pathname.startsWith('/dashboard/clientes')} />
-              <SideItem href="/dashboard/configuracion" label="Configuracion" icon={Settings} active={pathname.startsWith('/dashboard/configuracion')} />
+              <p className="nav-section">General</p>
+              <NavItem href="/dashboard/equipo"        label="Equipo"        icon={Users2}   active={pathname.startsWith('/dashboard/equipo')} />
+              <NavItem href="/dashboard/clientes"      label="Clientes"      icon={Users}    active={pathname.startsWith('/dashboard/clientes')} />
+              <NavItem href="/dashboard/configuracion" label="Configuracion" icon={Settings} active={pathname.startsWith('/dashboard/configuracion')} />
             </nav>
-            <div className="px-3 py-4 border-t border-white/8">
-              <div className="flex items-center gap-2.5 px-2 py-2 mb-2">
-                <div className="w-8 h-8 rounded-full bg-violet-600/30 flex items-center justify-center text-xs font-bold text-violet-300">
-                  {avatar}
-                </div>
-                <div>
-                  <p className="text-sm font-medium text-white">{fullName ?? userEmail}</p>
-                  {fullName && <p className="text-xs text-white/40">{userEmail}</p>}
-                </div>
-              </div>
-              <button onClick={handleLogout}
-                className="flex items-center gap-2 w-full px-2 py-2.5 rounded-lg text-sm text-white/50 hover:text-white hover:bg-white/8 transition-colors">
-                <LogOut className="w-4 h-4" /> Cerrar sesion
+            <div style={{ borderTop: '1px solid var(--sidebar-border)', padding: 12 }}>
+              <button onClick={handleLogout} style={{
+                display: 'flex', alignItems: 'center', gap: 9,
+                width: '100%', padding: '10px 10px', borderRadius: 8,
+                border: 'none', background: 'transparent',
+                color: 'var(--sidebar-text)', cursor: 'pointer', fontSize: 13, fontFamily: 'inherit',
+              }}>
+                <LogOut style={{ width: 14, height: 14 }} /> Cerrar sesion
               </button>
             </div>
           </div>
         </>
       )}
 
-      {/* ═══════════════════════════════════════════════════════
-          BARRA INFERIOR MOBILE
-      ═══════════════════════════════════════════════════════ */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-30 flex items-stretch bg-white border-t border-gray-200 shadow-[0_-1px_8px_rgba(0,0,0,.08)]">
-        {bottomItems.map(({ href, label, icon: Icon }) => {
-          const isMenu   = href === '#menu'
-          const active   = !isMenu && (href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(href))
-          const hasBadge = label === 'Agenda' && pendingCount > 0
+      {/* ════════════════════════════════════════════════════════
+          MOBILE BOTTOM NAV
+      ════════════════════════════════════════════════════════ */}
+      <nav
+        className="mobile-only"
+        style={{
+          position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 30,
+          display: 'flex', alignItems: 'stretch',
+          background: 'var(--sidebar-bg)',
+          borderTop: '1px solid var(--sidebar-border)',
+          height: 60,
+          boxShadow: '0 -4px 20px rgba(0,0,0,.15)',
+        }}
+      >
+        {([
+          { href: '/dashboard', label: 'Inicio', icon: Home, onClick: undefined as (() => void) | undefined },
+          ...bottomModules.map(k => ({ href: MODULE_ROUTES[k], label: MODULE_LABELS[k].split(' ')[0], icon: MODULE_ICONS[k], onClick: undefined as (() => void) | undefined })),
+          { href: '#', label: 'Menu', icon: Menu, onClick: () => setOpen(true) },
+        ] as { href: string; label: string; icon: React.ElementType; onClick: (() => void) | undefined }[]).map(({ href, label, icon: Icon, onClick }) => {
+          const isActive = href !== '#' && (href === '/dashboard' ? pathname === '/dashboard' : pathname.startsWith(href))
           return (
             <button
-              key={href}
-              onClick={() => isMenu ? setOpen(true) : router.push(href)}
-              className={cn(
-                'flex-1 flex flex-col items-center justify-center gap-1 py-2.5 min-h-[56px] transition-colors',
-                active ? 'text-violet-600' : 'text-gray-400 hover:text-gray-600'
-              )}
+              key={label}
+              onClick={onClick ?? (() => router.push(href))}
+              style={{
+                flex: 1, display: 'flex', flexDirection: 'column',
+                alignItems: 'center', justifyContent: 'center', gap: 4,
+                border: 'none', background: 'transparent', cursor: 'pointer',
+                color: isActive ? 'var(--accent)' : 'var(--sidebar-text)',
+                padding: '6px 4px',
+                transition: 'color .15s',
+                fontFamily: 'inherit',
+              }}
             >
-              <div className="relative">
-                <Icon className="w-5 h-5" />
-                {hasBadge && (
-                  <span className="absolute -top-1.5 -right-1.5 flex items-center justify-center w-4 h-4 rounded-full bg-amber-500 text-white text-[9px] font-bold">
+              <div style={{ position: 'relative' }}>
+                <Icon style={{ width: 20, height: 20 }} />
+                {label === 'Agenda' && pendingCount > 0 && (
+                  <span style={{
+                    position: 'absolute', top: -5, right: -6,
+                    width: 14, height: 14, borderRadius: '50%',
+                    background: 'var(--warn)', color: '#000',
+                    fontSize: 9, fontWeight: 700,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
                     {pendingCount > 9 ? '9+' : pendingCount}
                   </span>
                 )}
               </div>
-              <span className={cn('text-[10px] font-medium truncate max-w-[54px] text-center leading-tight',
-                active && 'font-semibold'
-              )}>
-                {label.split(' ')[0]}
+              <span style={{ fontSize: 9.5, fontWeight: isActive ? 600 : 400, letterSpacing: '.02em' }}>
+                {label.slice(0, 8)}
               </span>
             </button>
           )
@@ -225,23 +354,47 @@ export function TenantSidebar({ tenantName, activeModules, userEmail, fullName, 
   )
 }
 
-function SideItem({ href, label, icon: Icon, active, badge }: {
+function NavItem({ href, label, icon: Icon, active, badge }: {
   href: string; label: string; icon: React.ElementType; active: boolean; badge?: number
 }) {
   return (
-    <Link href={href}
-      className={cn(
-        'flex items-center justify-between px-3 py-2.5 rounded-lg text-[13px] transition-colors',
-        active
-          ? 'bg-violet-600/20 text-white font-semibold border border-violet-500/20'
-          : 'text-white/50 hover:bg-white/8 hover:text-white'
-      )}>
-      <div className="flex items-center gap-2.5">
-        <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-violet-400' : 'text-white/30')} />
-        <span className="truncate">{label}</span>
+    <Link
+      href={href}
+      style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        padding: '8px 10px',
+        borderRadius: 8,
+        fontSize: 13,
+        fontWeight: active ? 500 : 400,
+        color: active ? 'var(--sidebar-text-active)' : 'var(--sidebar-text)',
+        background: active ? 'var(--sidebar-active-bg)' : 'transparent',
+        border: `1px solid ${active ? 'var(--accent-subtle-2)' : 'transparent'}`,
+        textDecoration: 'none',
+        transition: 'background .15s, color .15s, border-color .15s',
+        marginBottom: 1,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+        <Icon style={{
+          width: 15, height: 15, flexShrink: 0,
+          color: active ? 'var(--sidebar-active-accent)' : 'var(--sidebar-text)',
+          transition: 'color .15s',
+        }} />
+        <span style={{
+          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+          maxWidth: 130,
+        }}>
+          {label}
+        </span>
       </div>
       {badge !== undefined && (
-        <span className="flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold">
+        <span style={{
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          minWidth: 18, height: 18, padding: '0 5px',
+          borderRadius: 999, fontSize: 10, fontWeight: 700,
+          background: 'var(--warn-bg)', color: 'var(--warn)',
+          border: '1px solid var(--warn-border)',
+        }}>
           {badge > 9 ? '9+' : badge}
         </span>
       )}

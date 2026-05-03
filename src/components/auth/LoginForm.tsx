@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
-import { Mail, Lock, AlertCircle, ArrowRight, Loader2 } from 'lucide-react'
+import { Mail, Lock, ArrowRight, Loader2, AlertCircle } from 'lucide-react'
 
 export function LoginForm() {
   const router = useRouter()
@@ -17,7 +17,9 @@ export function LoginForm() {
     setError(null)
     setLoading(true)
     const supabase = createClient()
-    const { data, error: err } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+    const { data, error: err } = await supabase.auth.signInWithPassword({
+      email: email.trim(), password,
+    })
     if (err) { setError(getMessage(err.message)); setLoading(false); return }
     const { data: profile } = await supabase.from('profiles').select('role').eq('id', data.user.id).single()
     router.push(profile?.role === 'superadmin' ? '/superadmin/dashboard' : '/dashboard')
@@ -25,50 +27,69 @@ export function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      {/* Email */}
       <div className="field">
-        <label htmlFor="email" className="label">Correo electronico</label>
-        <div className="relative">
-          <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+        <label htmlFor="email" className="field-label">Correo electronico</label>
+        <div style={{ position: 'relative' }}>
+          <Mail style={{
+            position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
+            width: 15, height: 15, color: 'rgba(255,255,255,.25)', pointerEvents: 'none',
+          }} />
           <input
             id="email" type="email" placeholder="tu@negocio.com"
             value={email} onChange={e => setEmail(e.target.value)}
             required autoComplete="email" disabled={loading}
-            className="input pl-10"
+            className="field-input"
+            style={{ paddingLeft: 38 }}
           />
         </div>
       </div>
 
+      {/* Password */}
       <div className="field">
-        <label htmlFor="password" className="label">Contrasena</label>
-        <div className="relative">
-          <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+        <label htmlFor="password" className="field-label">Contrasena</label>
+        <div style={{ position: 'relative' }}>
+          <Lock style={{
+            position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)',
+            width: 15, height: 15, color: 'rgba(255,255,255,.25)', pointerEvents: 'none',
+          }} />
           <input
             id="password" type="password" placeholder="••••••••"
             value={password} onChange={e => setPassword(e.target.value)}
             required autoComplete="current-password" disabled={loading}
-            className="input pl-10"
+            className="field-input"
+            style={{ paddingLeft: 38 }}
           />
         </div>
       </div>
 
+      {/* Error */}
       {error && (
-        <div className="flex items-start gap-2.5 bg-red-50 border border-red-200 rounded-lg px-3.5 py-3">
-          <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-          <p className="text-sm text-red-600">{error}</p>
+        <div style={{
+          display: 'flex', alignItems: 'flex-start', gap: 10,
+          padding: '10px 12px', borderRadius: 8,
+          background: 'rgba(248,113,113,.08)', border: '1px solid rgba(248,113,113,.25)',
+        }}>
+          <AlertCircle style={{ width: 14, height: 14, color: '#F87171', flexShrink: 0, marginTop: 1 }} />
+          <p style={{ fontSize: 13, color: '#F87171', margin: 0 }}>{error}</p>
         </div>
       )}
 
+      {/* Submit */}
       <button
         type="submit"
         disabled={loading}
-        className="btn btn-primary btn-lg w-full mt-2"
+        className="btn btn-accent btn-lg"
+        style={{ width: '100%', marginTop: 4 }}
       >
         {loading
-          ? <><Loader2 className="w-4 h-4 animate-spin" /> Ingresando...</>
-          : <>Entrar <ArrowRight className="w-4 h-4" /></>
+          ? <><Loader2 style={{ width: 16, height: 16, animation: 'spin 1s linear infinite' }} /> Ingresando...</>
+          : <>Entrar <ArrowRight style={{ width: 15, height: 15 }} /></>
         }
       </button>
+
+      <style>{`@keyframes spin { to { transform: rotate(360deg); } }`}</style>
     </form>
   )
 }

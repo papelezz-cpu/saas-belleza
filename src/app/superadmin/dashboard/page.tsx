@@ -3,6 +3,10 @@ import { Building2, CheckCircle2, XCircle, Layers } from 'lucide-react'
 import Link from 'next/link'
 import { MODULE_LABELS } from '@/lib/module-config'
 
+const BUSINESS_LABELS: Record<string, string> = {
+  barberia: 'Barberia', manicure: 'Manicure', estetica: 'Estetica', salon: 'Salon', otro: 'Otro',
+}
+
 export default async function SuperadminDashboardPage() {
   const supabase = await createClient()
 
@@ -14,7 +18,7 @@ export default async function SuperadminDashboardPage() {
   ] = await Promise.all([
     supabase.from('tenants').select('*', { count: 'exact', head: true }),
     supabase.from('tenants').select('*', { count: 'exact', head: true }).eq('is_active', true),
-    supabase.from('tenants').select('id,name,business_type,is_active,created_at').order('created_at', { ascending: false }).limit(5),
+    supabase.from('tenants').select('id,name,business_type,is_active,created_at').order('created_at', { ascending: false }).limit(6),
     supabase.from('tenant_modules').select('module_key').eq('is_active', true),
   ])
 
@@ -23,16 +27,12 @@ export default async function SuperadminDashboardPage() {
     return acc
   }, {})
 
-  const stats = [
-    { label: 'Total negocios',   value: totalTenants ?? 0,                          icon: Building2,    iconCls: 'text-violet-600 bg-violet-50 border-violet-100' },
-    { label: 'Activos',          value: activeTenants ?? 0,                         icon: CheckCircle2, iconCls: 'text-emerald-600 bg-emerald-50 border-emerald-100' },
-    { label: 'Inactivos',        value: (totalTenants ?? 0) - (activeTenants ?? 0), icon: XCircle,      iconCls: 'text-red-500 bg-red-50 border-red-100' },
-    { label: 'Modulos activos',  value: moduleCounts?.length ?? 0,                  icon: Layers,       iconCls: 'text-sky-500 bg-sky-50 border-sky-100' },
+  const kpis = [
+    { label: 'Total negocios',  value: totalTenants ?? 0,                          icon: Building2,    ok: false },
+    { label: 'Activos',         value: activeTenants ?? 0,                         icon: CheckCircle2, ok: true },
+    { label: 'Inactivos',       value: (totalTenants ?? 0) - (activeTenants ?? 0), icon: XCircle,      ok: false },
+    { label: 'Modulos activos', value: moduleCounts?.length ?? 0,                  icon: Layers,       ok: false },
   ]
-
-  const BUSINESS_LABELS: Record<string, string> = {
-    barberia: 'Barberia', manicure: 'Manicure', estetica: 'Estetica', salon: 'Salon', otro: 'Otro',
-  }
 
   return (
     <div className="page-content">
@@ -45,12 +45,16 @@ export default async function SuperadminDashboardPage() {
 
       {/* KPIs */}
       <div className="kpi-grid">
-        {stats.map(({ label, value, icon: Icon, iconCls }) => (
+        {kpis.map(({ label, value, icon: Icon, ok }) => (
           <div key={label} className="kpi-card">
-            <div className="flex items-start justify-between mb-2">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
               <p className="kpi-label">{label}</p>
-              <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${iconCls}`}>
-                <Icon className="w-4 h-4" />
+              <div style={{
+                width: 30, height: 30, borderRadius: 8,
+                background: ok ? 'var(--ok-bg)' : 'var(--accent-subtle-2)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+              }}>
+                <Icon style={{ width: 14, height: 14, color: ok ? 'var(--ok)' : 'var(--accent)' }} />
               </div>
             </div>
             <p className="kpi-value">{value}</p>
@@ -59,29 +63,46 @@ export default async function SuperadminDashboardPage() {
       </div>
 
       {/* Grid */}
-      <div className="grid lg:grid-cols-2 gap-5">
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 18 }}
+        className="responsive-grid">
+
         {/* Negocios recientes */}
-        <div className="card overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <p className="text-sm font-semibold text-gray-900">Negocios recientes</p>
-            <Link href="/superadmin/tenants" className="text-xs text-violet-600 hover:text-violet-700 font-medium transition-colors">
+        <div className="surface" style={{ overflow: 'hidden' }}>
+          <div style={{
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+            padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)',
+          }}>
+            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+              Negocios recientes
+            </p>
+            <Link href="/superadmin/tenants"
+              style={{ fontSize: 12, color: 'var(--accent)', textDecoration: 'none', fontWeight: 500 }}>
               Ver todos
             </Link>
           </div>
           {!recentTenants?.length ? (
-            <div className="empty-state py-10">
-              <p className="empty-title">Sin negocios registrados</p>
+            <div className="empty-state" style={{ padding: '32px 20px' }}>
+              <p className="empty-hint">Sin negocios registrados</p>
             </div>
           ) : (
             <div>
-              {recentTenants.map(t => (
-                <Link key={t.id} href={`/superadmin/tenants/${t.id}`}
-                  className="flex items-center justify-between px-5 py-3.5 border-b border-gray-50 last:border-0 hover:bg-gray-50 transition-colors">
+              {recentTenants.map((t, i) => (
+                <Link key={t.id} href={`/superadmin/tenants/${t.id}`} style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  padding: '12px 20px',
+                  borderBottom: i === (recentTenants?.length ?? 0) - 1 ? 'none' : '1px solid var(--border-subtle)',
+                  textDecoration: 'none', transition: 'background .12s',
+                }}
+                onMouseEnter={e => (e.currentTarget as HTMLElement).style.background = 'var(--accent-subtle)'}
+                onMouseLeave={e => (e.currentTarget as HTMLElement).style.background = 'transparent'}
+                >
                   <div>
-                    <p className="text-sm font-medium text-gray-900">{t.name}</p>
-                    <p className="text-xs text-gray-400 mt-0.5">{BUSINESS_LABELS[t.business_type] ?? t.business_type}</p>
+                    <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>{t.name}</p>
+                    <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                      {BUSINESS_LABELS[t.business_type] ?? t.business_type}
+                    </p>
                   </div>
-                  <span className={`badge ${t.is_active ? 'badge-activo' : 'badge-inactivo'}`}>
+                  <span className={`badge ${t.is_active ? 'badge-active' : 'badge-cancelled'}`}>
                     {t.is_active ? 'Activo' : 'Inactivo'}
                   </span>
                 </Link>
@@ -91,22 +112,30 @@ export default async function SuperadminDashboardPage() {
         </div>
 
         {/* Uso de modulos */}
-        <div className="card overflow-hidden">
-          <div className="px-5 py-4 border-b border-gray-100">
-            <p className="text-sm font-semibold text-gray-900">Uso de modulos</p>
+        <div className="surface" style={{ overflow: 'hidden' }}>
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)' }}>
+            <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-playfair), Georgia, serif' }}>
+              Uso de modulos
+            </p>
           </div>
-          <div className="px-5 py-5 space-y-4">
+          <div style={{ padding: '18px 20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
             {Object.entries(MODULE_LABELS).map(([key, label]) => {
               const count = moduleUsage[key] ?? 0
               const pct   = totalTenants ? Math.round((count / totalTenants) * 100) : 0
               return (
                 <div key={key}>
-                  <div className="flex justify-between text-xs mb-1.5">
-                    <span className="font-medium text-gray-700">{label}</span>
-                    <span className="text-gray-400 tabular-nums">{count} / {totalTenants ?? 0}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+                    <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontWeight: 500 }}>{label}</span>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-jetbrains), monospace' }}>
+                      {count} / {totalTenants ?? 0}
+                    </span>
                   </div>
-                  <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
-                    <div className="h-full bg-violet-600 rounded-full transition-all" style={{ width: `${pct}%` }} />
+                  <div style={{ height: 4, background: 'var(--border-default)', borderRadius: 999, overflow: 'hidden' }}>
+                    <div style={{
+                      height: '100%', width: `${pct}%`,
+                      background: 'var(--accent)', borderRadius: 999,
+                      transition: 'width .4s ease',
+                    }} />
                   </div>
                 </div>
               )
@@ -114,6 +143,10 @@ export default async function SuperadminDashboardPage() {
           </div>
         </div>
       </div>
+
+      <style>{`
+        @media (max-width: 768px) { .responsive-grid { grid-template-columns: 1fr !important; } }
+      `}</style>
     </div>
   )
 }
