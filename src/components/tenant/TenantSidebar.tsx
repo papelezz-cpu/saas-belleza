@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
+import { BfourLogo } from '@/components/BfourLogo'
 
 const MODULE_ICONS: Record<ModuleKey, React.ElementType> = {
   catalogo: BookOpen,
@@ -77,20 +78,7 @@ export function TenantSidebar({
         }}>
           {/* Tenant name */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 0 }}>
-            <div style={{
-              width: 32, height: 32, borderRadius: 9, flexShrink: 0,
-              background: 'var(--gold-surface-2)',
-              border: '1px solid var(--gold-border)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <span style={{
-                fontFamily: 'var(--font-display), Georgia, serif',
-                fontSize: 18, fontWeight: 700, color: 'var(--gold)',
-                lineHeight: 1,
-              }}>
-                {tenantName[0]?.toUpperCase() ?? 'B'}
-              </span>
-            </div>
+            <BfourLogo size={32} variant="mark" />
             <div style={{ minWidth: 0 }}>
               <p style={{
                 fontSize: 13, fontWeight: 600,
@@ -188,18 +176,7 @@ export function TenantSidebar({
             borderTop: '1px solid var(--sidebar-border)',
             display: 'flex', alignItems: 'center', gap: 6,
           }}>
-            <div style={{
-              width: 16, height: 16, borderRadius: 4, flexShrink: 0,
-              background: 'var(--gold-surface-2)',
-              border: '1px solid var(--gold-border)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <span style={{
-                fontFamily: 'var(--font-display), Georgia, serif',
-                fontSize: 10, fontWeight: 700, color: 'var(--gold)',
-                lineHeight: 1, opacity: .8,
-              }}>B</span>
-            </div>
+            <BfourLogo size={16} variant="mark" />
             <p style={{
               fontSize: 9, color: 'var(--sidebar-text)',
               letterSpacing: '.04em', opacity: .5,
@@ -226,14 +203,7 @@ export function TenantSidebar({
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-          <div style={{
-            width: 28, height: 28, borderRadius: 7,
-            background: 'var(--accent-subtle-2)',
-            border: '1px solid var(--border-strong)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <Scissors style={{ width: 13, height: 13, color: 'var(--accent)' }} />
-          </div>
+          <BfourLogo size={28} variant="mark" />
           <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--sidebar-text-active)' }}>
             {tenantName}
           </p>

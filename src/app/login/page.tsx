@@ -1,4 +1,5 @@
 import { LoginForm } from '@/components/auth/LoginForm'
+import { BfourLogo } from '@/components/BfourLogo'
 
 /* ── Bfour Studio — Login premium ────────────────────────────── */
 export default function LoginPage() {
@@ -32,36 +33,8 @@ export default function LoginPage() {
         }} />
 
         {/* Logo Bfour Studio */}
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 16 }}>
-          {/* Monograma B */}
-          <div style={{
-            width: 44, height: 44, borderRadius: 12, flexShrink: 0,
-            background: 'linear-gradient(135deg, rgba(198,161,91,.15), rgba(198,161,91,.06))',
-            border: '1px solid rgba(198,161,91,.25)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-          }}>
-            <span style={{
-              fontFamily: '"Cormorant Garamond", Georgia, serif',
-              fontSize: 26, fontWeight: 700, color: '#C6A15B',
-              letterSpacing: '-.03em', lineHeight: 1,
-            }}>B</span>
-          </div>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 6 }}>
-              <span style={{
-                fontFamily: '"Cormorant Garamond", Georgia, serif',
-                fontSize: 22, fontWeight: 600, color: '#FFFFFF',
-                letterSpacing: '-.02em',
-              }}>Bfour</span>
-              <span style={{
-                fontSize: 11, fontWeight: 700, letterSpacing: '.2em',
-                textTransform: 'uppercase', color: '#C6A15B',
-              }}>STUDIO</span>
-            </div>
-            <p style={{ fontSize: 9.5, color: 'rgba(198,161,91,.5)', fontWeight: 600, letterSpacing: '.12em', textTransform: 'uppercase', marginTop: 1 }}>
-              Sistema de Gestion
-            </p>
-          </div>
+        <div style={{ position: 'relative' }}>
+          <BfourLogo size={44} variant="full" />
         </div>
 
         {/* Hero */}
@@ -122,21 +95,10 @@ export default function LoginPage() {
 
           {/* Logo mobile */}
           <div className="mobile-only" style={{
-            display: 'flex', flexDirection: 'row', alignItems: 'center',
-            gap: 14, marginBottom: 48, justifyContent: 'center',
+            display: 'flex', justifyContent: 'center',
+            marginBottom: 48,
           }}>
-            <div style={{
-              width: 40, height: 40, borderRadius: 11,
-              background: 'rgba(198,161,91,.1)',
-              border: '1px solid rgba(198,161,91,.2)',
-              display: 'flex', alignItems: 'center', justifyContent: 'center',
-            }}>
-              <span style={{ fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: 24, fontWeight: 700, color: '#C6A15B' }}>B</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 5 }}>
-              <span style={{ fontFamily: '"Cormorant Garamond", Georgia, serif', fontSize: 20, fontWeight: 600, color: '#FFF' }}>Bfour</span>
-              <span style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.18em', textTransform: 'uppercase', color: '#C6A15B' }}>STUDIO</span>
-            </div>
+            <BfourLogo size={40} variant="full" />
           </div>
 
           {/* Heading */}
