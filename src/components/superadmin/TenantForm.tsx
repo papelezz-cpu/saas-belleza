@@ -2,36 +2,34 @@
 
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { createTenant, updateTenant, updateTenantModules } from '@/lib/actions/tenants'
 import type { ModuleKey } from '@/lib/supabase/types'
 import Link from 'next/link'
 import { Check, BookOpen, CalendarDays, Users, DollarSign, MessageCircle } from 'lucide-react'
 
 const BUSINESS_OPTIONS = [
-  { value: 'barberia', label: 'Barbería' },
+  { value: 'barberia', label: 'Barberia' },
   { value: 'manicure', label: 'Manicure / Pedicure' },
-  { value: 'estetica', label: 'Estética' },
-  { value: 'salon',    label: 'Salón de belleza' },
+  { value: 'estetica', label: 'Estetica' },
+  { value: 'salon',    label: 'Salon de belleza' },
   { value: 'otro',     label: 'Otro' },
 ]
 
 const ALL_MODULES: { key: ModuleKey; label: string; desc: string; icon: React.ElementType }[] = [
-  { key: 'catalogo', label: 'Catálogo',  desc: 'Servicios y precios',         icon: BookOpen },
-  { key: 'agenda',   label: 'Agenda',    desc: 'Citas con calendario',         icon: CalendarDays },
-  { key: 'turnos',   label: 'Turnos',    desc: 'Cola digital en tiempo real',  icon: Users },
-  { key: 'ingresos', label: 'Ingresos',  desc: 'Control de cobros',            icon: DollarSign },
-  { key: 'whatsapp', label: 'WhatsApp',  desc: 'Recordatorios automáticos',    icon: MessageCircle },
+  { key: 'catalogo', label: 'Catalogo',  desc: 'Servicios y precios',        icon: BookOpen },
+  { key: 'agenda',   label: 'Agenda',    desc: 'Citas con calendario',        icon: CalendarDays },
+  { key: 'turnos',   label: 'Turnos',    desc: 'Cola digital en tiempo real', icon: Users },
+  { key: 'ingresos', label: 'Ingresos',  desc: 'Control de cobros',           icon: DollarSign },
+  { key: 'whatsapp', label: 'WhatsApp',  desc: 'Recordatorios automaticos',   icon: MessageCircle },
 ]
-
-const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm focus:outline-none focus:border-violet-500 transition-colors'
 
 interface Props {
   mode: 'create' | 'edit'
   tenantId?: string
-  defaultValues?: { name: string; business_type: string; phone: string; email: string; brand_color: string; is_active: boolean }
+  defaultValues?: {
+    name: string; business_type: string; phone: string
+    email: string; brand_color: string; is_active: boolean
+  }
   activeModules?: ModuleKey[]
 }
 
@@ -41,133 +39,200 @@ export function TenantForm({ mode, tenantId, defaultValues, activeModules = [] }
   const [isActive, setIsActive] = useState(defaultValues?.is_active ?? true)
 
   function toggleModule(key: ModuleKey) {
-    setSelectedModules((prev) => prev.includes(key) ? prev.filter((m) => m !== key) : [...prev, key])
+    setSelectedModules(prev => prev.includes(key) ? prev.filter(m => m !== key) : [...prev, key])
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    const formData = new FormData(e.currentTarget)
-    formData.set('is_active', String(isActive))
-    selectedModules.forEach((m) => formData.append('modules', m))
+    const fd = new FormData(e.currentTarget)
+    fd.set('is_active', String(isActive))
+    selectedModules.forEach(m => fd.append('modules', m))
 
     startTransition(async () => {
       if (mode === 'create') {
-        const result = await createTenant(formData)
-        if (result?.error) toast.error(result.error)
+        const r = await createTenant(fd)
+        if (r?.error) toast.error(r.error)
+        else toast.success('Negocio creado correctamente')
       } else {
-        const [infoResult, modResult] = await Promise.all([
-          updateTenant(tenantId!, formData),
+        const [r1, r2] = await Promise.all([
+          updateTenant(tenantId!, fd),
           updateTenantModules(tenantId!, selectedModules),
         ])
-        if (infoResult?.error) toast.error(infoResult.error)
-        else if (modResult?.error) toast.error(modResult.error)
+        if (r1?.error) toast.error(r1.error)
+        else if (r2?.error) toast.error(r2.error)
         else toast.success('Cambios guardados correctamente')
       }
     })
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {/* Info general */}
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-4">
-        <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-widest">Información del negocio</h3>
-        <div className="grid sm:grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="name" className="text-xs text-muted-foreground">Nombre del negocio *</Label>
-            <Input id="name" name="name" placeholder="Barbería El Estilo" defaultValue={defaultValues?.name} required
-              className="bg-white/5 border-white/10 focus:border-violet-500" />
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+
+      {/* ── Informacion del negocio ───────────────────────── */}
+      <div className="surface" style={{ padding: '24px 26px' }}>
+        <p style={{
+          fontSize: 10, fontWeight: 700, letterSpacing: '.14em',
+          textTransform: 'uppercase', color: 'var(--text-muted)',
+          marginBottom: 20,
+        }}>
+          Informacion del negocio
+        </p>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
+          <div className="field" style={{ gridColumn: '1 / -1' }}>
+            <label htmlFor="name" className="field-label">Nombre del negocio *</label>
+            <input id="name" name="name" placeholder="Barberia El Estilo"
+              defaultValue={defaultValues?.name} required className="field-input" />
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="business_type" className="text-xs text-muted-foreground">Tipo de negocio *</Label>
-            <select id="business_type" name="business_type" defaultValue={defaultValues?.business_type ?? ''} required className={selectClass}>
+
+          <div className="field">
+            <label htmlFor="business_type" className="field-label">Tipo de negocio *</label>
+            <select id="business_type" name="business_type"
+              defaultValue={defaultValues?.business_type ?? ''}
+              required className="field-input"
+              style={{ cursor: 'pointer' }}>
               <option value="" disabled>Seleccionar...</option>
-              {BUSINESS_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              {BUSINESS_OPTIONS.map(o => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
             </select>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="phone" className="text-xs text-muted-foreground">Teléfono</Label>
-            <Input id="phone" name="phone" type="tel" placeholder="+52 55 1234 5678" defaultValue={defaultValues?.phone}
-              className="bg-white/5 border-white/10 focus:border-violet-500" />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="email" className="text-xs text-muted-foreground">Correo del negocio</Label>
-            <Input id="email" name="email" type="email" placeholder="contacto@negocio.com" defaultValue={defaultValues?.email}
-              className="bg-white/5 border-white/10 focus:border-violet-500" />
-          </div>
-        </div>
 
-        <div className="flex items-center gap-6 pt-2">
-          <div className="space-y-1.5">
-            <Label htmlFor="brand_color" className="text-xs text-muted-foreground">Color de marca</Label>
-            <div className="flex items-center gap-2">
-              <input id="brand_color" name="brand_color" type="color"
-                defaultValue={defaultValues?.brand_color ?? '#7c3aed'}
-                className="h-9 w-14 rounded-xl border border-white/10 cursor-pointer p-0.5 bg-transparent" />
-              <span className="text-xs text-muted-foreground">Color principal del panel</span>
-            </div>
+          <div className="field">
+            <label htmlFor="phone" className="field-label">Telefono</label>
+            <input id="phone" name="phone" type="tel"
+              placeholder="+52 55 1234 5678"
+              defaultValue={defaultValues?.phone} className="field-input" />
           </div>
 
-          {mode === 'edit' && (
-            <div className="space-y-1.5 ml-auto">
-              <Label className="text-xs text-muted-foreground">Estado</Label>
-              <button type="button" onClick={() => setIsActive((v) => !v)}
-                className={`px-4 py-2 rounded-xl text-sm font-medium border transition-all ${
-                  isActive
-                    ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20'
-                    : 'bg-red-500/10 text-red-400 border-red-500/20 hover:bg-red-500/20'
-                }`}>
-                {isActive ? '● Activo' : '○ Inactivo'}
-              </button>
+          <div className="field" style={{ gridColumn: '1 / -1' }}>
+            <label htmlFor="email" className="field-label">Correo del negocio</label>
+            <input id="email" name="email" type="email"
+              placeholder="contacto@negocio.com"
+              defaultValue={defaultValues?.email} className="field-input" />
+          </div>
+
+          {/* Brand color + Estado */}
+          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 20, gridColumn: '1 / -1', flexWrap: 'wrap' }}>
+            <div className="field">
+              <label htmlFor="brand_color" className="field-label">Color de marca</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <input
+                  id="brand_color" name="brand_color" type="color"
+                  defaultValue={defaultValues?.brand_color ?? '#C6A15B'}
+                  style={{
+                    width: 48, height: 44, borderRadius: 9,
+                    border: '1px solid var(--border-default)',
+                    cursor: 'pointer', padding: 3,
+                    background: 'var(--bg-surface)',
+                    boxShadow: 'var(--shadow-sm)',
+                  }}
+                />
+                <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                  Color de acento del panel del tenant
+                </span>
+              </div>
             </div>
-          )}
+
+            {mode === 'edit' && (
+              <div className="field">
+                <label className="field-label">Estado</label>
+                <button
+                  type="button"
+                  onClick={() => setIsActive(v => !v)}
+                  style={{
+                    height: 44, padding: '0 18px',
+                    borderRadius: 9, border: 'none', cursor: 'pointer',
+                    fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
+                    background: isActive ? 'var(--ok-bg)' : 'var(--bad-bg)',
+                    color: isActive ? 'var(--ok)' : 'var(--bad)',
+                    transition: 'background .15s, color .15s',
+                    display: 'flex', alignItems: 'center', gap: 7,
+                  }}
+                >
+                  <span style={{ fontSize: 7 }}>●</span>
+                  {isActive ? 'Activo' : 'Inactivo'}
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Módulos */}
-      <div className="rounded-2xl border border-white/10 bg-white/5 p-6 space-y-4">
-        <h3 className="font-semibold text-sm text-muted-foreground uppercase tracking-widest">
-          Módulos habilitados — {selectedModules.length} / {ALL_MODULES.length}
-        </h3>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {/* ── Modulos habilitados ───────────────────────────── */}
+      <div className="surface" style={{ padding: '24px 26px' }}>
+        <p style={{
+          fontSize: 10, fontWeight: 700, letterSpacing: '.14em',
+          textTransform: 'uppercase', color: 'var(--text-muted)',
+          marginBottom: 20,
+        }}>
+          Modulos habilitados — {selectedModules.length} / {ALL_MODULES.length}
+        </p>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
           {ALL_MODULES.map(({ key, label, desc, icon: Icon }) => {
             const active = selectedModules.includes(key)
             return (
-              <button key={key} type="button" onClick={() => toggleModule(key)}
-                className={`relative text-left p-4 rounded-xl border transition-all ${
-                  active ? 'border-violet-500/40 bg-violet-500/10' : 'border-white/10 bg-white/3 hover:border-white/20 hover:bg-white/5'
-                }`}>
-                <div className="flex items-center justify-between mb-2">
-                  <div className={`flex items-center justify-center w-8 h-8 rounded-lg border ${
-                    active ? 'bg-violet-500/20 border-violet-500/30 text-violet-400' : 'bg-white/5 border-white/10 text-muted-foreground'
-                  }`}>
-                    <Icon className="w-3.5 h-3.5" />
+              <button
+                key={key} type="button" onClick={() => toggleModule(key)}
+                style={{
+                  textAlign: 'left', padding: '16px',
+                  borderRadius: 12, border: 'none', cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  background: 'var(--bg-surface)',
+                  boxShadow: active
+                    ? `0 0 0 1.5px var(--gold), var(--shadow-md)`
+                    : 'var(--shadow-sm)',
+                  transition: 'box-shadow .15s',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                  <div style={{
+                    width: 32, height: 32, borderRadius: 8,
+                    background: active ? 'var(--gold-surface-2)' : 'var(--bg-elevated)',
+                    display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  }}>
+                    <Icon style={{ width: 15, height: 15, color: active ? 'var(--gold)' : 'var(--text-muted)' }} />
                   </div>
                   {active && (
-                    <div className="flex items-center justify-center w-5 h-5 rounded-full bg-violet-600">
-                      <Check className="w-3 h-3 text-white" />
+                    <div style={{
+                      width: 20, height: 20, borderRadius: '50%',
+                      background: 'var(--gold)',
+                      display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    }}>
+                      <Check style={{ width: 11, height: 11, color: 'var(--gold-fg)' }} />
                     </div>
                   )}
                 </div>
-                <p className={`font-medium text-sm ${active ? 'text-violet-300' : 'text-foreground'}`}>{label}</p>
-                <p className="text-xs text-muted-foreground mt-0.5">{desc}</p>
+                <p style={{ fontSize: 13, fontWeight: 600, color: active ? 'var(--text-primary)' : 'var(--text-secondary)', marginBottom: 3 }}>
+                  {label}
+                </p>
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4 }}>{desc}</p>
               </button>
             )
           })}
         </div>
       </div>
 
-      {/* Acciones */}
-      <div className="flex justify-end gap-3">
-        <Link href="/superadmin/tenants"
-          className={`px-4 py-2 rounded-xl text-sm font-medium border border-white/10 hover:bg-white/5 transition-colors ${isPending ? 'pointer-events-none opacity-50' : ''}`}>
+      {/* ── Acciones ─────────────────────────────────────── */}
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+        <Link
+          href="/superadmin/tenants"
+          className="btn btn-outline"
+          style={{ opacity: isPending ? .5 : 1, pointerEvents: isPending ? 'none' : 'auto' }}
+        >
           Cancelar
         </Link>
-        <Button type="submit" disabled={isPending}
-          className="bg-violet-600 hover:bg-violet-500 text-white shadow-lg shadow-violet-500/20 px-6">
+        <button
+          type="submit"
+          disabled={isPending}
+          className="btn btn-accent"
+        >
           {isPending
             ? (mode === 'create' ? 'Creando...' : 'Guardando...')
-            : (mode === 'create' ? 'Crear negocio' : 'Guardar cambios')}
-        </Button>
+            : (mode === 'create' ? 'Crear negocio' : 'Guardar cambios')
+          }
+        </button>
       </div>
     </form>
   )
