@@ -1,197 +1,299 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useState, useTransition, useRef, useEffect } from 'react'
 import { addDays, format, isSameDay, parseISO, isToday, startOfDay } from 'date-fns'
 import { es } from 'date-fns/locale'
 import { createPublicAppointment } from '@/lib/actions/bookings'
 import {
-  Scissors, Clock, DollarSign, ChevronRight, ChevronLeft,
-  User, Phone, CheckCircle2, AlertCircle, Loader2, CalendarDays,
-  StickyNote, Users2, Shuffle,
+  ChevronLeft, CheckCircle2, AlertCircle, Loader2,
+  Scissors, Clock, Shuffle, ArrowRight,
 } from 'lucide-react'
 
-type Tenant = {
-  id: string; name: string; brand_color: string
-  booking_mode: string; business_type: string
-}
-type Service = {
-  id: string; name: string; description: string | null
-  duration_minutes: number; price: number
-}
-type ExistingAppt = { scheduled_at: string; service_id: string | null; staff_id: string | null }
-type StaffMember  = { id: string; full_name: string; speciality: string | null }
-type StaffService = { staff_id: string; service_id: string }
+/* ── Types ────────────────────────────────────────────────────── */
+type Tenant      = { id: string; name: string; brand_color: string; booking_mode: string; business_type: string }
+type Service     = { id: string; name: string; description: string | null; duration_minutes: number; price: number }
+type ExistingAppt= { scheduled_at: string; service_id: string | null; staff_id: string | null }
+type StaffMember = { id: string; full_name: string; speciality: string | null }
+type StaffService= { staff_id: string; service_id: string }
 
 interface Props {
-  tenant:               Tenant
-  services:             Service[]
+  tenant: Tenant; services: Service[]
   existingAppointments: ExistingAppt[]
-  staff:                StaffMember[]
-  staffServices:        StaffService[]
+  staff: StaffMember[]; staffServices: StaffService[]
 }
 
-function getAvailableSlots(
-  serviceDuration: number,
-  existingAppts:   ExistingAppt[],
-  selectedDate:    Date,
-  allServices:     Service[],
-  staffId:         string | null, // null = todos
-): string[] {
-  const DAY_START = 9 * 60
-  const DAY_END   = 19 * 60
-  const slots: string[] = []
+/* ── Color utilities ──────────────────────────────────────────── */
+function hexToRgb(hex: string) {
+  const m = hex.replace('#','').match(/^([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i)
+  if (!m) return [124,58,237] as [number,number,number]
+  return [parseInt(m[1],16), parseInt(m[2],16), parseInt(m[3],16)] as [number,number,number]
+}
+function accentBg(hex: string, a: number) {
+  const [r,g,b] = hexToRgb(hex)
+  return `rgba(${r},${g},${b},${a})`
+}
+function luminance(hex: string) {
+  const [r,g,b] = hexToRgb(hex).map(c => {
+    const n = c/255; return n<=0.03928?n/12.92:Math.pow((n+0.055)/1.055,2.4)
+  })
+  return 0.2126*r + 0.7152*g + 0.0722*b
+}
+function accentFg(hex: string) { return luminance(hex) > 0.35 ? '#1a1a1a' : '#ffffff' }
 
-  const relevant = existingAppts.filter((a) => {
-    if (!isSameDay(parseISO(a.scheduled_at), selectedDate)) return false
+/* ── Staff avatar colors ──────────────────────────────────────── */
+const AVATAR_PALETTE: [string,string][] = [
+  ['#F0E6FF','#7C3AED'], ['#E0F2FE','#0284C7'], ['#DCFCE7','#16A34A'],
+  ['#FEF3C7','#D97706'], ['#FCE7F3','#BE185D'], ['#F1F5F9','#475569'],
+]
+function staffColor(id: string): [string,string] {
+  let h = 0; for (const c of id) h = c.charCodeAt(0)+((h<<5)-h)
+  return AVATAR_PALETTE[Math.abs(h) % AVATAR_PALETTE.length]
+}
+function initials(name: string) {
+  return name.split(' ').slice(0,2).map(w=>w[0]).join('').toUpperCase()
+}
+
+/* ── Slot calculator ──────────────────────────────────────────── */
+function getSlots(duration: number, appts: ExistingAppt[], date: Date, allSvcs: Service[], staffId: string|null): string[] {
+  const START = 9*60, END = 19*60
+  const relevant = appts.filter(a => {
+    if (!isSameDay(parseISO(a.scheduled_at), date)) return false
     if (staffId && staffId !== 'auto' && a.staff_id !== staffId) return false
     return true
+  }).map(a => {
+    const d = parseISO(a.scheduled_at)
+    const start = d.getHours()*60 + d.getMinutes()
+    const dur   = allSvcs.find(s=>s.id===a.service_id)?.duration_minutes ?? 30
+    return { start, end: start+dur }
   })
-
-  const dayAppts = relevant.map((a) => {
-    const d        = parseISO(a.scheduled_at)
-    const start    = d.getHours() * 60 + d.getMinutes()
-    const svc      = allServices.find((s) => s.id === a.service_id)
-    const duration = svc?.duration_minutes ?? 30
-    return { start, end: start + duration }
-  })
-
-  for (let t = DAY_START; t + serviceDuration <= DAY_END; t += 30) {
-    const slotEnd  = t + serviceDuration
-    const conflict = dayAppts.some((a) => t < a.end && slotEnd > a.start)
-    if (!conflict) {
-      const h = Math.floor(t / 60).toString().padStart(2, '0')
-      const m = (t % 60).toString().padStart(2, '0')
-      slots.push(`${h}:${m}`)
+  const slots: string[] = []
+  for (let t = START; t+duration <= END; t += 30) {
+    if (!relevant.some(a => t < a.end && t+duration > a.start)) {
+      slots.push(`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')}`)
     }
   }
   return slots
 }
 
+/* ================================================================
+   MAIN COMPONENT
+   ================================================================ */
 export function BookingPage({ tenant, services, existingAppointments, staff, staffServices }: Props) {
-  const [step, setStep]             = useState<1 | 2 | 3 | 4>(1)
-  const [selectedService, setService] = useState<Service | null>(null)
-  const [selectedStaff, setStaff]   = useState<StaffMember | 'auto' | null>(null)
-  const [selectedDate, setDate]     = useState<Date | null>(null)
-  const [selectedTime, setTime]     = useState<string | null>(null)
-  const [name, setName]             = useState('')
-  const [phone, setPhone]           = useState('')
-  const [notes, setNotes]           = useState('')
-  const [result, setResult]         = useState<{ status: string } | null>(null)
-  const [error, setError]           = useState<string | null>(null)
-  const [isPending, startTransition] = useTransition()
+  const [step, setStep]           = useState<1|2|3|4>(1)
+  const [service, setService]     = useState<Service|null>(null)
+  const [staffSel, setStaffSel]   = useState<StaffMember|'auto'|null>(null)
+  const [date, setDate]           = useState<Date|null>(null)
+  const [time, setTime]           = useState<string|null>(null)
+  const [name, setName]           = useState('')
+  const [phone, setPhone]         = useState('')
+  const [notes, setNotes]         = useState('')
+  const [result, setResult]       = useState<{status:string}|null>(null)
+  const [error, setError]         = useState<string|null>(null)
+  const [isPending, start]        = useTransition()
+  const dateScrollRef             = useRef<HTMLDivElement>(null)
+  const contentRef                = useRef<HTMLDivElement>(null)
 
-  const accent = tenant.brand_color ?? '#7c3aed'
-
-  const availableDays = Array.from({ length: 30 }, (_, i) => addDays(startOfDay(new Date()), i))
-
-  // Empleados que ofrecen el servicio seleccionado
-  const staffForService = selectedService
-    ? staff.filter((s) => staffServices.some((ss) => ss.staff_id === s.id && ss.service_id === selectedService.id))
+  const accent    = tenant.brand_color ?? '#7c3aed'
+  const fg        = accentFg(accent)
+  const days      = Array.from({length:28}, (_,i) => addDays(startOfDay(new Date()), i))
+  const staffAvail = service
+    ? staff.filter(s => staffServices.some(ss => ss.staff_id===s.id && ss.service_id===service.id))
     : []
+  const staffId   = staffSel === 'auto' ? 'auto' : staffSel?.id ?? null
+  const slots     = service && date ? getSlots(service.duration_minutes, existingAppointments, date, services, staffId) : []
 
-  const selectedStaffId = selectedStaff === 'auto' ? 'auto' : selectedStaff?.id ?? null
+  // Reset scroll when step changes
+  useEffect(() => { contentRef.current?.scrollTo({top:0}) }, [step])
 
-  const slots = selectedService && selectedDate
-    ? getAvailableSlots(selectedService.duration_minutes, existingAppointments, selectedDate, services, selectedStaffId)
-    : []
+  // Scroll today into view on date step
+  useEffect(() => {
+    if (step === 3) setTimeout(() => dateScrollRef.current?.scrollTo({left:0}), 50)
+  }, [step])
+
+  function goTo(s: 1|2|3|4) { setStep(s) }
 
   async function handleSubmit() {
-    if (!selectedService || !selectedDate || !selectedTime || !name) return
+    if (!service||!date||!time||!name.trim()) return
     setError(null)
-
-    const formData = new FormData()
-    formData.set('tenant_id',  tenant.id)
-    formData.set('service_id', selectedService.id)
-    formData.set('staff_id',   selectedStaffId ?? 'auto')
-    formData.set('date',       format(selectedDate, 'yyyy-MM-dd'))
-    formData.set('time',       selectedTime)
-    formData.set('name',       name)
-    formData.set('phone',      phone)
-    formData.set('notes',      notes)
-
-    startTransition(async () => {
-      const res = await createPublicAppointment(formData)
-      if (res.error) { setError(res.error) }
-      else { setResult({ status: res.status! }); setStep(4) }
+    const fd = new FormData()
+    fd.set('tenant_id', tenant.id); fd.set('service_id', service.id)
+    fd.set('staff_id', staffId ?? 'auto'); fd.set('date', format(date,'yyyy-MM-dd'))
+    fd.set('time', time); fd.set('name', name); fd.set('phone', phone); fd.set('notes', notes)
+    start(async () => {
+      const res = await createPublicAppointment(fd)
+      if (res.error) setError(res.error)
+      else { setResult({status:res.status!}); setStep(4) }
     })
   }
 
-  const btnStyle = { backgroundColor: accent, boxShadow: `0 8px 24px ${accent}30` }
+  /* ── Sticky CTA config per step ── */
+  const canContinue2 = !!staffSel
+  const canContinue3 = !!date && !!time
+  const canContinue4 = name.trim().length > 1
+
+  const ctaLabel = isPending ? 'Reservando...' :
+    step === 1 ? null :
+    step === 2 ? (canContinue2 ? 'Continuar' : 'Elige un profesional') :
+    step === 3 ? (canContinue3 ? 'Continuar' : 'Elige fecha y hora') :
+    (canContinue4 ? 'Confirmar reserva' : 'Ingresa tu nombre')
+
+  const ctaEnabled = step===2 ? canContinue2 : step===3 ? canContinue3 : step===4 ? canContinue4 : false
+
+  function handleCta() {
+    if (step===2 && canContinue2) goTo(3)
+    else if (step===3 && canContinue3) goTo(4)
+    else if (step===4 && canContinue4) handleSubmit()
+  }
+
+  /* ── Progress % ── */
+  const progress = result ? 100 : ((step-1)/3)*100
 
   return (
-    <div className="min-h-screen bg-zinc-950 flex flex-col">
-      {/* Header */}
-      <header className="border-b border-white/8 bg-zinc-900/80 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-xl mx-auto px-5 py-4 flex items-center gap-3">
-          <div className="flex items-center justify-center w-9 h-9 rounded-xl shrink-0"
-            style={{ backgroundColor: `${accent}25`, border: `1px solid ${accent}40` }}>
-            <Scissors className="w-4 h-4" style={{ color: accent }} />
-          </div>
-          <div>
-            <p className="font-semibold text-sm text-white">{tenant.name}</p>
-            <p className="text-xs text-zinc-400">Reserva de cita en línea</p>
+    <div style={{
+      position: 'fixed', inset: 0,
+      background: '#F7F7F8',
+      display: 'flex', flexDirection: 'column',
+      fontFamily: '-apple-system, BlinkMacSystemFont, "Inter", system-ui, sans-serif',
+      WebkitFontSmoothing: 'antialiased',
+      overscrollBehavior: 'none',
+      WebkitTapHighlightColor: 'transparent',
+    }}>
+
+      {/* ── Header ──────────────────────────────────────────── */}
+      <header style={{
+        flexShrink: 0,
+        background: '#FFFFFF',
+        borderBottom: '1px solid rgba(0,0,0,.06)',
+        zIndex: 10,
+      }}>
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 12,
+          padding: '14px 20px',
+          paddingTop: 'max(14px, env(safe-area-inset-top))',
+        }}>
+          {step > 1 && !result ? (
+            <button
+              onClick={() => goTo((step-1) as 1|2|3|4)}
+              style={{
+                width: 36, height: 36, borderRadius: '50%',
+                background: '#F3F4F6', border: 'none', cursor: 'pointer',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0, transition: 'background .12s',
+              }}
+            >
+              <ChevronLeft style={{width:18,height:18,color:'#374151'}} />
+            </button>
+          ) : (
+            <div style={{
+              width: 36, height: 36, borderRadius: '50%', flexShrink: 0,
+              background: accentBg(accent, .12),
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+            }}>
+              <Scissors style={{width:16,height:16,color:accent}} />
+            </div>
+          )}
+
+          <div style={{flex:1,minWidth:0}}>
+            <p style={{fontSize:15,fontWeight:700,color:'#111827',letterSpacing:'-.01em',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
+              {tenant.name}
+            </p>
+            {!result && (
+              <p style={{fontSize:12,color:'#9CA3AF',marginTop:1}}>
+                Paso {step} de 4
+              </p>
+            )}
           </div>
         </div>
+
+        {/* Progress bar */}
+        {!result && (
+          <div style={{height:2,background:'#F3F4F6',position:'relative'}}>
+            <div style={{
+              position:'absolute',left:0,top:0,bottom:0,
+              background: accent,
+              width: `${progress}%`,
+              transition: 'width .4s cubic-bezier(.4,0,.2,1)',
+              borderRadius: '0 999px 999px 0',
+            }} />
+          </div>
+        )}
       </header>
 
-      {/* Indicador de pasos — ahora son 4 */}
-      {step < 4 && (
-        <div className="max-w-xl mx-auto w-full px-5 pt-6">
-          <div className="flex items-center gap-1.5">
-            {[
-              { n: 1, label: 'Servicio' },
-              { n: 2, label: 'Empleado' },
-              { n: 3, label: 'Fecha y hora' },
-              { n: 4, label: 'Tus datos' },
-            ].map(({ n, label }, idx, arr) => (
-              <div key={n} className="flex items-center gap-1.5 flex-1">
-                <div className="flex items-center justify-center w-7 h-7 rounded-full text-xs font-bold shrink-0 transition-all"
-                  style={step === n
-                    ? { backgroundColor: `${accent}30`, color: accent, border: `1px solid ${accent}50` }
-                    : step > n
-                      ? { backgroundColor: '#10b98120', color: '#10b981' }
-                      : { backgroundColor: 'rgba(255,255,255,0.05)', color: '#71717a' }}>
-                  {step > n ? <CheckCircle2 className="w-4 h-4" /> : n}
-                </div>
-                <span className={`text-xs ${step === n ? 'text-white' : 'text-zinc-500'}`}>{label}</span>
-                {idx < arr.length - 1 && <div className="flex-1 h-px bg-white/10" />}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {/* ── Content (scrollable) ────────────────────────────── */}
+      <div
+        ref={contentRef}
+        style={{
+          flex:1, overflowY:'auto', overflowX:'hidden',
+          WebkitOverflowScrolling:'touch',
+          paddingBottom: result ? 'max(24px,env(safe-area-inset-bottom))' : 96,
+        }}
+      >
 
-      <div className="max-w-xl mx-auto w-full px-5 py-6 flex-1">
-
-        {/* ── PASO 1: Servicio ── */}
+        {/* ════════════════════════════════════════════════════
+            STEP 1 — Servicio
+        ════════════════════════════════════════════════════ */}
         {step === 1 && (
-          <div className="space-y-4 animate-fade-in">
-            <div>
-              <h1 className="text-xl font-bold text-white">¿Qué servicio necesitas?</h1>
-              <p className="text-sm text-zinc-400 mt-1">Selecciona el servicio que deseas reservar</p>
+          <div style={{padding:'28px 0 0'}}>
+            <div style={{padding:'0 20px',marginBottom:22}}>
+              <h1 style={{fontSize:24,fontWeight:700,color:'#111827',letterSpacing:'-.02em',marginBottom:6}}>
+                Elige un servicio
+              </h1>
+              <p style={{fontSize:14,color:'#6B7280',lineHeight:1.5}}>
+                Selecciona el servicio que deseas reservar
+              </p>
             </div>
+
             {services.length === 0 ? (
-              <p className="text-center py-12 text-zinc-500">No hay servicios disponibles.</p>
+              <div style={{padding:'60px 20px',textAlign:'center',color:'#9CA3AF',fontSize:14}}>
+                No hay servicios disponibles.
+              </div>
             ) : (
-              <div className="space-y-3">
-                {services.map((svc) => (
-                  <button key={svc.id} onClick={() => { setService(svc); setStaff(null); setDate(null); setTime(null); setStep(2) }}
-                    className="w-full text-left p-4 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/8 hover:border-white/20 transition-all group">
-                    <div className="flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-semibold text-white">{svc.name}</p>
-                        {svc.description && <p className="text-xs text-zinc-400 mt-0.5 line-clamp-1">{svc.description}</p>}
-                        <div className="flex items-center gap-3 mt-2">
-                          <span className="flex items-center gap-1 text-xs text-zinc-400">
-                            <Clock className="w-3.5 h-3.5" /> {svc.duration_minutes} min
+              <div style={{display:'flex',flexDirection:'column',gap:10,padding:'0 16px'}}>
+                {services.map((svc, i) => (
+                  <button
+                    key={svc.id}
+                    onClick={() => { setService(svc); setStaffSel(null); setDate(null); setTime(null); goTo(2) }}
+                    style={{
+                      width:'100%', textAlign:'left',
+                      background:'#FFFFFF',
+                      borderRadius:18,
+                      padding:'18px 18px',
+                      border:'none', cursor:'pointer',
+                      boxShadow:'0 2px 12px rgba(0,0,0,.06)',
+                      transition:'transform .12s, box-shadow .12s',
+                      animation:`fadeUp .35s ease both`,
+                      animationDelay:`${i*0.05}s`,
+                    }}
+                    onTouchStart={e => (e.currentTarget.style.transform='scale(.98)')}
+                    onTouchEnd={e => (e.currentTarget.style.transform='scale(1)')}
+                  >
+                    <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:14}}>
+                      <div style={{flex:1,minWidth:0}}>
+                        <p style={{fontSize:16,fontWeight:700,color:'#111827',letterSpacing:'-.01em',marginBottom:4}}>
+                          {svc.name}
+                        </p>
+                        {svc.description && (
+                          <p style={{fontSize:13,color:'#6B7280',marginBottom:10,lineHeight:1.4,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
+                            {svc.description}
+                          </p>
+                        )}
+                        <div style={{display:'flex',alignItems:'center',gap:14}}>
+                          <span style={{display:'flex',alignItems:'center',gap:5,fontSize:13,color:'#9CA3AF'}}>
+                            <Clock style={{width:13,height:13}} />
+                            {svc.duration_minutes} min
                           </span>
-                          <span className="flex items-center gap-1 text-sm font-bold text-white">
-                            <DollarSign className="w-3.5 h-3.5 text-zinc-400" />
-                            {Number(svc.price).toLocaleString('es-MX', { minimumFractionDigits: 2 })}
+                          <span style={{fontSize:17,fontWeight:800,color:'#111827',letterSpacing:'-.02em'}}>
+                            ${Number(svc.price).toLocaleString('es-MX',{minimumFractionDigits:0})}
                           </span>
                         </div>
                       </div>
-                      <ChevronRight className="w-5 h-5 text-zinc-500 group-hover:text-white transition-colors shrink-0" />
+                      <div style={{
+                        width:36,height:36,borderRadius:'50%',flexShrink:0,
+                        background:accentBg(accent,.08),
+                        display:'flex',alignItems:'center',justifyContent:'center',
+                      }}>
+                        <ArrowRight style={{width:16,height:16,color:accent}} />
+                      </div>
                     </div>
                   </button>
                 ))}
@@ -200,59 +302,103 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
           </div>
         )}
 
-        {/* ── PASO 2: Empleado ── */}
-        {step === 2 && selectedService && (
-          <div className="space-y-4 animate-fade-in">
-            <div className="flex items-center gap-3">
-              <button onClick={() => setStep(1)} className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <div>
-                <h1 className="text-xl font-bold text-white">¿Con quién?</h1>
-                <p className="text-sm text-zinc-400 mt-0.5">{selectedService.name}</p>
-              </div>
+        {/* ════════════════════════════════════════════════════
+            STEP 2 — Profesional
+        ════════════════════════════════════════════════════ */}
+        {step === 2 && service && (
+          <div style={{padding:'28px 0 0'}}>
+            <div style={{padding:'0 20px',marginBottom:22}}>
+              <h1 style={{fontSize:24,fontWeight:700,color:'#111827',letterSpacing:'-.02em',marginBottom:6}}>
+                Elige un profesional
+              </h1>
+              <p style={{fontSize:14,color:'#6B7280'}}>{service.name}</p>
             </div>
 
-            <div className="space-y-3">
-              {/* Opción sin preferencia */}
+            <div style={{display:'flex',flexDirection:'column',gap:10,padding:'0 16px'}}>
+              {/* Sin preferencia */}
               <button
-                onClick={() => { setStaff('auto'); setDate(null); setTime(null); setStep(3) }}
-                className={`w-full text-left p-4 rounded-2xl border transition-all ${
-                  selectedStaff === 'auto'
-                    ? 'border-white/30 bg-white/10'
-                    : 'border-white/10 bg-white/5 hover:bg-white/8 hover:border-white/20'
-                }`}>
-                <div className="flex items-center gap-3">
-                  <div className="flex items-center justify-center w-11 h-11 rounded-full bg-white/10 shrink-0">
-                    <Shuffle className="w-5 h-5 text-zinc-400" />
+                onClick={() => { setStaffSel('auto'); setDate(null); setTime(null); goTo(3) }}
+                style={{
+                  width:'100%',textAlign:'left',
+                  background: staffSel==='auto' ? accentBg(accent,.07) : '#FFFFFF',
+                  borderRadius:18, padding:'18px 18px',
+                  border: staffSel==='auto' ? `1.5px solid ${accent}` : '1.5px solid transparent',
+                  cursor:'pointer',
+                  boxShadow: staffSel==='auto' ? `0 4px 20px ${accentBg(accent,.15)}` : '0 2px 12px rgba(0,0,0,.06)',
+                  transition:'all .15s',
+                }}
+                onTouchStart={e => (e.currentTarget.style.transform='scale(.98)')}
+                onTouchEnd={e => (e.currentTarget.style.transform='scale(1)')}
+              >
+                <div style={{display:'flex',alignItems:'center',gap:14}}>
+                  <div style={{
+                    width:52,height:52,borderRadius:'50%',flexShrink:0,
+                    background:'#F3F4F6',
+                    display:'flex',alignItems:'center',justifyContent:'center',
+                  }}>
+                    <Shuffle style={{width:22,height:22,color:'#6B7280'}} />
                   </div>
-                  <div>
-                    <p className="font-semibold text-white">Sin preferencia</p>
-                    <p className="text-xs text-zinc-400 mt-0.5">El sistema asignará al empleado más disponible</p>
+                  <div style={{flex:1}}>
+                    <p style={{fontSize:16,fontWeight:700,color:'#111827',marginBottom:3}}>Sin preferencia</p>
+                    <p style={{fontSize:13,color:'#9CA3AF',lineHeight:1.4}}>El profesional mas disponible</p>
                   </div>
-                  <ChevronRight className="w-5 h-5 text-zinc-500 ml-auto shrink-0" />
+                  {staffSel==='auto' && (
+                    <div style={{width:22,height:22,borderRadius:'50%',background:accent,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+                      <CheckCircle2 style={{width:14,height:14,color:fg}} />
+                    </div>
+                  )}
                 </div>
               </button>
 
-              {/* Empleados disponibles para este servicio */}
-              {staffForService.length > 0 && (
+              {/* Empleados */}
+              {staffAvail.length > 0 && (
                 <>
-                  <p className="text-xs text-zinc-500 uppercase tracking-widest px-1">O elige uno específico</p>
-                  {staffForService.map((member) => {
-                    const initials = member.full_name.split(' ').slice(0, 2).map((w) => w[0]).join('').toUpperCase()
+                  <p style={{fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'#C0C0C0',padding:'4px 4px'}}>
+                    O elige especificamente
+                  </p>
+                  {staffAvail.map((member, i) => {
+                    const [bg, fg2] = staffColor(member.id)
+                    const isSelected = staffSel !== 'auto' && staffSel?.id === member.id
                     return (
-                      <button key={member.id}
-                        onClick={() => { setStaff(member); setDate(null); setTime(null); setStep(3) }}
-                        className="w-full text-left p-4 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/8 hover:border-white/20 transition-all group">
-                        <div className="flex items-center gap-3">
-                          <div className="flex items-center justify-center w-11 h-11 rounded-full bg-violet-500/20 border border-violet-500/30 shrink-0 text-sm font-bold text-violet-300">
-                            {initials}
+                      <button
+                        key={member.id}
+                        onClick={() => { setStaffSel(member); setDate(null); setTime(null); goTo(3) }}
+                        style={{
+                          width:'100%',textAlign:'left',
+                          background: isSelected ? accentBg(accent,.07) : '#FFFFFF',
+                          borderRadius:18, padding:'18px 18px',
+                          border: isSelected ? `1.5px solid ${accent}` : '1.5px solid transparent',
+                          cursor:'pointer',
+                          boxShadow: isSelected ? `0 4px 20px ${accentBg(accent,.15)}` : '0 2px 12px rgba(0,0,0,.06)',
+                          transition:'all .15s',
+                          animation:`fadeUp .35s ease both`,
+                          animationDelay:`${i*0.06}s`,
+                        }}
+                        onTouchStart={e => (e.currentTarget.style.transform='scale(.98)')}
+                        onTouchEnd={e => (e.currentTarget.style.transform='scale(1)')}
+                      >
+                        <div style={{display:'flex',alignItems:'center',gap:14}}>
+                          <div style={{
+                            width:52,height:52,borderRadius:'50%',flexShrink:0,
+                            background:bg,
+                            display:'flex',alignItems:'center',justifyContent:'center',
+                            fontSize:18,fontWeight:700,color:fg2,
+                          }}>
+                            {initials(member.full_name)}
                           </div>
-                          <div className="min-w-0">
-                            <p className="font-semibold text-white">{member.full_name}</p>
-                            {member.speciality && <p className="text-xs text-zinc-400 mt-0.5">{member.speciality}</p>}
+                          <div style={{flex:1,minWidth:0}}>
+                            <p style={{fontSize:16,fontWeight:700,color:'#111827',marginBottom:3,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>
+                              {member.full_name}
+                            </p>
+                            <p style={{fontSize:13,color:'#9CA3AF'}}>
+                              {member.speciality ?? 'Profesional'}
+                            </p>
                           </div>
-                          <ChevronRight className="w-5 h-5 text-zinc-500 group-hover:text-white transition-colors ml-auto shrink-0" />
+                          {isSelected && (
+                            <div style={{width:22,height:22,borderRadius:'50%',background:accent,display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+                              <CheckCircle2 style={{width:14,height:14,color:fg}} />
+                            </div>
+                          )}
                         </div>
                       </button>
                     )
@@ -263,64 +409,123 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
           </div>
         )}
 
-        {/* ── PASO 3: Fecha y hora ── */}
-        {step === 3 && selectedService && (
-          <div className="space-y-5 animate-fade-in">
-            <div className="flex items-center gap-3">
-              <button onClick={() => setStep(2)} className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <div>
-                <h1 className="text-xl font-bold text-white">Elige fecha y hora</h1>
-                <p className="text-sm text-zinc-400 mt-0.5">
-                  {selectedService.name}
-                  {selectedStaff !== 'auto' && selectedStaff && ` · ${selectedStaff.full_name}`}
-                </p>
-              </div>
+        {/* ════════════════════════════════════════════════════
+            STEP 3 — Fecha y hora
+        ════════════════════════════════════════════════════ */}
+        {step === 3 && service && (
+          <div style={{padding:'28px 0 0'}}>
+            <div style={{padding:'0 20px',marginBottom:22}}>
+              <h1 style={{fontSize:24,fontWeight:700,color:'#111827',letterSpacing:'-.02em',marginBottom:6}}>
+                Elige fecha y hora
+              </h1>
+              <p style={{fontSize:14,color:'#6B7280'}}>
+                {service.name}
+                {staffSel !== 'auto' && staffSel && ` · ${staffSel.full_name}`}
+              </p>
             </div>
 
-            {/* Selector de fecha */}
-            <div>
-              <p className="text-xs text-zinc-500 uppercase tracking-widest mb-3">Fecha</p>
-              <div className="flex gap-2 overflow-x-auto pb-2">
-                {availableDays.map((day) => {
-                  const active = selectedDate && isSameDay(day, selectedDate)
+            {/* Date scroll */}
+            <div style={{marginBottom:28}}>
+              <p style={{fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'#C0C0C0',padding:'0 20px',marginBottom:12}}>
+                Fecha
+              </p>
+              <div
+                ref={dateScrollRef}
+                style={{
+                  display:'flex',gap:10,
+                  overflowX:'auto',
+                  padding:'4px 20px 12px',
+                  scrollbarWidth:'none',
+                  WebkitOverflowScrolling:'touch',
+                }}
+              >
+                {days.map(day => {
+                  const active = date && isSameDay(day, date)
                   const today  = isToday(day)
                   return (
-                    <button key={day.toISOString()} onClick={() => { setDate(day); setTime(null) }}
-                      className={`flex flex-col items-center px-3 py-2.5 rounded-xl border shrink-0 min-w-[60px] transition-all ${
-                        active ? 'text-white' : 'border-white/10 bg-white/5 text-zinc-400 hover:bg-white/8 hover:text-white'
-                      }`}
-                      style={active ? { backgroundColor: `${accent}25`, borderColor: `${accent}50`, color: accent } : {}}>
-                      <span className="text-xs font-medium capitalize">
-                        {today ? 'Hoy' : format(day, 'EEE', { locale: es })}
+                    <button
+                      key={day.toISOString()}
+                      onClick={() => { setDate(day); setTime(null) }}
+                      style={{
+                        flexShrink:0, width:62,
+                        display:'flex',flexDirection:'column',alignItems:'center',
+                        padding:'14px 8px',
+                        borderRadius:16,
+                        border:'none',
+                        cursor:'pointer',
+                        background: active ? accent : today ? accentBg(accent,.08) : '#FFFFFF',
+                        boxShadow: active ? `0 6px 20px ${accentBg(accent,.25)}` : '0 2px 8px rgba(0,0,0,.06)',
+                        transition:'all .15s',
+                      }}
+                      onTouchStart={e => !active && (e.currentTarget.style.transform='scale(.95)')}
+                      onTouchEnd={e => (e.currentTarget.style.transform='scale(1)')}
+                    >
+                      <span style={{
+                        fontSize:10,fontWeight:700,letterSpacing:'.06em',textTransform:'uppercase',
+                        color: active ? `${fg}99` : today ? accent : '#9CA3AF',
+                        marginBottom:6,
+                      }}>
+                        {today ? 'Hoy' : format(day,'EEE',{locale:es})}
                       </span>
-                      <span className="text-lg font-bold leading-tight mt-0.5">{format(day, 'd')}</span>
-                      <span className="text-xs opacity-60">{format(day, 'MMM', { locale: es })}</span>
+                      <span style={{
+                        fontSize:22,fontWeight:800,
+                        color: active ? fg : today ? accent : '#111827',
+                        lineHeight:1,marginBottom:4,
+                        letterSpacing:'-.02em',
+                      }}>
+                        {format(day,'d')}
+                      </span>
+                      <span style={{
+                        fontSize:10,fontWeight:500,
+                        color: active ? `${fg}80` : '#C0C0C0',
+                        textTransform:'capitalize',
+                      }}>
+                        {format(day,'MMM',{locale:es})}
+                      </span>
                     </button>
                   )
                 })}
               </div>
             </div>
 
-            {/* Slots de hora */}
-            {selectedDate && (
-              <div>
-                <p className="text-xs text-zinc-500 uppercase tracking-widest mb-3">Hora disponible</p>
+            {/* Time slots */}
+            {date && (
+              <div style={{padding:'0 20px'}}>
+                <p style={{fontSize:11,fontWeight:700,letterSpacing:'.1em',textTransform:'uppercase',color:'#C0C0C0',marginBottom:12}}>
+                  Horario disponible
+                </p>
                 {slots.length === 0 ? (
-                  <div className="text-center py-8 rounded-2xl border border-dashed border-white/10 text-zinc-500 text-sm">
-                    No hay horarios disponibles para este día
+                  <div style={{
+                    padding:'32px 20px',textAlign:'center',
+                    background:'#FFFFFF',borderRadius:18,
+                    boxShadow:'0 2px 12px rgba(0,0,0,.06)',
+                  }}>
+                    <p style={{fontSize:15,color:'#9CA3AF',fontWeight:500}}>Sin horarios disponibles</p>
+                    <p style={{fontSize:13,color:'#C0C0C0',marginTop:4}}>Elige otro dia</p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-4 gap-2">
-                    {slots.map((slot) => {
-                      const active = selectedTime === slot
+                  <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10}}>
+                    {slots.map(slot => {
+                      const active = time === slot
                       return (
-                        <button key={slot} onClick={() => setTime(slot)}
-                          className={`py-2.5 rounded-xl border text-sm font-semibold tabular-nums transition-all ${
-                            active ? 'text-white' : 'border-white/10 bg-white/5 text-zinc-300 hover:bg-white/10 hover:text-white'
-                          }`}
-                          style={active ? { backgroundColor: `${accent}25`, borderColor: `${accent}50`, color: accent } : {}}>
+                        <button
+                          key={slot}
+                          onClick={() => setTime(slot)}
+                          style={{
+                            height:52, borderRadius:14,
+                            border:'none', cursor:'pointer',
+                            fontFamily:'inherit',
+                            fontSize:15,fontWeight:700,
+                            letterSpacing:'-.01em',
+                            fontVariantNumeric:'tabular-nums',
+                            background: active ? accent : '#FFFFFF',
+                            color: active ? fg : '#374151',
+                            boxShadow: active ? `0 6px 18px ${accentBg(accent,.25)}` : '0 2px 8px rgba(0,0,0,.06)',
+                            transition:'all .15s',
+                          }}
+                          onTouchStart={e => !active && (e.currentTarget.style.transform='scale(.95)')}
+                          onTouchEnd={e => (e.currentTarget.style.transform='scale(1)')}
+                        >
                           {slot}
                         </button>
                       )
@@ -329,133 +534,276 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
                 )}
               </div>
             )}
-
-            {selectedDate && selectedTime && (
-              <button onClick={() => setStep(4)} style={btnStyle}
-                className="w-full py-3.5 rounded-2xl text-white font-semibold text-sm transition-all hover:opacity-90">
-                Continuar →
-              </button>
-            )}
           </div>
         )}
 
-        {/* ── PASO 4: Datos del cliente ── */}
-        {step === 4 && selectedService && selectedDate && selectedTime && !result && (
-          <div className="space-y-5 animate-fade-in">
-            <div className="flex items-center gap-3">
-              <button onClick={() => setStep(3)} className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 transition-colors">
-                <ChevronLeft className="w-4 h-4" />
-              </button>
+        {/* ════════════════════════════════════════════════════
+            STEP 4 — Datos del cliente
+        ════════════════════════════════════════════════════ */}
+        {step === 4 && service && date && time && !result && (
+          <div style={{padding:'28px 0 0'}}>
+            <div style={{padding:'0 20px',marginBottom:22}}>
+              <h1 style={{fontSize:24,fontWeight:700,color:'#111827',letterSpacing:'-.02em',marginBottom:6}}>
+                Tus datos
+              </h1>
+              <p style={{fontSize:14,color:'#6B7280'}}>Solo necesitamos tu nombre para reservar</p>
+            </div>
+
+            {/* Resumen compacto */}
+            <div style={{
+              margin:'0 16px 20px',
+              background:'#FFFFFF',borderRadius:18,
+              boxShadow:'0 2px 12px rgba(0,0,0,.06)',
+              overflow:'hidden',
+            }}>
+              <div style={{
+                height:4, background:accentBg(accent,.15),
+                position:'relative',
+              }}>
+                <div style={{height:'100%',width:'100%',background:accent,opacity:.7}} />
+              </div>
+              <div style={{padding:'16px 18px',display:'flex',flexDirection:'column',gap:10}}>
+                <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                  <div>
+                    <p style={{fontSize:15,fontWeight:700,color:'#111827',marginBottom:2}}>{service.name}</p>
+                    <p style={{fontSize:13,color:'#9CA3AF'}}>
+                      {format(date,"EEE d 'de' MMM",{locale:es})} · {time}
+                    </p>
+                  </div>
+                  <p style={{fontSize:20,fontWeight:800,color:'#111827',letterSpacing:'-.02em'}}>
+                    ${Number(service.price).toLocaleString('es-MX',{minimumFractionDigits:0})}
+                  </p>
+                </div>
+                {staffSel !== 'auto' && staffSel && (() => {
+                  const [bg, fg2] = staffColor(staffSel.id)
+                  return (
+                    <div style={{display:'flex',alignItems:'center',gap:10,paddingTop:10,borderTop:'1px solid #F3F4F6'}}>
+                      <div style={{width:28,height:28,borderRadius:'50%',background:bg,display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:700,color:fg2,flexShrink:0}}>
+                        {initials(staffSel.full_name)}
+                      </div>
+                      <p style={{fontSize:13,color:'#6B7280'}}>{staffSel.full_name}</p>
+                    </div>
+                  )
+                })()}
+              </div>
+            </div>
+
+            {/* Form fields */}
+            <div style={{padding:'0 16px',display:'flex',flexDirection:'column',gap:12}}>
               <div>
-                <h1 className="text-xl font-bold text-white">Tus datos</h1>
-                <p className="text-sm text-zinc-400 mt-0.5">Solo necesitamos tu nombre para reservar</p>
+                <label style={{fontSize:11,fontWeight:700,letterSpacing:'.08em',textTransform:'uppercase',color:'#9CA3AF',display:'block',marginBottom:8}}>
+                  Nombre completo *
+                </label>
+                <input
+                  type="text" placeholder="Tu nombre" value={name}
+                  onChange={e => setName(e.target.value)}
+                  autoComplete="name"
+                  style={{
+                    width:'100%',height:52,
+                    padding:'0 16px',
+                    background:'#FFFFFF',border:'none',
+                    borderRadius:14,
+                    fontSize:16,color:'#111827',fontFamily:'inherit',
+                    boxShadow: name ? `0 2px 12px rgba(0,0,0,.06), 0 0 0 1.5px ${accent}` : '0 2px 12px rgba(0,0,0,.06)',
+                    outline:'none',
+                    transition:'box-shadow .15s',
+                  }}
+                />
               </div>
-            </div>
 
-            {/* Resumen */}
-            <div className="rounded-2xl border border-white/10 bg-white/5 p-4 space-y-2">
-              <div className="flex items-center gap-2 text-sm">
-                <CalendarDays className="w-4 h-4 text-zinc-400 shrink-0" />
-                <span className="text-white capitalize font-medium">
-                  {format(selectedDate, "EEEE d 'de' MMMM", { locale: es })} a las {selectedTime}
-                </span>
+              <div>
+                <label style={{fontSize:11,fontWeight:700,letterSpacing:'.08em',textTransform:'uppercase',color:'#9CA3AF',display:'block',marginBottom:8}}>
+                  Telefono <span style={{fontWeight:400,textTransform:'none',letterSpacing:'0'}}>· opcional</span>
+                </label>
+                <input
+                  type="tel" placeholder="555-0000" value={phone}
+                  onChange={e => setPhone(e.target.value)}
+                  autoComplete="tel"
+                  style={{
+                    width:'100%',height:52,
+                    padding:'0 16px',
+                    background:'#FFFFFF',border:'none',
+                    borderRadius:14,
+                    fontSize:16,color:'#111827',fontFamily:'inherit',
+                    boxShadow:'0 2px 12px rgba(0,0,0,.06)',
+                    outline:'none',
+                    transition:'box-shadow .15s',
+                  }}
+                  onFocus={e => e.currentTarget.style.boxShadow=`0 2px 12px rgba(0,0,0,.06), 0 0 0 1.5px ${accent}`}
+                  onBlur={e => e.currentTarget.style.boxShadow='0 2px 12px rgba(0,0,0,.06)'}
+                />
               </div>
-              <div className="flex items-center gap-2 text-sm text-zinc-400">
-                <Scissors className="w-4 h-4 shrink-0" />
-                <span>{selectedService.name} · {selectedService.duration_minutes} min</span>
+
+              <div>
+                <label style={{fontSize:11,fontWeight:700,letterSpacing:'.08em',textTransform:'uppercase',color:'#9CA3AF',display:'block',marginBottom:8}}>
+                  Notas <span style={{fontWeight:400,textTransform:'none',letterSpacing:'0'}}>· opcional</span>
+                </label>
+                <textarea
+                  placeholder="Preferencias, alergias u otra informacion..." value={notes}
+                  onChange={e => setNotes(e.target.value)} rows={3}
+                  style={{
+                    width:'100%',
+                    padding:'14px 16px',
+                    background:'#FFFFFF',border:'none',
+                    borderRadius:14,
+                    fontSize:15,color:'#111827',fontFamily:'inherit',
+                    boxShadow:'0 2px 12px rgba(0,0,0,.06)',
+                    outline:'none', resize:'none', lineHeight:1.5,
+                    transition:'box-shadow .15s',
+                  }}
+                  onFocus={e => e.currentTarget.style.boxShadow=`0 2px 12px rgba(0,0,0,.06), 0 0 0 1.5px ${accent}`}
+                  onBlur={e => e.currentTarget.style.boxShadow='0 2px 12px rgba(0,0,0,.06)'}
+                />
               </div>
-              {selectedStaff !== 'auto' && selectedStaff && (
-                <div className="flex items-center gap-2 text-sm text-zinc-400">
-                  <Users2 className="w-4 h-4 shrink-0" />
-                  <span>{selectedStaff.full_name}</span>
+
+              {error && (
+                <div style={{
+                  display:'flex',alignItems:'flex-start',gap:10,
+                  padding:'12px 14px',borderRadius:12,
+                  background:'#FEF2F2',
+                }}>
+                  <AlertCircle style={{width:16,height:16,color:'#EF4444',flexShrink:0,marginTop:1}} />
+                  <p style={{fontSize:13,color:'#DC2626'}}>{error}</p>
                 </div>
               )}
-              {selectedStaff === 'auto' && (
-                <div className="flex items-center gap-2 text-sm text-zinc-400">
-                  <Shuffle className="w-4 h-4 shrink-0" />
-                  <span>Empleado asignado automáticamente</span>
-                </div>
-              )}
+
+              <p style={{fontSize:12,color:'#C0C0C0',textAlign:'center',marginTop:4}}>
+                No necesitas crear una cuenta para reservar
+              </p>
             </div>
-
-            <div className="space-y-3">
-              <div className="space-y-1.5">
-                <label className="text-xs text-zinc-400">Nombre completo *</label>
-                <div className="relative">
-                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-                  <input type="text" placeholder="Tu nombre" value={name} onChange={(e) => setName(e.target.value)} required
-                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-zinc-600 text-sm focus:outline-none focus:border-white/30 transition-colors" />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs text-zinc-400">Teléfono <span className="text-zinc-600">(opcional)</span></label>
-                <div className="relative">
-                  <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500" />
-                  <input type="tel" placeholder="555-0000" value={phone} onChange={(e) => setPhone(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-zinc-600 text-sm focus:outline-none focus:border-white/30 transition-colors" />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-xs text-zinc-400">Notas <span className="text-zinc-600">(opcional)</span></label>
-                <div className="relative">
-                  <StickyNote className="absolute left-3 top-3.5 w-4 h-4 text-zinc-500" />
-                  <textarea placeholder="Preferencias u otra información..." value={notes} onChange={(e) => setNotes(e.target.value)} rows={2}
-                    className="w-full pl-10 pr-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-zinc-600 text-sm focus:outline-none focus:border-white/30 transition-colors resize-none" />
-                </div>
-              </div>
-            </div>
-
-            {error && (
-              <div className="flex items-start gap-2.5 rounded-xl bg-red-500/10 border border-red-500/20 px-4 py-3">
-                <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-                <p className="text-sm text-red-400">{error}</p>
-              </div>
-            )}
-
-            <button onClick={handleSubmit} disabled={!name.trim() || isPending} style={btnStyle}
-              className="w-full py-3.5 rounded-2xl text-white font-semibold text-sm transition-all hover:opacity-90 disabled:opacity-40 flex items-center justify-center gap-2">
-              {isPending ? <><Loader2 className="w-4 h-4 animate-spin" /> Reservando...</> : 'Confirmar reserva'}
-            </button>
-            <p className="text-center text-xs text-zinc-600">No necesitas crear una cuenta para reservar</p>
           </div>
         )}
 
-        {/* ── PASO 5: Confirmación ── */}
-        {result && selectedService && selectedDate && selectedTime && (
-          <div className="flex flex-col items-center justify-center py-12 text-center animate-fade-in">
-            <div className="flex items-center justify-center w-20 h-20 rounded-full mb-6"
-              style={{ backgroundColor: result.status === 'confirmada' ? '#10b98120' : '#f59e0b20' }}>
-              <CheckCircle2 className="w-10 h-10" style={{ color: result.status === 'confirmada' ? '#10b981' : '#f59e0b' }} />
+        {/* ════════════════════════════════════════════════════
+            RESULTADO — Confirmacion
+        ════════════════════════════════════════════════════ */}
+        {result && service && date && time && (
+          <div style={{
+            display:'flex',flexDirection:'column',alignItems:'center',
+            padding:'48px 24px 32px',
+            minHeight:'calc(100vh - 80px)',
+          }}>
+            {/* Success circle */}
+            <div style={{
+              width:88,height:88,borderRadius:'50%',marginBottom:24,
+              background: result.status==='confirmada' ? '#ECFDF5' : '#FEF3C7',
+              display:'flex',alignItems:'center',justifyContent:'center',
+            }}>
+              <CheckCircle2 style={{
+                width:44,height:44,
+                color: result.status==='confirmada' ? '#10B981' : '#F59E0B',
+              }} />
             </div>
-            <h1 className="text-2xl font-bold text-white mb-2">
-              {result.status === 'confirmada' ? '¡Cita confirmada!' : '¡Solicitud enviada!'}
+
+            <h1 style={{fontSize:26,fontWeight:800,color:'#111827',letterSpacing:'-.02em',marginBottom:10,textAlign:'center'}}>
+              {result.status==='confirmada' ? 'Cita confirmada' : 'Solicitud enviada'}
             </h1>
-            <p className="text-zinc-400 text-sm max-w-xs mb-6">
-              {result.status === 'confirmada'
-                ? `Te esperamos el ${format(selectedDate, "d 'de' MMMM", { locale: es })} a las ${selectedTime} en ${tenant.name}.`
-                : `Tu solicitud fue recibida. ${tenant.name} la revisará y te confirmará próximamente.`}
+            <p style={{fontSize:14,color:'#6B7280',lineHeight:1.6,textAlign:'center',maxWidth:280,marginBottom:32}}>
+              {result.status==='confirmada'
+                ? `Te esperamos en ${tenant.name} el ${format(date,"d 'de' MMMM",{locale:es})} a las ${time}.`
+                : `Tu solicitud fue recibida. ${tenant.name} la revisara y te confirmara pronto.`}
             </p>
-            <div className="w-full rounded-2xl border border-white/10 bg-white/5 p-5 text-left space-y-3 mb-8">
-              <div className="flex items-center gap-2 text-sm">
-                <CalendarDays className="w-4 h-4 text-zinc-400" />
-                <span className="text-white capitalize">{format(selectedDate, "EEEE d 'de' MMMM", { locale: es })} — {selectedTime}</span>
+
+            {/* Summary card */}
+            <div style={{
+              width:'100%',
+              background:'#FFFFFF',borderRadius:20,
+              boxShadow:'0 4px 24px rgba(0,0,0,.08)',
+              overflow:'hidden',
+              marginBottom:32,
+            }}>
+              <div style={{height:4,background:accent}} />
+              <div style={{padding:'20px 20px',display:'flex',flexDirection:'column',gap:14}}>
+                <SummaryRow icon={<Scissors style={{width:16,height:16,color:'#9CA3AF'}}/>}>
+                  <span style={{fontSize:15,fontWeight:600,color:'#111827'}}>{service.name}</span>
+                  <span style={{fontSize:13,color:'#9CA3AF'}}>{service.duration_minutes} min · ${Number(service.price).toLocaleString('es-MX',{minimumFractionDigits:0})}</span>
+                </SummaryRow>
+                <SummaryRow icon={<CalIcon accent={accent} />}>
+                  <span style={{fontSize:15,fontWeight:600,color:'#111827',textTransform:'capitalize'}}>
+                    {format(date,"EEEE d 'de' MMMM",{locale:es})}
+                  </span>
+                  <span style={{fontSize:15,color:'#6B7280'}}>{time} hrs</span>
+                </SummaryRow>
+                {staffSel !== 'auto' && staffSel && (
+                  <SummaryRow icon={<div style={{width:16,height:16,borderRadius:'50%',...(() => {const [bg,fc]=staffColor(staffSel.id);return{background:bg,display:'flex',alignItems:'center',justifyContent:'center',fontSize:7,fontWeight:800,color:fc}})()}}>{initials(staffSel.full_name)}</div>}>
+                    <span style={{fontSize:15,fontWeight:600,color:'#111827'}}>{staffSel.full_name}</span>
+                    {staffSel.speciality && <span style={{fontSize:13,color:'#9CA3AF'}}>{staffSel.speciality}</span>}
+                  </SummaryRow>
+                )}
               </div>
-              <div className="flex items-center gap-2 text-sm text-zinc-400">
-                <Scissors className="w-4 h-4" /> <span>{selectedService.name} · {selectedService.duration_minutes} min</span>
-              </div>
-              {selectedStaff !== 'auto' && selectedStaff && (
-                <div className="flex items-center gap-2 text-sm text-zinc-400">
-                  <Users2 className="w-4 h-4" /> <span>{selectedStaff.full_name}</span>
-                </div>
-              )}
             </div>
-            <button onClick={() => { setStep(1); setService(null); setStaff(null); setDate(null); setTime(null); setName(''); setPhone(''); setNotes(''); setResult(null) }}
-              className="text-sm underline underline-offset-4 transition-colors" style={{ color: accent }}>
+
+            <button
+              onClick={() => { setStep(1); setService(null); setStaffSel(null); setDate(null); setTime(null); setName(''); setPhone(''); setNotes(''); setResult(null) }}
+              style={{
+                fontSize:14,fontWeight:600,color:accent,background:'none',border:'none',
+                cursor:'pointer',fontFamily:'inherit',letterSpacing:'-.01em',
+                textDecoration:'underline',textDecorationColor:`${accent}40`,
+                textUnderlineOffset:3,
+              }}
+            >
               Hacer otra reserva
             </button>
           </div>
         )}
       </div>
+
+      {/* ── Sticky CTA ──────────────────────────────────────── */}
+      {!result && step > 1 && (
+        <div style={{
+          flexShrink:0,
+          background:'rgba(247,247,248,.92)',
+          backdropFilter:'blur(16px)',
+          borderTop:'1px solid rgba(0,0,0,.06)',
+          padding:`14px 16px max(20px,env(safe-area-inset-bottom))`,
+          zIndex:10,
+        }}>
+          <button
+            onClick={handleCta}
+            disabled={!ctaEnabled || isPending}
+            style={{
+              width:'100%',height:56,
+              borderRadius:16,border:'none',cursor:'pointer',
+              fontFamily:'inherit',
+              fontSize:16,fontWeight:700,letterSpacing:'-.01em',
+              background: ctaEnabled ? accent : '#E5E7EB',
+              color: ctaEnabled ? fg : '#9CA3AF',
+              boxShadow: ctaEnabled ? `0 8px 28px ${accentBg(accent,.28)}` : 'none',
+              transition:'all .2s',
+              display:'flex',alignItems:'center',justifyContent:'center',gap:8,
+            }}
+          >
+            {isPending
+              ? <><Loader2 style={{width:18,height:18,animation:'spin 1s linear infinite'}}/> Reservando...</>
+              : ctaLabel
+            }
+          </button>
+        </div>
+      )}
+
+      <style>{`
+        @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:none; } }
+        @keyframes spin   { to { transform:rotate(360deg); } }
+        * { -webkit-tap-highlight-color: transparent; }
+      `}</style>
     </div>
+  )
+}
+
+/* ── Small helpers ────────────────────────────────────────────── */
+function SummaryRow({ icon, children }: { icon: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div style={{display:'flex',alignItems:'flex-start',gap:12}}>
+      <div style={{marginTop:2,flexShrink:0}}>{icon}</div>
+      <div style={{display:'flex',flexDirection:'column',gap:1}}>{children}</div>
+    </div>
+  )
+}
+function CalIcon({ accent }: { accent: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <rect x="1" y="3" width="14" height="12" rx="3" stroke={accent} strokeWidth="1.5" fill="none"/>
+      <path d="M5 1v4M11 1v4M1 7h14" stroke={accent} strokeWidth="1.5" strokeLinecap="round"/>
+    </svg>
   )
 }
