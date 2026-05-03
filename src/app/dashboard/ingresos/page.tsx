@@ -1,4 +1,4 @@
-import { requireTenantAdmin } from '@/lib/auth'
+﻿import { requireTenantAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { IncomeView } from '@/components/tenant/IncomeView'
 
@@ -11,8 +11,9 @@ export default async function IngresosPage() {
     supabase.from('customers').select('id,full_name').eq('tenant_id', user.tenantId!).order('full_name'),
   ])
   return (
-    <div className="page">
+    <div className="page-content">
       <IncomeView records={records ?? []} services={services ?? []} customers={customers ?? []} />
     </div>
   )
 }
+

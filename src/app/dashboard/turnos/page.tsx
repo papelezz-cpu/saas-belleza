@@ -1,4 +1,4 @@
-import { requireTenantAdmin } from '@/lib/auth'
+﻿import { requireTenantAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { QueueView } from '@/components/tenant/QueueView'
 
@@ -11,8 +11,9 @@ export default async function TurnosPage() {
     supabase.from('services').select('id,name,duration_minutes').eq('tenant_id', user.tenantId!).eq('is_active', true).order('name'),
   ])
   return (
-    <div className="page">
+    <div className="page-content">
       <QueueView entries={entries ?? []} services={services ?? []} />
     </div>
   )
 }
+

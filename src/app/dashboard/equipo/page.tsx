@@ -1,4 +1,4 @@
-import { requireTenantAdmin } from '@/lib/auth'
+﻿import { requireTenantAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { EquipoView } from '@/components/tenant/EquipoView'
 
@@ -11,8 +11,9 @@ export default async function EquipoPage() {
     supabase.from('staff_services').select('staff_id,service_id'),
   ])
   return (
-    <div className="page">
+    <div className="page-content">
       <EquipoView staff={staff ?? []} services={services ?? []} staffServices={staffServices ?? []} />
     </div>
   )
 }
+

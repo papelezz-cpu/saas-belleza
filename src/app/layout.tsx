@@ -19,21 +19,15 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: 'BeautySaaS',
-  description: 'Plataforma de gestión para negocios de belleza',
+  description: 'Plataforma de gestion para negocios de belleza',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${inter.variable} ${jetbrainsMono.variable} dark h-full`}>
-      <body className="min-h-full bg-[#09090b] text-[#fafafa] antialiased">
+    <html lang="es" className={`${inter.variable} ${jetbrainsMono.variable} h-full`}>
+      <body className="min-h-full antialiased">
         {children}
-        <Toaster
-          richColors
-          position="top-right"
-          toastOptions={{
-            style: { background: '#18181b', border: '1px solid #27272a', color: '#fafafa' },
-          }}
-        />
+        <Toaster richColors position="top-right" />
       </body>
     </html>
   )

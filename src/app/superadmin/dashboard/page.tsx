@@ -24,18 +24,18 @@ export default async function SuperadminDashboardPage() {
   }, {})
 
   const stats = [
-    { label: 'Total negocios',    value: totalTenants ?? 0,                           icon: Building2,    color: 'text-violet-400', bg: 'bg-violet-500/10' },
-    { label: 'Negocios activos',  value: activeTenants ?? 0,                          icon: CheckCircle2, color: 'text-emerald-400', bg: 'bg-emerald-500/10' },
-    { label: 'Inactivos',         value: (totalTenants ?? 0) - (activeTenants ?? 0),  icon: XCircle,      color: 'text-red-400',     bg: 'bg-red-500/10' },
-    { label: 'Módulos asignados', value: moduleCounts?.length ?? 0,                   icon: Layers,       color: 'text-sky-400',     bg: 'bg-sky-500/10' },
+    { label: 'Total negocios',   value: totalTenants ?? 0,                          icon: Building2,    iconCls: 'text-violet-600 bg-violet-50 border-violet-100' },
+    { label: 'Activos',          value: activeTenants ?? 0,                         icon: CheckCircle2, iconCls: 'text-emerald-600 bg-emerald-50 border-emerald-100' },
+    { label: 'Inactivos',        value: (totalTenants ?? 0) - (activeTenants ?? 0), icon: XCircle,      iconCls: 'text-red-500 bg-red-50 border-red-100' },
+    { label: 'Modulos activos',  value: moduleCounts?.length ?? 0,                  icon: Layers,       iconCls: 'text-sky-500 bg-sky-50 border-sky-100' },
   ]
 
   const BUSINESS_LABELS: Record<string, string> = {
-    barberia: 'Barbería', manicure: 'Manicure', estetica: 'Estética', salon: 'Salón', otro: 'Otro',
+    barberia: 'Barberia', manicure: 'Manicure', estetica: 'Estetica', salon: 'Salon', otro: 'Otro',
   }
 
   return (
-    <div className="page">
+    <div className="page-content">
       <div className="page-header">
         <div>
           <h1 className="page-title">Dashboard</h1>
@@ -45,12 +45,12 @@ export default async function SuperadminDashboardPage() {
 
       {/* KPIs */}
       <div className="kpi-grid">
-        {stats.map(({ label, value, icon: Icon, color, bg }) => (
+        {stats.map(({ label, value, icon: Icon, iconCls }) => (
           <div key={label} className="kpi-card">
-            <div className="flex items-start justify-between mb-3">
+            <div className="flex items-start justify-between mb-2">
               <p className="kpi-label">{label}</p>
-              <div className={`w-7 h-7 rounded-lg ${bg} flex items-center justify-center`}>
-                <Icon className={`w-3.5 h-3.5 ${color}`} />
+              <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${iconCls}`}>
+                <Icon className="w-4 h-4" />
               </div>
             </div>
             <p className="kpi-value">{value}</p>
@@ -61,10 +61,12 @@ export default async function SuperadminDashboardPage() {
       {/* Grid */}
       <div className="grid lg:grid-cols-2 gap-5">
         {/* Negocios recientes */}
-        <div className="ui-card overflow-hidden">
-          <div className="flex items-center justify-between px-5 py-4 border-b border-[#27272a]">
-            <p className="text-sm font-semibold text-white">Negocios recientes</p>
-            <Link href="/superadmin/tenants" className="text-xs text-violet-400 hover:text-violet-300 transition-colors">Ver todos →</Link>
+        <div className="card overflow-hidden">
+          <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+            <p className="text-sm font-semibold text-gray-900">Negocios recientes</p>
+            <Link href="/superadmin/tenants" className="text-xs text-violet-600 hover:text-violet-700 font-medium transition-colors">
+              Ver todos
+            </Link>
           </div>
           {!recentTenants?.length ? (
             <div className="empty-state py-10">
@@ -72,14 +74,14 @@ export default async function SuperadminDashboardPage() {
             </div>
           ) : (
             <div>
-              {recentTenants.map((t, i) => (
+              {recentTenants.map(t => (
                 <Link key={t.id} href={`/superadmin/tenants/${t.id}`}
-                  className="flex items-center justify-between px-5 py-3.5 border-b border-[#27272a] last:border-0 hover:bg-[#18181b]/50 transition-colors">
+                  className="flex items-center justify-between px-5 py-3.5 border-b border-gray-50 last:border-0 hover:bg-gray-50 transition-colors">
                   <div>
-                    <p className="text-sm font-medium text-white">{t.name}</p>
-                    <p className="text-xs text-[#71717a] mt-0.5">{BUSINESS_LABELS[t.business_type] ?? t.business_type}</p>
+                    <p className="text-sm font-medium text-gray-900">{t.name}</p>
+                    <p className="text-xs text-gray-400 mt-0.5">{BUSINESS_LABELS[t.business_type] ?? t.business_type}</p>
                   </div>
-                  <span className={`badge ${t.is_active ? 'badge-active' : 'badge-inactive'}`}>
+                  <span className={`badge ${t.is_active ? 'badge-activo' : 'badge-inactivo'}`}>
                     {t.is_active ? 'Activo' : 'Inactivo'}
                   </span>
                 </Link>
@@ -88,22 +90,22 @@ export default async function SuperadminDashboardPage() {
           )}
         </div>
 
-        {/* Uso de módulos */}
-        <div className="ui-card overflow-hidden">
-          <div className="px-5 py-4 border-b border-[#27272a]">
-            <p className="text-sm font-semibold text-white">Uso de módulos</p>
+        {/* Uso de modulos */}
+        <div className="card overflow-hidden">
+          <div className="px-5 py-4 border-b border-gray-100">
+            <p className="text-sm font-semibold text-gray-900">Uso de modulos</p>
           </div>
-          <div className="px-5 py-4 space-y-4">
+          <div className="px-5 py-5 space-y-4">
             {Object.entries(MODULE_LABELS).map(([key, label]) => {
               const count = moduleUsage[key] ?? 0
               const pct   = totalTenants ? Math.round((count / totalTenants) * 100) : 0
               return (
                 <div key={key}>
                   <div className="flex justify-between text-xs mb-1.5">
-                    <span className="text-[#d4d4d8]">{label}</span>
-                    <span className="text-[#71717a] tabular-nums">{count} / {totalTenants ?? 0}</span>
+                    <span className="font-medium text-gray-700">{label}</span>
+                    <span className="text-gray-400 tabular-nums">{count} / {totalTenants ?? 0}</span>
                   </div>
-                  <div className="h-1.5 bg-[#27272a] rounded-full overflow-hidden">
+                  <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
                     <div className="h-full bg-violet-600 rounded-full transition-all" style={{ width: `${pct}%` }} />
                   </div>
                 </div>

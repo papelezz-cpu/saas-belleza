@@ -15,7 +15,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   ])
 
   return (
-    <div className="flex h-screen bg-[#09090b] overflow-hidden">
+    <div className="flex min-h-screen bg-[#f5f6fa]">
       <TenantSidebar
         tenantName={tenant?.name ?? 'Mi negocio'}
         brandColor={tenant?.brand_color ?? '#7c3aed'}
@@ -24,7 +24,8 @@ export default async function DashboardLayout({ children }: { children: React.Re
         fullName={user.fullName}
         pendingCount={pendingCount ?? 0}
       />
-      <main className="flex-1 overflow-y-auto">
+      {/* En mobile hay header fijo de 56px arriba y nav fijo de 56px abajo */}
+      <main className="flex-1 min-w-0 pt-14 pb-16 md:pt-0 md:pb-0">
         {children}
       </main>
     </div>

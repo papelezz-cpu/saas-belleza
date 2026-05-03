@@ -1,4 +1,4 @@
-import { requireTenantAdmin } from '@/lib/auth'
+﻿import { requireTenantAdmin } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { AgendaView } from '@/components/tenant/AgendaView'
 
@@ -27,7 +27,7 @@ export default async function AgendaPage() {
   ])
 
   return (
-    <div className="page">
+    <div className="page-content">
       <AgendaView
         appointments={appointments ?? []}
         publicAppointments={publicAppointments ?? []}
@@ -39,3 +39,4 @@ export default async function AgendaPage() {
     </div>
   )
 }
+
