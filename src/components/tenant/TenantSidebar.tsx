@@ -6,18 +6,10 @@ import { createClient } from '@/lib/supabase/client'
 import { MODULE_LABELS, MODULE_ROUTES } from '@/lib/module-config'
 import type { ModuleKey } from '@/lib/supabase/types'
 import {
-  Scissors,
-  LayoutDashboard,
-  BookOpen,
-  CalendarDays,
-  Users,
-  Users2,
-  Wallet,
-  MessageCircle,
-  Settings,
-  LogOut,
-  ChevronsUpDown,
+  Scissors, Home, BookOpen, CalendarDays, Users, Users2,
+  Wallet, MessageCircle, Settings, LogOut, ChevronRight,
 } from 'lucide-react'
+import { cn } from '@/lib/utils'
 
 const MODULE_ICONS: Record<ModuleKey, React.ElementType> = {
   catalogo: BookOpen,
@@ -47,196 +39,97 @@ export function TenantSidebar({ tenantName, activeModules, userEmail, fullName, 
     router.refresh()
   }
 
-  const initials = (fullName ?? userEmail)
-    .split(' ')
-    .map(n => n[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-
-  const tenantInitial = tenantName[0]?.toUpperCase() ?? '?'
+  const avatar = (fullName ?? userEmail).split(' ').map(n => n[0]).slice(0, 2).join('').toUpperCase()
 
   return (
-    <aside style={{
-      width: 240,
-      background: 'var(--bg-sidebar)',
-      borderRight: '1px solid var(--line-soft)',
-      padding: '20px 14px',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: 18,
-      flexShrink: 0,
-    }}>
-      {/* Logo */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '4px 8px' }}>
-        <div style={{
-          width: 32, height: 32, borderRadius: 9,
-          background: 'linear-gradient(135deg, var(--grad-1), var(--grad-2))',
-          display: 'grid', placeItems: 'center',
-          color: 'var(--ds-accent-fg)',
-          flexShrink: 0,
-        }}>
-          <Scissors size={16} />
+    <aside className="w-[220px] shrink-0 flex flex-col bg-[#09090b] border-r border-[#27272a] h-screen sticky top-0">
+
+      {/* Logo / Brand */}
+      <div className="flex items-center gap-2.5 px-4 h-14 border-b border-[#27272a] shrink-0">
+        <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-violet-600/20 border border-violet-500/30 shrink-0">
+          <Scissors className="w-3.5 h-3.5 text-violet-400" />
         </div>
-        <div style={{ lineHeight: 1.1, minWidth: 0 }}>
-          <span style={{ fontFamily: 'var(--font-fraunces)', fontSize: 16, fontWeight: 600, display: 'block', letterSpacing: '-.01em' }}>
-            BeautySaaS
-          </span>
-          <span className="t-eyebrow" style={{ fontSize: 9 }}>Studio</span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-white truncate leading-none">{tenantName}</p>
+          <p className="text-[10px] text-[#52525b] mt-0.5">Panel de gestión</p>
         </div>
       </div>
 
-      {/* Tenant switcher */}
-      <button style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        background: 'var(--surface-1)',
-        border: '1px solid var(--line)',
-        borderRadius: 10,
-        padding: '10px 12px',
-        width: '100%',
-        cursor: 'pointer',
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <div style={{
-            width: 22, height: 22, borderRadius: 6,
-            background: 'var(--ds-accent-bg-2)',
-            color: 'var(--ds-accent)',
-            display: 'grid', placeItems: 'center',
-            fontSize: 11, fontWeight: 600,
-            fontFamily: 'var(--font-fraunces)',
-          }}>
-            {tenantInitial}
-          </div>
-          <div style={{ textAlign: 'left', lineHeight: 1.15 }}>
-            <span style={{ fontSize: 12, fontWeight: 500, display: 'block', maxWidth: 130, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {tenantName}
-            </span>
-            <span style={{ fontSize: 10, color: 'var(--fg-muted)' }}>Plan Pro</span>
-          </div>
-        </div>
-        <ChevronsUpDown size={12} style={{ color: 'var(--fg-muted)', flexShrink: 0 }} />
-      </button>
+      {/* Nav */}
+      <nav className="flex-1 overflow-y-auto py-4 px-2 space-y-0.5">
 
-      {/* Navigation */}
-      <nav style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 4, overflow: 'auto' }}>
-        {/* Operación */}
-        <p className="t-eyebrow" style={{ padding: '8px 8px 6px', fontSize: 10 }}>Operación</p>
+        {/* Inicio siempre visible */}
+        <NavItem href="/dashboard" label="Inicio" icon={Home} active={pathname === '/dashboard'} />
 
-        <NavItem href="/dashboard" label="Inicio" icon={LayoutDashboard} active={pathname === '/dashboard'} />
-
-        {activeModules.map((key) => (
-          <NavItem
-            key={key}
-            href={MODULE_ROUTES[key]}
-            label={MODULE_LABELS[key]}
-            icon={MODULE_ICONS[key]}
-            active={pathname.startsWith(MODULE_ROUTES[key])}
-            badge={key === 'agenda' && pendingCount > 0 ? pendingCount : undefined}
-          />
-        ))}
+        {/* Módulos activos */}
+        {activeModules.length > 0 && (
+          <>
+            <div className="section-label">Módulos</div>
+            {activeModules.map(key => (
+              <NavItem
+                key={key}
+                href={MODULE_ROUTES[key]}
+                label={MODULE_LABELS[key]}
+                icon={MODULE_ICONS[key]}
+                active={pathname.startsWith(MODULE_ROUTES[key])}
+                badge={key === 'agenda' && pendingCount > 0 ? pendingCount : undefined}
+              />
+            ))}
+          </>
+        )}
 
         {/* General */}
-        <p className="t-eyebrow" style={{ padding: '16px 8px 6px', fontSize: 10 }}>General</p>
-
+        <div className="section-label">General</div>
         <NavItem href="/dashboard/equipo"        label="Equipo"        icon={Users2}   active={pathname.startsWith('/dashboard/equipo')} />
         <NavItem href="/dashboard/clientes"      label="Clientes"      icon={Users}    active={pathname.startsWith('/dashboard/clientes')} />
-        <NavItem href="/dashboard/configuracion" label="Configuración"  icon={Settings} active={pathname.startsWith('/dashboard/configuracion')} />
+        <NavItem href="/dashboard/configuracion" label="Configuración" icon={Settings} active={pathname.startsWith('/dashboard/configuracion')} />
       </nav>
 
-      {/* Footer */}
-      <div style={{ paddingTop: 10, borderTop: '1px solid var(--line-soft)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{
-              width: 28, height: 28, borderRadius: 999,
-              background: 'var(--ds-accent-bg-2)',
-              color: 'var(--ds-accent)',
-              display: 'grid', placeItems: 'center',
-              fontSize: 11, fontWeight: 600,
-              flexShrink: 0,
-            }}>
-              {initials}
-            </div>
-            <div style={{ lineHeight: 1.15, minWidth: 0 }}>
-              <span style={{ fontSize: 12, fontWeight: 500, display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 120 }}>
-                {fullName ?? userEmail}
-              </span>
-              {fullName && (
-                <span style={{ fontSize: 10, color: 'var(--fg-muted)', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 120 }}>
-                  {userEmail}
-                </span>
-              )}
-            </div>
+      {/* Footer / User */}
+      <div className="shrink-0 p-2 border-t border-[#27272a]">
+        <div className="flex items-center gap-2.5 px-2 py-2 rounded-lg mb-1">
+          <div className="flex items-center justify-center w-7 h-7 rounded-full bg-violet-600/20 border border-violet-500/30 shrink-0 text-[11px] font-bold text-violet-400">
+            {avatar}
           </div>
-          <button
-            onClick={handleLogout}
-            title="Cerrar sesión"
-            style={{
-              display: 'grid', placeItems: 'center',
-              width: 30, height: 30,
-              borderRadius: 8,
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--fg-muted)',
-              cursor: 'pointer',
-              transition: 'background .15s, color .15s',
-            }}
-            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.background = 'var(--surface-2)'; (e.currentTarget as HTMLButtonElement).style.color = 'var(--fg)' }}
-            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.background = 'transparent'; (e.currentTarget as HTMLButtonElement).style.color = 'var(--fg-muted)' }}
-          >
-            <LogOut size={13} />
-          </button>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-medium text-white truncate leading-none">{fullName ?? userEmail}</p>
+            {fullName && <p className="text-[10px] text-[#52525b] mt-0.5 truncate">{userEmail}</p>}
+          </div>
         </div>
+        <button
+          onClick={handleLogout}
+          className="flex items-center gap-2 w-full px-2 py-2 rounded-lg text-xs text-[#71717a] hover:bg-[#27272a] hover:text-[#fafafa] transition-colors"
+        >
+          <LogOut className="w-3.5 h-3.5" /> Cerrar sesión
+        </button>
       </div>
     </aside>
   )
 }
 
-function NavItem({
-  href, label, icon: Icon, active, badge,
-}: {
-  href:   string
-  label:  string
-  icon:   React.ElementType
-  active: boolean
-  badge?: number
+function NavItem({ href, label, icon: Icon, active, badge }: {
+  href: string; label: string; icon: React.ElementType; active: boolean; badge?: number
 }) {
   return (
     <Link
       href={href}
-      style={{
-        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '9px 12px',
-        borderRadius: 10,
-        fontSize: 13,
-        fontWeight: active ? 500 : 400,
-        color: active ? 'var(--fg)' : 'var(--fg-2)',
-        background: active ? 'var(--surface-2)' : 'transparent',
-        border: active ? '1px solid var(--line)' : '1px solid transparent',
-        textDecoration: 'none',
-        transition: 'background .15s, color .15s',
-      }}
+      className={cn(
+        'flex items-center justify-between px-2.5 py-2 rounded-lg text-[13px] transition-colors',
+        active
+          ? 'bg-violet-600/15 text-violet-300 font-medium'
+          : 'text-[#a1a1aa] hover:bg-[#18181b] hover:text-[#fafafa]'
+      )}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <Icon
-          size={14}
-          style={{ color: active ? 'var(--ds-accent)' : 'var(--fg-muted)', flexShrink: 0 }}
-        />
-        {label}
+      <div className="flex items-center gap-2.5">
+        <Icon className={cn('w-4 h-4 shrink-0', active ? 'text-violet-400' : 'text-[#52525b]')} />
+        <span className="truncate">{label}</span>
       </div>
-      {badge !== undefined && badge > 0 && (
-        <span style={{
-          display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
-          minWidth: 18, height: 18, padding: '0 5px',
-          borderRadius: 999,
-          fontSize: 10, fontWeight: 600,
-          background: 'var(--warn-bg)',
-          color: 'var(--warn)',
-          border: '1px solid rgba(251,191,36,.25)',
-        }}>
+      {badge !== undefined && (
+        <span className="flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold">
           {badge > 9 ? '9+' : badge}
         </span>
       )}
+      {active && !badge && <ChevronRight className="w-3 h-3 text-violet-500/60 shrink-0" />}
     </Link>
   )
 }

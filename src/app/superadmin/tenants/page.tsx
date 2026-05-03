@@ -1,22 +1,17 @@
-﻿import { createClient } from '@/lib/supabase/server'
+import { createClient } from '@/lib/supabase/server'
 import { Plus, Building2, ChevronRight } from 'lucide-react'
 import Link from 'next/link'
-import { cn } from '@/lib/utils'
-import { buttonVariants } from '@/components/ui/button'
 
 const BUSINESS_LABELS: Record<string, string> = {
-  barberia: 'BarberÃ­a',
-  manicure: 'Manicure / Pedicure',
-  estetica: 'EstÃ©tica',
-  salon:    'SalÃ³n de belleza',
-  otro:     'Otro',
+  barberia: 'Barbería', manicure: 'Manicure / Pedicure',
+  estetica: 'Estética', salon: 'Salón de belleza', otro: 'Otro',
 }
 
 export default async function TenantsPage() {
   const supabase = await createClient()
 
   const [{ data: tenants }, { data: moduleCounts }] = await Promise.all([
-    supabase.from('tenants').select('id, name, business_type, email, is_active, created_at').order('created_at', { ascending: false }),
+    supabase.from('tenants').select('id,name,business_type,email,is_active,created_at').order('created_at', { ascending: false }),
     supabase.from('tenant_modules').select('tenant_id').eq('is_active', true),
   ])
 
@@ -26,68 +21,56 @@ export default async function TenantsPage() {
   }, {})
 
   return (
-    <div className="space-y-6">
-      <header style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', paddingTop: 28, paddingBottom: 4 }}>
+    <div className="page">
+      <div className="page-header">
         <div>
-          <p className="t-eyebrow">Sistema</p>
-          <h1 style={{ fontFamily: 'var(--font-fraunces)', fontSize: 26, fontWeight: 600, letterSpacing: '-.01em', marginTop: 4 }}>
-            Negocios
-          </h1>
-          <p className="t-meta" style={{ marginTop: 4 }}>
-            {tenants?.length ?? 0} negocio{tenants?.length !== 1 ? 's' : ''} registrado{tenants?.length !== 1 ? 's' : ''}
-          </p>
+          <h1 className="page-title">Negocios</h1>
+          <p className="page-subtitle">{tenants?.length ?? 0} negocio{tenants?.length !== 1 ? 's' : ''} registrado{tenants?.length !== 1 ? 's' : ''}</p>
         </div>
-        <Link href="/superadmin/tenants/new" className="ds-btn ds-btn-primary" style={{ textDecoration: 'none', marginTop: 32 }}>
-          <Plus size={14} /> Nuevo negocio
+        <Link href="/superadmin/tenants/new" className="btn-primary">
+          <Plus className="w-4 h-4" /> Nuevo negocio
         </Link>
-      </header>
+      </div>
 
       {!tenants?.length ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center rounded-2xl border border-dashed border-white/10">
-          <div className="p-4 rounded-2xl bg-white/5 mb-4">
-            <Building2 className="w-8 h-8 text-muted-foreground" />
+        <div className="ui-card">
+          <div className="empty-state">
+            <Building2 className="empty-icon w-10 h-10" />
+            <p className="empty-title">Sin negocios registrados</p>
+            <p className="empty-hint">Crea el primero con el botón de arriba</p>
           </div>
-          <p className="font-medium">Sin negocios registrados</p>
-          <p className="text-sm text-muted-foreground mt-1">Crea el primero con el botÃ³n de arriba</p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-white/10 bg-white/5 overflow-hidden">
-          <table className="w-full text-sm">
+        <div className="ui-card overflow-hidden">
+          <table className="ui-table">
             <thead>
-              <tr className="border-b border-white/8 bg-white/3">
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-widest">Negocio</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-widest">Tipo</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-widest">MÃ³dulos</th>
-                <th className="px-5 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-widest">Estado</th>
-                <th className="px-5 py-3" />
+              <tr>
+                <th>Negocio</th>
+                <th>Tipo</th>
+                <th>Módulos</th>
+                <th>Estado</th>
+                <th className="w-12" />
               </tr>
             </thead>
-            <tbody className="divide-y divide-white/5">
-              {tenants.map((t) => (
-                <tr key={t.id} className="hover:bg-white/5 transition-colors">
-                  <td className="px-5 py-3.5">
-                    <p className="font-medium">{t.name}</p>
-                    {t.email && <p className="text-xs text-muted-foreground">{t.email}</p>}
+            <tbody>
+              {tenants.map(t => (
+                <tr key={t.id}>
+                  <td>
+                    <p className="font-medium text-white text-sm">{t.name}</p>
+                    {t.email && <p className="text-xs text-[#71717a] mt-0.5">{t.email}</p>}
                   </td>
-                  <td className="px-5 py-3.5 text-muted-foreground">
-                    {BUSINESS_LABELS[t.business_type] ?? t.business_type}
+                  <td className="text-[#a1a1aa]">{BUSINESS_LABELS[t.business_type] ?? t.business_type}</td>
+                  <td>
+                    <span className="font-semibold text-violet-400 tabular-nums">{moduleCountMap[t.id] ?? 0}</span>
+                    <span className="text-[#52525b]"> / 5</span>
                   </td>
-                  <td className="px-5 py-3.5">
-                    <span className="font-semibold text-[var(--ds-accent)]">{moduleCountMap[t.id] ?? 0}</span>
-                    <span className="text-muted-foreground"> / 5</span>
-                  </td>
-                  <td className="px-5 py-3.5">
-                    <span className={`text-xs px-2.5 py-1 rounded-full border font-medium ${
-                      t.is_active
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
-                        : 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20'
-                    }`}>
+                  <td>
+                    <span className={`badge ${t.is_active ? 'badge-active' : 'badge-inactive'}`}>
                       {t.is_active ? 'Activo' : 'Inactivo'}
                     </span>
                   </td>
-                  <td className="px-5 py-3.5 text-right">
-                    <Link href={`/superadmin/tenants/${t.id}`}
-                      className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors inline-flex">
+                  <td>
+                    <Link href={`/superadmin/tenants/${t.id}`} className="btn-icon">
                       <ChevronRight className="w-4 h-4" />
                     </Link>
                   </td>
@@ -100,4 +83,3 @@ export default async function TenantsPage() {
     </div>
   )
 }
-

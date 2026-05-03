@@ -9,33 +9,23 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   const [activeModules, { data: tenant }, { count: pendingCount }] = await Promise.all([
     getActiveModules(user.tenantId!),
-    supabase
-      .from('tenants')
-      .select('name, brand_color, booking_mode')
-      .eq('id', user.tenantId!)
-      .single(),
-    supabase
-      .from('appointments')
-      .select('*', { count: 'exact', head: true })
-      .eq('tenant_id', user.tenantId!)
-      .eq('source', 'public')
-      .eq('status', 'pendiente'),
+    supabase.from('tenants').select('name, brand_color, booking_mode').eq('id', user.tenantId!).single(),
+    supabase.from('appointments').select('*', { count: 'exact', head: true })
+      .eq('tenant_id', user.tenantId!).eq('source', 'public').eq('status', 'pendiente'),
   ])
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '240px 1fr', height: '100vh', background: 'var(--bg)', overflow: 'hidden' }}>
+    <div className="flex h-screen bg-[#09090b] overflow-hidden">
       <TenantSidebar
         tenantName={tenant?.name ?? 'Mi negocio'}
-        brandColor={tenant?.brand_color ?? '#c5a572'}
+        brandColor={tenant?.brand_color ?? '#7c3aed'}
         activeModules={activeModules}
         userEmail={user.email}
         fullName={user.fullName}
         pendingCount={pendingCount ?? 0}
       />
-      <main style={{ overflow: 'auto', position: 'relative' }}>
-        <div style={{ maxWidth: 1100, margin: '0 auto', padding: '0 32px 60px' }}>
-          {children}
-        </div>
+      <main className="flex-1 overflow-y-auto">
+        {children}
       </main>
     </div>
   )

@@ -3,142 +3,82 @@ import { Scissors } from 'lucide-react'
 
 export default function LoginPage() {
   return (
-    <main
-      className="min-h-screen h-full"
-      style={{
-        display: 'grid',
-        gridTemplateColumns: '1.05fr 1fr',
-        background: 'var(--bg)',
-        color: 'var(--fg)',
-        overflow: 'hidden',
-      }}
-    >
-      {/* LEFT — editorial panel */}
-      <div
-        style={{
-          position: 'relative',
-          padding: '48px 56px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'space-between',
-          borderRight: '1px solid var(--line-soft)',
-          overflow: 'hidden',
-          minHeight: '100vh',
-        }}
-      >
-        {/* Accent glow */}
-        <div style={{
-          position: 'absolute',
-          inset: 'auto -20% -30% -20%',
-          height: '60%',
-          background: 'radial-gradient(60% 80% at 30% 100%, var(--ds-accent-glow), transparent 70%)',
-          filter: 'blur(20px)',
-          pointerEvents: 'none',
-        }} />
-        {/* Grain texture */}
-        <div style={{
-          position: 'absolute',
-          inset: 0,
-          opacity: 0.04,
-          backgroundImage: "url(\"data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='200' height='200' filter='url(%23n)'/></svg>\")",
-          pointerEvents: 'none',
-        }} />
+    <div className="min-h-screen bg-[#09090b] flex">
+
+      {/* Panel izquierdo — branding */}
+      <div className="hidden lg:flex flex-col w-[480px] shrink-0 bg-[#18181b] border-r border-[#27272a] p-12 relative overflow-hidden">
+        {/* Glow de fondo */}
+        <div className="absolute -top-32 -left-32 w-96 h-96 bg-violet-600/10 rounded-full blur-3xl pointer-events-none" />
+        <div className="absolute -bottom-32 -right-32 w-80 h-80 bg-violet-800/8 rounded-full blur-3xl pointer-events-none" />
 
         {/* Logo */}
-        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 12 }}>
-          <div style={{
-            width: 36, height: 36, borderRadius: 10,
-            background: 'linear-gradient(135deg, var(--grad-1), var(--grad-2))',
-            display: 'grid', placeItems: 'center',
-            color: 'var(--ds-accent-fg)',
-            boxShadow: 'var(--shadow-accent)',
-          }}>
-            <Scissors size={18} />
+        <div className="flex items-center gap-3 relative z-10">
+          <div className="flex items-center justify-center w-9 h-9 rounded-xl bg-violet-600/20 border border-violet-500/30">
+            <Scissors className="w-4 h-4 text-violet-400" />
           </div>
-          <div style={{ lineHeight: 1.1 }}>
-            <span style={{ fontFamily: 'var(--font-fraunces)', fontSize: 18, fontWeight: 600, letterSpacing: '-.01em', display: 'block' }}>
-              BeautySaaS
-            </span>
-            <span className="t-eyebrow" style={{ fontSize: 10 }}>Studio</span>
-          </div>
+          <span className="font-semibold text-base text-white">BeautySaaS</span>
         </div>
 
-        {/* Hero quote */}
-        <div style={{ position: 'relative', maxWidth: 520 }}>
-          <p className="t-eyebrow" style={{ marginBottom: 28 }}>
-            Para barberos, estilistas y maestros del oficio
+        {/* Hero */}
+        <div className="flex-1 flex flex-col justify-center relative z-10">
+          <p className="text-xs font-semibold text-violet-400 uppercase tracking-widest mb-4">
+            Para negocios de belleza
           </p>
-          <h1
-            className="t-display"
-            style={{ fontSize: 'clamp(36px, 4vw, 60px)', margin: 0, color: 'var(--fg)', lineHeight: 1.05 }}
-          >
-            Tu agenda, tu fila<br />y tus ingresos —{' '}
-            <em style={{ fontStyle: 'italic', color: 'var(--ds-accent-2)', fontWeight: 400 }}>
-              en un solo lugar.
-            </em>
+          <h1 className="text-4xl font-bold text-white leading-[1.15] mb-5">
+            Gestiona tu agenda,<br />
+            <span className="text-violet-400">tu equipo</span> y<br />
+            tus ingresos.
           </h1>
-          <p style={{ marginTop: 24, color: 'var(--fg-2)', fontSize: 15, maxWidth: 460, lineHeight: 1.6 }}>
-            Una plataforma para que tu negocio funcione sin estrés y tus clientes reserven con un toque.
+          <p className="text-[#71717a] text-[15px] leading-relaxed max-w-sm">
+            Todo lo que necesitas para administrar tu barbería, estética o salón de belleza en un solo lugar.
           </p>
         </div>
 
-        {/* Footer meta */}
-        <div style={{
-          position: 'relative',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          color: 'var(--fg-muted)',
-          fontSize: 12,
-        }}>
-          <span>© 2025 BeautySaaS · Hecho en México</span>
-          <div style={{ display: 'flex', gap: 12 }}>
-            <span>Soporte</span>
-            <span>·</span>
-            <span>Términos</span>
-            <span>·</span>
-            <span>Privacidad</span>
-          </div>
+        {/* Feature list */}
+        <div className="relative z-10 space-y-3">
+          {[
+            'Agenda de citas con vista diaria, semanal y mensual',
+            'Reservas en línea para tus clientes sin registro',
+            'Control de ingresos y reportes de ventas',
+            'Gestión de equipo y servicios asignados',
+          ].map((feat) => (
+            <div key={feat} className="flex items-center gap-3">
+              <div className="w-1.5 h-1.5 rounded-full bg-violet-500 shrink-0" />
+              <span className="text-[13px] text-[#a1a1aa]">{feat}</span>
+            </div>
+          ))}
+        </div>
+
+        {/* Footer */}
+        <div className="relative z-10 mt-10 pt-6 border-t border-[#27272a]">
+          <p className="text-xs text-[#52525b]">© 2025 BeautySaaS · Todos los derechos reservados</p>
         </div>
       </div>
 
-      {/* RIGHT — auth form */}
-      <div
-        style={{
-          padding: '48px 56px',
-          display: 'flex',
-          flexDirection: 'column',
-          justifyContent: 'center',
-          background: 'linear-gradient(180deg, transparent, rgba(0,0,0,.2))',
-          minHeight: '100vh',
-        }}
-      >
-        <div style={{ maxWidth: 380, width: '100%', margin: '0 auto' }}>
-          <div style={{ marginBottom: 32 }}>
-            <p className="t-eyebrow" style={{ marginBottom: 8 }}>Iniciar sesión</p>
-            <h2 className="t-display" style={{ fontSize: 32, margin: 0 }}>
-              Bienvenida{' '}
-              <em style={{ fontStyle: 'italic', color: 'var(--ds-accent-2)', fontWeight: 400 }}>
-                de vuelta.
-              </em>
-            </h2>
-            <p style={{ marginTop: 10, color: 'var(--fg-muted)', fontSize: 14 }}>
-              Entra para gestionar tu día y atender a tus clientes.
-            </p>
+      {/* Panel derecho — formulario */}
+      <div className="flex-1 flex items-center justify-center p-8">
+        <div className="w-full max-w-[380px]">
+
+          {/* Logo mobile */}
+          <div className="flex items-center gap-2 mb-10 lg:hidden">
+            <div className="flex items-center justify-center w-8 h-8 rounded-lg bg-violet-600/20 border border-violet-500/30">
+              <Scissors className="w-3.5 h-3.5 text-violet-400" />
+            </div>
+            <span className="font-semibold text-sm text-white">BeautySaaS</span>
+          </div>
+
+          <div className="mb-8">
+            <h2 className="text-2xl font-bold text-white mb-2">Bienvenido de vuelta</h2>
+            <p className="text-[#71717a] text-sm">Ingresa tus credenciales para acceder a tu panel</p>
           </div>
 
           <LoginForm />
 
-          <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid var(--line-soft)' }}>
-            <p style={{ margin: 0, fontSize: 13, color: 'var(--fg-muted)' }}>
-              ¿Aún no tienes cuenta?{' '}
-              <a href="#" style={{ color: 'var(--fg)', fontWeight: 500 }}>
-                Empieza tu prueba →
-              </a>
-            </p>
-          </div>
+          <p className="mt-6 text-center text-xs text-[#52525b]">
+            Acceso exclusivo para administradores registrados
+          </p>
         </div>
       </div>
-    </main>
+    </div>
   )
 }

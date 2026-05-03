@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
-import { Fraunces, Inter, JetBrains_Mono } from 'next/font/google'
+import { Inter } from 'next/font/google'
+import { JetBrains_Mono } from 'next/font/google'
 import { Toaster } from 'sonner'
 import './globals.css'
 
@@ -7,14 +8,6 @@ const inter = Inter({
   subsets: ['latin'],
   variable: '--font-inter',
   display: 'swap',
-})
-
-const fraunces = Fraunces({
-  subsets: ['latin'],
-  variable: '--font-fraunces',
-  display: 'swap',
-  weight: 'variable',
-  axes: ['opsz'],
 })
 
 const jetbrainsMono = JetBrains_Mono({
@@ -26,15 +19,21 @@ const jetbrainsMono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: 'BeautySaaS',
-  description: 'Gestión para negocios de belleza',
+  description: 'Plataforma de gestión para negocios de belleza',
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="es" className={`${inter.variable} ${fraunces.variable} ${jetbrainsMono.variable} dark h-full`}>
-      <body className="min-h-full flex flex-col antialiased">
+    <html lang="es" className={`${inter.variable} ${jetbrainsMono.variable} dark h-full`}>
+      <body className="min-h-full bg-[#09090b] text-[#fafafa] antialiased">
         {children}
-        <Toaster richColors position="top-right" />
+        <Toaster
+          richColors
+          position="top-right"
+          toastOptions={{
+            style: { background: '#18181b', border: '1px solid #27272a', color: '#fafafa' },
+          }}
+        />
       </body>
     </html>
   )
