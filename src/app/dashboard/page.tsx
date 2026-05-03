@@ -1,7 +1,7 @@
 import { requireTenantAdmin } from '@/lib/auth'
 import { getActiveModules } from '@/lib/modules'
 import { createClient } from '@/lib/supabase/server'
-import { Calendar, Wallet, Clock, TrendingUp, Plus, ArrowRight, Globe, CheckCircle } from 'lucide-react'
+import { ArrowRight, Plus, Globe } from 'lucide-react'
 import Link from 'next/link'
 import { format, parseISO, addMinutes, startOfMonth, endOfMonth, isSameDay } from 'date-fns'
 import { es } from 'date-fns/locale'
@@ -34,11 +34,11 @@ export default async function DashboardPage() {
     supabase.from('staff').select('id,full_name').eq('tenant_id', user.tenantId!),
   ])
 
-  const todayAppts   = (monthAppts ?? []).filter(a => isSameDay(parseISO(a.scheduled_at), now))
-  const pendingWeb   = (monthAppts ?? []).filter(a => a.status === 'pendiente').length
-  const ingresosHoy  = (todayIncome ?? []).reduce((s, r) => s + Number(r.amount), 0)
-  const agendaActiva = activeModules.includes('agenda')
-  const nextWeekAppts = (monthAppts ?? []).filter(a => {
+  const todayAppts    = (monthAppts ?? []).filter(a => isSameDay(parseISO(a.scheduled_at), now))
+  const pendingWeb    = (monthAppts ?? []).filter(a => a.status === 'pendiente').length
+  const ingresosHoy   = (todayIncome ?? []).reduce((s, r) => s + Number(r.amount), 0)
+  const agendaActiva  = activeModules.includes('agenda')
+  const nextWeekCount = (monthAppts ?? []).filter(a => {
     const diff = (parseISO(a.scheduled_at).getTime() - now.getTime()) / 86400000
     return diff >= 0 && diff < 7
   }).length
@@ -50,28 +50,37 @@ export default async function DashboardPage() {
     apptsByDate[key].push({ status: a.status })
   }
 
-  const h = now.getHours()
-  const greeting = h < 12 ? 'Buenos dias' : h < 19 ? 'Buenas tardes' : 'Buenas noches'
+  const h         = now.getHours()
+  const greeting  = h < 12 ? 'Buenos dias' : h < 19 ? 'Buenas tardes' : 'Buenas noches'
   const firstName = user.fullName?.split(' ')[0] ?? 'usuario'
 
   return (
     <div className="page-content">
 
-      {/* Greeting */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 28, flexWrap: 'wrap', gap: 16 }}>
+      {/* ── Greeting ─────────────────────────────────────────── */}
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', marginBottom: 40, flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--accent)', marginBottom: 6 }}>
+          <p style={{
+            fontSize: 10, fontWeight: 700, letterSpacing: '.14em',
+            textTransform: 'uppercase', color: 'var(--accent)',
+            marginBottom: 10, opacity: .8,
+          }}>
             {format(now, "EEEE, d 'de' MMMM", { locale: es })}
           </p>
-          <h2 style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: 30, fontWeight: 600, letterSpacing: '-.02em', color: 'var(--text-primary)', lineHeight: 1.15, margin: 0 }}>
+          <h2 style={{
+            fontFamily: 'var(--font-playfair), Georgia, serif',
+            fontSize: 36, fontWeight: 600,
+            letterSpacing: '-.03em', lineHeight: 1.08,
+            color: 'var(--text-primary)',
+          }}>
             {greeting}, {firstName}.
           </h2>
         </div>
         {agendaActiva && (
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             {pendingWeb > 0 && (
               <Link href="/dashboard/agenda" className="btn btn-ghost btn-sm">
-                <Globe style={{ width: 13, height: 13 }} />
+                <Globe style={{ width: 13, height: 13, color: 'var(--warn)' }} />
                 <span style={{ color: 'var(--warn)' }}>{pendingWeb} pendiente{pendingWeb !== 1 ? 's' : ''}</span>
               </Link>
             )}
@@ -82,95 +91,95 @@ export default async function DashboardPage() {
         )}
       </div>
 
-      {/* KPIs */}
+      {/* ── KPI Cards ────────────────────────────────────────── */}
       {agendaActiva && (
         <div className="kpi-grid">
+          {/* Citas hoy */}
           <div className="kpi-card anim-fade-up delay-1">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-              <p className="kpi-label">Citas hoy</p>
-              <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--accent-subtle-2)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Calendar style={{ width: 14, height: 14, color: 'var(--accent)' }} />
-              </div>
-            </div>
+            <p className="kpi-label">Citas hoy</p>
             <p className="kpi-value">{todayAppts.length}</p>
             <p className="kpi-hint">
-              <CheckCircle style={{ width: 11, height: 11, color: 'var(--ok)' }} />
+              <span style={{ color: 'var(--ok)', marginRight: 3 }}>&#10003;</span>
               {todayAppts.filter(a => a.status === 'completada').length} completadas
             </p>
           </div>
 
+          {/* Pendientes */}
           <div className="kpi-card anim-fade-up delay-2">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-              <p className="kpi-label">Por confirmar</p>
-              <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--warn-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <Clock style={{ width: 14, height: 14, color: 'var(--warn)' }} />
-              </div>
-            </div>
-            <p className="kpi-value">{pendingWeb}</p>
+            <p className="kpi-label">Por confirmar</p>
+            <p className="kpi-value" style={{ color: pendingWeb > 0 ? 'var(--warn)' : 'var(--text-primary)' }}>
+              {pendingWeb}
+            </p>
             <p className="kpi-hint">Solicitudes web</p>
           </div>
 
+          {/* Ingresos */}
           {activeModules.includes('ingresos') ? (
             <div className="kpi-card anim-fade-up delay-3">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                <p className="kpi-label">Ingresos hoy</p>
-                <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--ok-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <Wallet style={{ width: 14, height: 14, color: 'var(--ok)' }} />
-                </div>
-              </div>
-              <p className="kpi-value" style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: 26 }}>
+              <p className="kpi-label">Ingresos hoy</p>
+              <p className="kpi-value" style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: 30 }}>
                 ${ingresosHoy.toLocaleString('es-MX')}
               </p>
               <p className="kpi-hint">MXN registrados</p>
             </div>
           ) : (
             <div className="kpi-card anim-fade-up delay-3">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-                <p className="kpi-label">Semana</p>
-                <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--info-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                  <TrendingUp style={{ width: 14, height: 14, color: 'var(--info)' }} />
-                </div>
-              </div>
-              <p className="kpi-value">{nextWeekAppts}</p>
-              <p className="kpi-hint">Proximas 7 dias</p>
+              <p className="kpi-label">Esta semana</p>
+              <p className="kpi-value">{nextWeekCount}</p>
+              <p className="kpi-hint">Proximas citas</p>
             </div>
           )}
 
+          {/* Semana */}
           <div className="kpi-card anim-fade-up delay-4">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-              <p className="kpi-label">Esta semana</p>
-              <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--info-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                <TrendingUp style={{ width: 14, height: 14, color: 'var(--info)' }} />
-              </div>
-            </div>
-            <p className="kpi-value">{nextWeekAppts}</p>
-            <p className="kpi-hint">Proximas citas</p>
+            <p className="kpi-label">Esta semana</p>
+            <p className="kpi-value">{nextWeekCount}</p>
+            <p className="kpi-hint">Citas agendadas</p>
           </div>
         </div>
       )}
 
-      {/* Main grid */}
+      {/* ── Main grid ────────────────────────────────────────── */}
       {agendaActiva && (
-        <div className="dashboard-grid">
-          {/* Agenda de hoy */}
-          <div className="surface" style={{ overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '18px 20px', borderBottom: '1px solid var(--border-subtle)' }}>
+        <div className="dash-grid">
+
+          {/* Agenda del dia */}
+          <div className="surface anim-scale-in" style={{ overflow: 'hidden' }}>
+
+            {/* Card header */}
+            <div style={{
+              display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+              padding: '22px 26px',
+              borderBottom: '1px solid var(--border-subtle)',
+            }}>
               <div>
-                <h3 style={{ fontFamily: 'var(--font-playfair), Georgia, serif', fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', letterSpacing: '-.01em', margin: 0 }}>
+                <h3 style={{
+                  fontFamily: 'var(--font-playfair), Georgia, serif',
+                  fontSize: 17, fontWeight: 600,
+                  color: 'var(--text-primary)',
+                  letterSpacing: '-.015em',
+                }}>
                   Agenda de hoy
                 </h3>
-                <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 3 }}>
-                  {todayAppts.length === 0 ? 'Sin citas programadas' : `${todayAppts.length} cita${todayAppts.length !== 1 ? 's' : ''} programada${todayAppts.length !== 1 ? 's' : ''}`}
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, letterSpacing: '.01em' }}>
+                  {todayAppts.length === 0
+                    ? 'Sin citas programadas'
+                    : `${todayAppts.length} cita${todayAppts.length !== 1 ? 's' : ''} programada${todayAppts.length !== 1 ? 's' : ''}`}
                 </p>
               </div>
-              <Link href="/dashboard/agenda" style={{ display: 'flex', alignItems: 'center', gap: 5, fontSize: 12, fontWeight: 500, color: 'var(--accent)', textDecoration: 'none' }}>
+              <Link href="/dashboard/agenda" style={{
+                display: 'flex', alignItems: 'center', gap: 5,
+                fontSize: 12, fontWeight: 500, color: 'var(--accent)',
+                textDecoration: 'none', opacity: .85,
+                letterSpacing: '.01em',
+              }}>
                 Ver agenda <ArrowRight style={{ width: 12, height: 12 }} />
               </Link>
             </div>
 
+            {/* Empty */}
             {todayAppts.length === 0 ? (
-              <div className="empty-state" style={{ paddingTop: 40, paddingBottom: 40 }}>
-                <Calendar className="empty-icon" style={{ width: 36, height: 36 }} />
+              <div className="empty-state">
                 <p className="empty-title">Sin citas para hoy</p>
                 <p className="empty-hint">Crea una nueva desde el modulo de Agenda</p>
               </div>
@@ -185,26 +194,69 @@ export default async function DashboardPage() {
                   const st       = STATUS[appt.status] ?? STATUS.cancelada
                   const isLast   = i === todayAppts.length - 1
                   return (
-                    <Link key={appt.id} href="/dashboard/agenda"
+                    <Link
+                      key={appt.id}
+                      href="/dashboard/agenda"
                       className="hover-surface"
-                      style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 20px', borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)', textDecoration: 'none', transition: 'background .12s' }}>
-                      <div style={{ width: 48, textAlign: 'right', flexShrink: 0 }}>
-                        <p style={{ fontFamily: 'var(--font-jetbrains), monospace', fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>
+                      style={{
+                        display: 'flex', alignItems: 'center', gap: 18,
+                        padding: '16px 26px',
+                        borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)',
+                        textDecoration: 'none',
+                        transition: 'background .15s',
+                      }}
+                    >
+                      {/* Time block */}
+                      <div style={{ width: 46, flexShrink: 0, textAlign: 'right' }}>
+                        <p style={{
+                          fontFamily: 'var(--font-jetbrains), monospace',
+                          fontSize: 13, fontWeight: 500,
+                          color: 'var(--text-primary)',
+                          letterSpacing: '-.01em',
+                        }}>
                           {format(start, 'HH:mm')}
                         </p>
-                        {end && <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 1 }}>{format(end, 'HH:mm')}</p>}
+                        {end && (
+                          <p style={{ fontSize: 10, color: 'var(--text-faint)', marginTop: 2 }}>
+                            {format(end, 'HH:mm')}
+                          </p>
+                        )}
                       </div>
-                      <div style={{ width: 2, height: 32, borderRadius: 999, background: st.dot, flexShrink: 0 }} />
+
+                      {/* Accent dot */}
+                      <div style={{
+                        width: 3, height: 3, borderRadius: '50%', flexShrink: 0,
+                        background: st.dot, opacity: .8,
+                      }} />
+
+                      {/* Info */}
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap' }}>
-                          <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)' }}>{customer?.full_name ?? '-'}</p>
-                          {appt.source === 'public' && <span className="badge badge-web">Web</span>}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <p style={{
+                            fontSize: 13.5, fontWeight: 500,
+                            color: 'var(--text-primary)',
+                            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                          }}>
+                            {customer?.full_name ?? '-'}
+                          </p>
+                          {appt.source === 'public' && (
+                            <span className="badge badge-web" style={{ fontSize: 10, height: 18 }}>Web</span>
+                          )}
                         </div>
-                        <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {service?.name ?? '-'}{staffM ? ` - ${staffM.full_name}` : ''}
+                        <p style={{
+                          fontSize: 11, color: 'var(--text-muted)', marginTop: 3,
+                          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                          letterSpacing: '.01em',
+                        }}>
+                          {service?.name ?? '-'}
+                          {staffM ? ` · ${staffM.full_name}` : ''}
                         </p>
                       </div>
-                      <span className={`badge ${st.badgeCls}`}>{st.label}</span>
+
+                      {/* Status badge */}
+                      <span className={`badge ${st.badgeCls}`} style={{ flexShrink: 0 }}>
+                        {st.label}
+                      </span>
                     </Link>
                   )
                 })}
@@ -213,28 +265,43 @@ export default async function DashboardPage() {
           </div>
 
           {/* Right column */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
             <MiniCalendar apptsByDate={apptsByDate} />
-            <div className="surface" style={{ padding: 16 }}>
-              <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 10 }}>
+
+            {/* Quick actions */}
+            <div className="surface" style={{ padding: '20px 18px' }}>
+              <p style={{
+                fontSize: 9.5, fontWeight: 700, letterSpacing: '.14em',
+                textTransform: 'uppercase', color: 'var(--text-faint)',
+                marginBottom: 14,
+              }}>
                 Acciones rapidas
               </p>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {([
-                  { href: '/dashboard/agenda', Icon: Plus,   label: 'Nueva cita',       hint: 'Agendar manualmente',  warnHint: false },
-                  ...(pendingWeb > 0 ? [{ href: '/dashboard/agenda', Icon: Globe,   label: 'Solicitudes web',   hint: `${pendingWeb} pendiente${pendingWeb !== 1 ? 's' : ''}`,  warnHint: true  }] : []),
-                  ...(activeModules.includes('ingresos') ? [{ href: '/dashboard/ingresos', Icon: Wallet,  label: 'Ver ingresos',      hint: 'Reporte del dia',      warnHint: false }] : []),
-                ] as { href: string; Icon: React.ElementType; label: string; hint: string; warnHint: boolean }[]).map(({ href, Icon, label, hint, warnHint }) => (
-                  <Link key={label} href={href}
+                  { href: '/dashboard/agenda',  label: 'Nueva cita',     sub: 'Agendar manualmente',  warn: false },
+                  ...(pendingWeb > 0 ? [{ href: '/dashboard/agenda',  label: 'Solicitudes web',  sub: `${pendingWeb} pendiente${pendingWeb !== 1 ? 's' : ''}`, warn: true  }] : []),
+                  ...(activeModules.includes('ingresos') ? [{ href: '/dashboard/ingresos', label: 'Ver ingresos', sub: 'Reporte del dia', warn: false }] : []),
+                ] as { href: string; label: string; sub: string; warn: boolean }[]).map(({ href, label, sub, warn }) => (
+                  <Link
+                    key={label}
+                    href={href}
                     className="hover-surface"
-                    style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '9px 10px', borderRadius: 8, textDecoration: 'none', transition: 'background .12s' }}>
-                    <div style={{ width: 28, height: 28, borderRadius: 7, background: 'var(--accent-subtle-2)', border: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                      <Icon style={{ width: 13, height: 13, color: 'var(--accent)' }} />
-                    </div>
+                    style={{
+                      display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                      padding: '11px 10px', borderRadius: 9,
+                      textDecoration: 'none', transition: 'background .12s',
+                    }}
+                  >
                     <div>
-                      <p style={{ fontSize: 12, fontWeight: 500, color: 'var(--text-primary)', lineHeight: 1.2 }}>{label}</p>
-                      <p style={{ fontSize: 10, color: warnHint ? 'var(--warn)' : 'var(--text-muted)', marginTop: 1 }}>{hint}</p>
+                      <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', letterSpacing: '.005em' }}>
+                        {label}
+                      </p>
+                      <p style={{ fontSize: 11, color: warn ? 'var(--warn)' : 'var(--text-muted)', marginTop: 2 }}>
+                        {sub}
+                      </p>
                     </div>
+                    <ArrowRight style={{ width: 12, height: 12, color: 'var(--text-faint)', flexShrink: 0 }} />
                   </Link>
                 ))}
               </div>
@@ -244,8 +311,8 @@ export default async function DashboardPage() {
       )}
 
       <style>{`
-        .dashboard-grid { display: grid; grid-template-columns: 1fr 280px; gap: 18px; align-items: start; }
-        @media (max-width: 900px) { .dashboard-grid { grid-template-columns: 1fr; } }
+        .dash-grid { display: grid; grid-template-columns: 1fr 272px; gap: 18px; align-items: start; }
+        @media (max-width: 960px) { .dash-grid { grid-template-columns: 1fr; } }
       `}</style>
     </div>
   )

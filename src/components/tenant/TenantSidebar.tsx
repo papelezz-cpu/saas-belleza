@@ -361,39 +361,47 @@ function NavItem({ href, label, icon: Icon, active, badge }: {
     <Link
       href={href}
       style={{
+        position: 'relative',
         display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-        padding: '8px 10px',
+        padding: '9px 12px 9px 14px',
         borderRadius: 8,
         fontSize: 13,
         fontWeight: active ? 500 : 400,
         color: active ? 'var(--sidebar-text-active)' : 'var(--sidebar-text)',
-        background: active ? 'var(--sidebar-active-bg)' : 'transparent',
-        border: `1px solid ${active ? 'var(--accent-subtle-2)' : 'transparent'}`,
+        background: 'transparent',
         textDecoration: 'none',
-        transition: 'background .15s, color .15s, border-color .15s',
+        transition: 'color .15s',
         marginBottom: 1,
+        letterSpacing: active ? '.005em' : '0',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
+      {/* Left accent bar — linear/notion style */}
+      {active && (
+        <span style={{
+          position: 'absolute', left: 0, top: '22%', bottom: '22%',
+          width: 2, borderRadius: 999,
+          background: 'var(--sidebar-active-accent)',
+        }} />
+      )}
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <Icon style={{
           width: 15, height: 15, flexShrink: 0,
           color: active ? 'var(--sidebar-active-accent)' : 'var(--sidebar-text)',
           transition: 'color .15s',
+          opacity: active ? 1 : 0.7,
         }} />
-        <span style={{
-          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
-          maxWidth: 130,
-        }}>
+        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 128 }}>
           {label}
         </span>
       </div>
+
       {badge !== undefined && (
         <span style={{
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          minWidth: 18, height: 18, padding: '0 5px',
+          minWidth: 17, height: 17, padding: '0 5px',
           borderRadius: 999, fontSize: 10, fontWeight: 700,
           background: 'var(--warn-bg)', color: 'var(--warn)',
-          border: '1px solid var(--warn-border)',
         }}>
           {badge > 9 ? '9+' : badge}
         </span>

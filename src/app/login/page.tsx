@@ -3,120 +3,160 @@ import { Scissors } from 'lucide-react'
 
 export default function LoginPage() {
   return (
-    <div
-      className="min-h-screen flex"
-      style={{ background: '#0D0D0D', color: '#FFFFFF' }}
-    >
+    <div style={{ minHeight: '100vh', display: 'flex', background: '#0A0A0A', color: '#F5F5F5' }}>
+
       {/* ── Izquierda: branding ─────────────────────────────── */}
-      <div className="hidden lg:flex flex-col w-[480px] shrink-0 relative overflow-hidden"
-        style={{ borderRight: '1px solid rgba(198,161,91,.12)' }}>
+      <div
+        className="desktop-only"
+        style={{
+          width: '50%', maxWidth: 560, flexShrink: 0,
+          display: 'flex', flexDirection: 'column',
+          position: 'relative', overflow: 'hidden',
+          borderRight: '1px solid rgba(198,161,91,.08)',
+          padding: '52px 64px',
+        }}
+      >
+        {/* Glow environment */}
+        <div style={{
+          position: 'absolute', bottom: '-20%', left: '-10%',
+          width: '70%', height: '70%',
+          background: 'radial-gradient(ellipse, rgba(198,161,91,.07) 0%, transparent 65%)',
+          pointerEvents: 'none',
+        }} />
+        <div style={{
+          position: 'absolute', top: '10%', right: '-15%',
+          width: '50%', height: '50%',
+          background: 'radial-gradient(ellipse, rgba(198,161,91,.04) 0%, transparent 65%)',
+          pointerEvents: 'none',
+        }} />
 
-        {/* Gradiente sutil */}
-        <div className="absolute inset-0 pointer-events-none"
-          style={{ background: 'radial-gradient(ellipse 80% 60% at 20% 80%, rgba(198,161,91,.06) 0%, transparent 70%)' }} />
-
-        <div className="relative z-10 flex flex-col h-full p-14">
-          {/* Logo */}
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-9 h-9 rounded-lg shrink-0"
-              style={{ background: 'rgba(198,161,91,.10)', border: '1px solid rgba(198,161,91,.25)' }}>
-              <Scissors className="w-4 h-4" style={{ color: '#C6A15B' }} />
-            </div>
-            <div>
-              <p className="text-sm font-semibold tracking-wide" style={{ color: '#FFFFFF' }}>BeautySaaS</p>
-              <p className="text-xs tracking-widest uppercase" style={{ color: 'rgba(198,161,91,.7)', fontSize: 9 }}>Premium Platform</p>
-            </div>
+        {/* Logo */}
+        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 14 }}>
+          <div style={{
+            width: 36, height: 36, borderRadius: 10, flexShrink: 0,
+            background: 'rgba(198,161,91,.09)',
+            border: '1px solid rgba(198,161,91,.20)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+          }}>
+            <Scissors style={{ width: 16, height: 16, color: '#C6A15B' }} />
           </div>
-
-          {/* Hero */}
-          <div className="flex-1 flex flex-col justify-center">
-            <p className="text-xs font-semibold tracking-widest uppercase mb-6"
-              style={{ color: '#C6A15B', letterSpacing: '.14em' }}>
-              Para barberias y salones de belleza
+          <div>
+            <p style={{ fontSize: 15, fontWeight: 600, color: '#F5F5F5', letterSpacing: '-.01em', lineHeight: 1.2 }}>
+              BeautySaaS
             </p>
-            <h1 style={{
-              fontFamily: 'var(--font-playfair), Georgia, serif',
-              fontSize: 42,
-              fontWeight: 600,
-              letterSpacing: '-.02em',
-              lineHeight: 1.18,
-              color: '#FFFFFF',
-              marginBottom: 24,
-            }}>
-              Tu negocio,<br />
-              <span style={{ color: '#C6A15B' }}>elevado.</span>
-            </h1>
-            <p style={{ color: 'rgba(255,255,255,.5)', fontSize: 15, lineHeight: 1.7, maxWidth: 360 }}>
-              La plataforma que combina la experiencia de un producto premium con la
-              potencia de un SaaS moderno.
+            <p style={{ fontSize: 9.5, color: 'rgba(198,161,91,.6)', fontWeight: 600, letterSpacing: '.14em', textTransform: 'uppercase', marginTop: 1 }}>
+              Premium Platform
             </p>
-
-            {/* Feature list */}
-            <div className="mt-10 space-y-3.5">
-              {[
-                'Agenda inteligente con calendario visual',
-                'Reservas en linea sin fricciones para tus clientes',
-                'Control de ingresos y reportes en tiempo real',
-                'Gestion de equipo y servicios en un solo lugar',
-              ].map(feat => (
-                <div key={feat} className="flex items-start gap-3">
-                  <div className="mt-1.5 w-1 h-1 rounded-full shrink-0" style={{ background: '#C6A15B' }} />
-                  <p style={{ color: 'rgba(255,255,255,.45)', fontSize: 13, lineHeight: 1.5 }}>{feat}</p>
-                </div>
-              ))}
-            </div>
           </div>
+        </div>
 
-          {/* Footer */}
-          <p style={{ color: 'rgba(255,255,255,.18)', fontSize: 11 }}>
-            &copy; 2025 BeautySaaS
+        {/* Hero */}
+        <div style={{ position: 'relative', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', paddingTop: 0 }}>
+          <p style={{
+            fontSize: 10, fontWeight: 700, letterSpacing: '.18em',
+            textTransform: 'uppercase', color: '#C6A15B',
+            marginBottom: 28,
+          }}>
+            Para barberias y salones de belleza
+          </p>
+          <h1 style={{
+            fontFamily: 'var(--font-playfair), Georgia, serif',
+            fontSize: 'clamp(42px, 4vw, 58px)',
+            fontWeight: 600,
+            letterSpacing: '-.03em',
+            lineHeight: 1.08,
+            color: '#F5F5F5',
+            marginBottom: 28,
+          }}>
+            Tu negocio,<br />
+            <span style={{ color: '#C6A15B' }}>elevado.</span>
+          </h1>
+          <p style={{
+            fontSize: 15,
+            lineHeight: 1.75,
+            color: 'rgba(255,255,255,.38)',
+            maxWidth: 380,
+          }}>
+            La plataforma que combina experiencia premium con potencia SaaS.
           </p>
         </div>
+
+        {/* Features */}
+        <div style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: 16, paddingBottom: 4 }}>
+          {[
+            'Agenda con calendario visual e historial',
+            'Reservas en linea sin fricciones',
+            'Ingresos y reportes en tiempo real',
+          ].map(feat => (
+            <div key={feat} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div style={{
+                width: 5, height: 5, borderRadius: '50%', flexShrink: 0,
+                background: '#C6A15B', opacity: .7,
+              }} />
+              <p style={{ fontSize: 13, color: 'rgba(255,255,255,.32)', lineHeight: 1.4 }}>{feat}</p>
+            </div>
+          ))}
+        </div>
+
+        {/* Footer */}
+        <p style={{ position: 'relative', marginTop: 40, fontSize: 11, color: 'rgba(255,255,255,.14)', letterSpacing: '.02em' }}>
+          &copy; 2025 BeautySaaS
+        </p>
       </div>
 
       {/* ── Derecha: formulario ──────────────────────────────── */}
-      <div className="flex-1 flex items-center justify-center p-8">
-        <div className="w-full max-w-[380px]">
+      <div style={{
+        flex: 1,
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        padding: '48px 40px',
+      }}>
+        <div style={{ width: '100%', maxWidth: 380 }}>
 
           {/* Logo mobile */}
-          <div className="lg:hidden flex items-center gap-2.5 mb-10">
-            <div className="flex items-center justify-center w-8 h-8 rounded-lg"
-              style={{ background: 'rgba(198,161,91,.10)', border: '1px solid rgba(198,161,91,.25)' }}>
-              <Scissors className="w-3.5 h-3.5" style={{ color: '#C6A15B' }} />
+          <div className="mobile-only" style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 48, justifyContent: 'center', display: 'flex' }}>
+            <div style={{ width: 32, height: 32, borderRadius: 9, background: 'rgba(198,161,91,.09)', border: '1px solid rgba(198,161,91,.20)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Scissors style={{ width: 14, height: 14, color: '#C6A15B' }} />
             </div>
-            <p className="font-semibold" style={{ color: '#FFFFFF' }}>BeautySaaS</p>
+            <p style={{ fontSize: 15, fontWeight: 600, color: '#F5F5F5' }}>BeautySaaS</p>
           </div>
 
           {/* Heading */}
-          <div className="mb-9">
+          <div style={{ marginBottom: 40 }}>
+            <p style={{
+              fontSize: 10, fontWeight: 700, letterSpacing: '.16em',
+              textTransform: 'uppercase', color: 'rgba(198,161,91,.6)',
+              marginBottom: 14,
+            }}>
+              Acceso al panel
+            </p>
             <h2 style={{
               fontFamily: 'var(--font-playfair), Georgia, serif',
-              fontSize: 28,
+              fontSize: 32,
               fontWeight: 600,
-              color: '#FFFFFF',
-              letterSpacing: '-.02em',
-              marginBottom: 8,
+              color: '#F5F5F5',
+              letterSpacing: '-.025em',
+              lineHeight: 1.15,
+              marginBottom: 10,
             }}>
-              Bienvenido de vuelta
+              Bienvenido<br />de vuelta.
             </h2>
-            <p style={{ color: 'rgba(255,255,255,.4)', fontSize: 14 }}>
-              Ingresa tus datos para acceder a tu panel
+            <p style={{ fontSize: 13, color: 'rgba(255,255,255,.32)', lineHeight: 1.6 }}>
+              Ingresa tus datos para acceder a tu panel de gestion.
             </p>
           </div>
 
-          {/* Card del form */}
+          {/* Form card */}
           <div style={{
-            background: '#141414',
-            border: '1px solid rgba(255,255,255,.08)',
-            borderRadius: 14,
-            padding: 28,
-            boxShadow: '0 8px 40px rgba(0,0,0,.5)',
+            background: '#111111',
+            borderRadius: 16,
+            padding: '32px 28px',
+            boxShadow: '0 4px 40px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.05)',
           }}>
             <LoginForm />
           </div>
 
-          <p className="mt-6 text-center" style={{ color: 'rgba(255,255,255,.2)', fontSize: 12 }}>
-            Acceso exclusivo para administradores
+          <p style={{ marginTop: 28, textAlign: 'center', fontSize: 11, color: 'rgba(255,255,255,.16)', letterSpacing: '.02em' }}>
+            Acceso exclusivo para administradores registrados
           </p>
         </div>
       </div>
