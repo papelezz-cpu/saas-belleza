@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { createTenant, updateTenant, updateTenantModules } from '@/lib/actions/tenants'
 import type { ModuleKey } from '@/lib/supabase/types'
 import Link from 'next/link'
-import { Check, BookOpen, CalendarDays, Users, DollarSign, MessageCircle } from 'lucide-react'
+import { Check, BookOpen, CalendarDays, Users, DollarSign, MessageCircle, BarChart2, CalendarOff, Bell } from 'lucide-react'
 
 const BUSINESS_OPTIONS = [
   { value: 'barberia', label: 'Barberia' },
@@ -17,10 +17,13 @@ const BUSINESS_OPTIONS = [
 
 const ALL_MODULES: { key: ModuleKey; label: string; desc: string; icon: React.ElementType }[] = [
   { key: 'catalogo', label: 'Catalogo',  desc: 'Servicios y precios',        icon: BookOpen },
-  { key: 'agenda',   label: 'Agenda',    desc: 'Citas con calendario',        icon: CalendarDays },
-  { key: 'turnos',   label: 'Turnos',    desc: 'Cola digital en tiempo real', icon: Users },
-  { key: 'ingresos', label: 'Ingresos',  desc: 'Control de cobros',           icon: DollarSign },
-  { key: 'whatsapp', label: 'WhatsApp',  desc: 'Recordatorios automaticos',   icon: MessageCircle },
+  { key: 'agenda',        label: 'Agenda',         desc: 'Citas con calendario',         icon: CalendarDays },
+  { key: 'turnos',        label: 'Turnos',         desc: 'Cola digital en tiempo real',  icon: Users },
+  { key: 'ingresos',      label: 'Ingresos',       desc: 'Control de cobros',            icon: DollarSign },
+  { key: 'whatsapp',      label: 'WhatsApp',       desc: 'Recordatorios por WhatsApp',   icon: MessageCircle },
+  { key: 'analytics',     label: 'Analytics',      desc: 'Reportes y tendencias',        icon: BarChart2 },
+  { key: 'ausencias',     label: 'Ausencias',      desc: 'Vacaciones y permisos',        icon: CalendarOff },
+  { key: 'recordatorios', label: 'Recordatorios',  desc: 'Recordatorios de citas',       icon: Bell },
 ]
 
 interface Props {

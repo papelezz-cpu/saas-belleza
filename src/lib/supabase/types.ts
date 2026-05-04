@@ -1,7 +1,7 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type BusinessType    = 'barberia' | 'manicure' | 'estetica' | 'salon' | 'otro'
-export type ModuleKey       = 'agenda' | 'whatsapp' | 'ingresos' | 'turnos' | 'catalogo'
+export type ModuleKey       = 'agenda' | 'whatsapp' | 'ingresos' | 'turnos' | 'catalogo' | 'analytics' | 'ausencias' | 'recordatorios'
 export type UserRole        = 'superadmin' | 'tenant_admin'
 export type AppointmentStatus = 'pendiente' | 'confirmada' | 'completada' | 'cancelada'
 export type QueueStatus     = 'esperando' | 'en_atencion' | 'completado' | 'cancelado'
@@ -161,6 +161,46 @@ export type Database = {
           start_time?: string; end_time?: string; is_working?: boolean
         }
         Update: Partial<Database['public']['Tables']['staff_schedules']['Insert']>
+        Relationships: []
+      }
+      staff_absences: {
+        Row: {
+          id: string; staff_id: string; tenant_id: string
+          date_start: string; date_end: string; type: string
+          reason: string | null; created_at: string
+        }
+        Insert: {
+          id?: string; staff_id: string; tenant_id: string
+          date_start: string; date_end: string; type?: string
+          reason?: string | null; created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['staff_absences']['Insert']>
+        Relationships: []
+      }
+      reminder_configs: {
+        Row: {
+          id: string; tenant_id: string; is_active: boolean
+          hours_before: number; channel: string; subject: string
+          message: string; updated_at: string
+        }
+        Insert: {
+          id?: string; tenant_id: string; is_active?: boolean
+          hours_before?: number; channel?: string; subject?: string
+          message?: string; updated_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['reminder_configs']['Insert']>
+        Relationships: []
+      }
+      reminder_logs: {
+        Row: {
+          id: string; tenant_id: string; appointment_id: string | null
+          channel: string; recipient: string; status: string; sent_at: string
+        }
+        Insert: {
+          id?: string; tenant_id: string; appointment_id?: string | null
+          channel: string; recipient: string; status?: string; sent_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['reminder_logs']['Insert']>
         Relationships: []
       }
     }

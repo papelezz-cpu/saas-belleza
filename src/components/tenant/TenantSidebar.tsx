@@ -8,17 +8,21 @@ import type { ModuleKey } from '@/lib/supabase/types'
 import {
   Scissors, Home, BookOpen, CalendarDays, Users, Users2,
   Wallet, MessageCircle, Settings, LogOut, Menu, X,
+  BarChart2, CalendarOff, Bell,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
 import { BfourLogo } from '@/components/BfourLogo'
 
 const MODULE_ICONS: Record<ModuleKey, React.ElementType> = {
-  catalogo: BookOpen,
-  agenda:   CalendarDays,
-  turnos:   Users,
-  ingresos: Wallet,
-  whatsapp: MessageCircle,
+  catalogo:      BookOpen,
+  agenda:        CalendarDays,
+  turnos:        Users,
+  ingresos:      Wallet,
+  whatsapp:      MessageCircle,
+  analytics:     BarChart2,
+  ausencias:     CalendarOff,
+  recordatorios: Bell,
 }
 
 interface Props {
