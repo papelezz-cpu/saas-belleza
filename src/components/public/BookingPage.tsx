@@ -3,8 +3,8 @@
 import { useState, useTransition, useRef, useEffect } from 'react'
 import { addDays, format, isSameDay, parseISO, isToday, startOfDay } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { createPublicAppointment } from '@/lib/actions/bookings'
-import { ChevronLeft, Loader2, CheckCircle2, AlertCircle, Shuffle } from 'lucide-react'
+import { createPublicAppointment, lookupCustomerByPhone } from '@/lib/actions/bookings'
+import { ChevronLeft, Loader2, CheckCircle2, AlertCircle, Shuffle, Mail } from 'lucide-react'
 
 /* ── Types ─────────────────────────────────────────────────── */
 type Tenant       = { id: string; name: string; brand_color: string; booking_mode: string; business_type: string }
@@ -91,11 +91,30 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
   const [time, setTime]         = useState<string | null>(null)
   const [name, setName]         = useState('')
   const [phone, setPhone]       = useState('')
+  const [email, setEmail]       = useState('')
   const [notes, setNotes]       = useState('')
   const [result, setResult]     = useState<{ status: string } | null>(null)
   const [error, setError]       = useState<string | null>(null)
   const [isPending, start]      = useTransition()
+  const [lookingUp, setLookingUp] = useState(false)
+  const [prefilled, setPrefilled] = useState(false)
   const scrollRef               = useRef<HTMLDivElement>(null)
+
+  /* Lookup por teléfono */
+  async function handlePhoneBlur() {
+    if (phone.replace(/\D/g, '').length < 7) return
+    setLookingUp(true)
+    try {
+      const found = await lookupCustomerByPhone(tenant.id, phone)
+      if (found) {
+        setName(found.full_name)
+        setEmail(found.email ?? '')
+        setPrefilled(true)
+      }
+    } finally {
+      setLookingUp(false)
+    }
+  }
 
   const ac     = tenant.brand_color || '#111827'
   const fgc    = fg(ac)
@@ -112,7 +131,7 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
     const fd = new FormData()
     fd.set('tenant_id', tenant.id); fd.set('service_id', service.id)
     fd.set('staff_id', sid ?? 'auto'); fd.set('date', format(date, 'yyyy-MM-dd'))
-    fd.set('time', time); fd.set('name', name); fd.set('phone', phone); fd.set('notes', notes)
+    fd.set('time', time); fd.set('name', name); fd.set('phone', phone); fd.set('email', email); fd.set('notes', notes)
     start(async () => {
       const res = await createPublicAppointment(fd)
       if (res.error) setError(res.error)
@@ -120,7 +139,7 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
     })
   }
 
-  const canGo = step === 2 ? !!staffSel : step === 3 ? !!(date && time) : step === 4 ? name.trim().length > 1 : false
+  const canGo = step === 2 ? !!staffSel : step === 3 ? !!(date && time) : step === 4 ? (name.trim().length > 1 || phone.replace(/\D/g,'').length >= 7) : false
 
   /* ── Shared tokens ── */
   const S = {
@@ -463,20 +482,69 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
 
             {/* Fields */}
             <div style={{ padding: '0 18px', display: 'flex', flexDirection: 'column', gap: 16 }}>
+
+              {/* 1. Telefono — primero para hacer el lookup */}
+              <Field label="Telefono">
+                <div style={{ position: 'relative' }}>
+                  <input
+                    type="tel"
+                    placeholder="555-0000"
+                    value={phone}
+                    onChange={e => { setPhone(e.target.value); setPrefilled(false) }}
+                    onBlur={handlePhoneBlur}
+                    autoComplete="tel"
+                    className="bk-input"
+                    style={{ ...inputStyle(S.bg, S.card), borderRadius: S.rS }}
+                  />
+                  {lookingUp && (
+                    <div style={{ position: 'absolute', right: 14, top: '50%', transform: 'translateY(-50%)' }}>
+                      <Loader2 style={{ width: 16, height: 16, color: S.dim, animation: 'bk-spin 1s linear infinite' }} />
+                    </div>
+                  )}
+                </div>
+              </Field>
+
+              {/* Aviso de datos precargados */}
+              {prefilled && (
+                <div style={{
+                  display: 'flex', alignItems: 'center', gap: 10,
+                  padding: '11px 14px', borderRadius: 12,
+                  background: `${ac}12`, border: `1px solid ${ac}30`,
+                }}>
+                  <CheckCircle2 style={{ width: 14, height: 14, color: ac, flexShrink: 0 }} />
+                  <p style={{ fontSize: 13, color: ac, fontWeight: 500 }}>
+                    Encontramos tu registro. Datos precargados.
+                  </p>
+                </div>
+              )}
+
+              {/* 2. Nombre */}
               <Field label="Nombre completo" required>
                 <input type="text" placeholder="Tu nombre completo" value={name} onChange={e => setName(e.target.value)}
                   autoComplete="name" className="bk-input"
                   style={{ ...inputStyle(S.bg, S.card), borderRadius: S.rS }} />
               </Field>
 
-              <Field label="Teléfono" hint="opcional">
-                <input type="tel" placeholder="555-0000" value={phone} onChange={e => setPhone(e.target.value)}
-                  autoComplete="tel" className="bk-input"
+              {/* 3. Email con nota de recordatorio */}
+              <Field label="Correo electronico" hint="opcional">
+                <input type="email" placeholder="tu@correo.com" value={email} onChange={e => setEmail(e.target.value)}
+                  autoComplete="email" className="bk-input"
                   style={{ ...inputStyle(S.bg, S.card), borderRadius: S.rS }} />
+                <div style={{
+                  display: 'flex', alignItems: 'flex-start', gap: 8,
+                  marginTop: 8, padding: '10px 12px', borderRadius: 10,
+                  background: `${ac}08`,
+                }}>
+                  <Mail style={{ width: 13, height: 13, color: ac, flexShrink: 0, marginTop: 1 }} />
+                  <p style={{ fontSize: 12, color: S.sub, lineHeight: 1.5 }}>
+                    Si agregas tu correo, recibirás un recordatorio automático antes de tu cita.
+                  </p>
+                </div>
               </Field>
 
+              {/* 4. Notas */}
               <Field label="Notas" hint="opcional">
-                <textarea placeholder="Preferencias o información adicional..." value={notes}
+                <textarea placeholder="Preferencias, alergias u otra informacion..." value={notes}
                   onChange={e => setNotes(e.target.value)} rows={3} className="bk-input"
                   style={{ ...inputStyle(S.bg, S.card), borderRadius: S.rS, height: 'auto', padding: '16px 20px', resize: 'none', lineHeight: 1.6 }} />
               </Field>
@@ -558,7 +626,7 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
             </div>
 
             <button
-              onClick={() => { setStep(1); setSvc(null); setStaff(null); setDate(null); setTime(null); setName(''); setPhone(''); setNotes(''); setResult(null) }}
+              onClick={() => { setStep(1); setSvc(null); setStaff(null); setDate(null); setTime(null); setName(''); setPhone(''); setEmail(''); setNotes(''); setResult(null); setPrefilled(false) }}
               style={{
                 fontSize: 14, fontWeight: 600, color: ac, background: 'none',
                 border: 'none', cursor: 'pointer', fontFamily: 'inherit',

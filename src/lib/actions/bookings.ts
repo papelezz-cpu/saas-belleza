@@ -140,12 +140,13 @@ export async function createPublicAppointment(formData: FormData) {
   const staffIdRaw = (formData.get('staff_id')  as string) || null
   const date       = formData.get('date')        as string
   const time       = formData.get('time')        as string
-  const name       = formData.get('name')        as string
+  const name       = (formData.get('name')  as string) || null
   const phone      = (formData.get('phone') as string) || null
+  const emailVal   = (formData.get('email') as string) || null
   const notes      = (formData.get('notes') as string) || null
 
-  if (!tenantId || !serviceId || !date || !time || !name) {
-    return { error: 'Faltan datos obligatorios.' }
+  if (!tenantId || !serviceId || !date || !time || (!name && !phone)) {
+    return { error: 'Ingresa al menos tu nombre o telefono.' }
   }
 
   const scheduled_at = `${date}T${time}:00`
@@ -164,28 +165,33 @@ export async function createPublicAppointment(formData: FormData) {
     ? await autoAssignStaff(supabase, tenantId, serviceId, scheduled_at)
     : staffIdRaw
 
+  const fullName = name ?? 'Cliente'
   let customerId: string | null = null
+
   if (phone) {
     const { data: existing } = await supabase
       .from('customers')
       .select('id')
       .eq('tenant_id', tenantId)
       .eq('phone', phone)
-      .single()
+      .maybeSingle()
 
     customerId = existing?.id ?? null
     if (!customerId) {
       const { data: created } = await supabase
         .from('customers')
-        .insert({ tenant_id: tenantId, full_name: name, phone })
+        .insert({ tenant_id: tenantId, full_name: fullName, phone, email: emailVal })
         .select('id')
         .single()
       customerId = created?.id ?? null
+    } else if (emailVal) {
+      // Actualizar email si el cliente ya existia y ahora tiene correo
+      await supabase.from('customers').update({ email: emailVal }).eq('id', customerId)
     }
   } else {
     const { data: created } = await supabase
       .from('customers')
-      .insert({ tenant_id: tenantId, full_name: name })
+      .insert({ tenant_id: tenantId, full_name: fullName, email: emailVal })
       .select('id')
       .single()
     customerId = created?.id ?? null
@@ -205,4 +211,34 @@ export async function createPublicAppointment(formData: FormData) {
   if (error) return { error: 'No se pudo crear la cita. Intenta de nuevo.' }
 
   return { success: true, status }
+}
+
+/**
+ * Busca un cliente por teléfono para precargar el formulario de reserva.
+ * Usa el service client para acceder aunque el cliente no esté autenticado.
+ * Solo retorna nombre y email — sin datos sensibles.
+ */
+export async function lookupCustomerByPhone(
+  tenantId: string,
+  phone: string,
+): Promise<{ full_name: string; email: string } | null> {
+  if (!phone || phone.replace(/\D/g, '').length < 7) return null
+
+  try {
+    const supabase = createServiceClient()
+    const cleaned  = phone.replace(/\D/g, '')
+
+    const { data } = await supabase
+      .from('customers')
+      .select('full_name, email')
+      .eq('tenant_id', tenantId)
+      .or(`phone.eq.${phone},phone.eq.${cleaned},phone.ilike.%${cleaned}%`)
+      .limit(1)
+      .maybeSingle()
+
+    if (!data) return null
+    return { full_name: data.full_name, email: data.email ?? '' }
+  } catch {
+    return null
+  }
 }

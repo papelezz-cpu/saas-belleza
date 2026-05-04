@@ -32,9 +32,7 @@ interface Props {
 }
 
 const CHANNELS = [
-  { value: 'email',    label: 'Email', icon: Mail },
-  { value: 'whatsapp', label: 'WhatsApp', icon: MessageSquare },
-  { value: 'ambos',    label: 'Ambos', icon: Bell },
+  { value: 'email', label: 'Email', icon: Mail },
 ]
 
 const DEFAULT_MSG = 'Hola {{nombre}}, te recordamos tu cita de {{servicio}} el {{fecha}} a las {{hora}} en {{negocio}}. Si necesitas cancelar, comunicate con nosotros.'
