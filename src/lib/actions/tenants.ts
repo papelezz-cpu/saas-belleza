@@ -59,7 +59,7 @@ export async function updateTenant(tenantId: string, formData: FormData) {
   const is_active           = formData.get('is_active') === 'true'
   const description         = (formData.get('description') as string) || null
   const public_page_enabled = formData.get('public_page_enabled') === 'true'
-  const slugRaw             = (formData.get('slug') as string).trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+  const slugRaw             = ((formData.get('slug') as string) ?? '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
   const slug                = slugRaw || null
 
   const { error } = await supabase

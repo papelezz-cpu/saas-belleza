@@ -125,7 +125,7 @@ export function PublicBusinessPage({ tenant, services, staff, schedulesByStaff }
 
           {tenant.slug && (
             <Link
-              href={`/reservar/${tenant.slug}`}
+              href={`/${tenant.slug}/reservar`}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 10,
                 padding: '14px 28px', borderRadius: 12,
@@ -316,7 +316,7 @@ export function PublicBusinessPage({ tenant, services, staff, schedulesByStaff }
               Elige el servicio, el profesional y el horario que más te convenga.
             </p>
             <Link
-              href={`/reservar/${tenant.slug}`}
+              href={`/${tenant.slug}/reservar`}
               style={{
                 display: 'inline-flex', alignItems: 'center', gap: 10,
                 padding: '14px 32px', borderRadius: 12,
