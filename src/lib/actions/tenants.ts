@@ -51,16 +51,20 @@ export async function createTenant(formData: FormData) {
 export async function updateTenant(tenantId: string, formData: FormData) {
   const supabase = await createClient()
 
-  const name          = formData.get('name') as string
-  const business_type = formData.get('business_type') as BusinessType
-  const phone         = (formData.get('phone') as string) || null
-  const email         = (formData.get('email') as string) || null
-  const brand_color   = (formData.get('brand_color') as string) || '#6366f1'
-  const is_active     = formData.get('is_active') === 'true'
+  const name                = formData.get('name') as string
+  const business_type       = formData.get('business_type') as BusinessType
+  const phone               = (formData.get('phone') as string) || null
+  const email               = (formData.get('email') as string) || null
+  const brand_color         = (formData.get('brand_color') as string) || '#6366f1'
+  const is_active           = formData.get('is_active') === 'true'
+  const description         = (formData.get('description') as string) || null
+  const public_page_enabled = formData.get('public_page_enabled') === 'true'
+  const slugRaw             = (formData.get('slug') as string).trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
+  const slug                = slugRaw || null
 
   const { error } = await supabase
     .from('tenants')
-    .update({ name, business_type, phone, email, brand_color, is_active })
+    .update({ name, business_type, phone, email, brand_color, is_active, description, public_page_enabled, slug })
     .eq('id', tenantId)
 
   if (error) {

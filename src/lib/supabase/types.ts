@@ -27,9 +27,11 @@ export type StaffSchedule = {
   id:          string
   staff_id:    string
   day_of_week: DayOfWeek
-  start_time:  string   // HH:MM
-  end_time:    string   // HH:MM
+  start_time:  string        // HH:MM
+  end_time:    string        // HH:MM
   is_working:  boolean
+  break_start: string | null // HH:MM — inicio del descanso
+  break_end:   string | null // HH:MM — fin del descanso
 }
 
 export type Database = {
@@ -41,12 +43,14 @@ export type Database = {
           phone: string | null; email: string | null; logo_url: string | null
           brand_color: string; is_active: boolean; created_at: string
           slug: string | null; booking_mode: BookingMode
+          public_page_enabled: boolean; description: string | null
         }
         Insert: {
           id?: string; name: string; business_type: BusinessType
           phone?: string | null; email?: string | null; logo_url?: string | null
           brand_color?: string; is_active?: boolean; created_at?: string
           slug?: string | null; booking_mode?: BookingMode
+          public_page_enabled?: boolean; description?: string | null
         }
         Update: Partial<Database['public']['Tables']['tenants']['Insert']>
         Relationships: []
@@ -155,10 +159,12 @@ export type Database = {
         Row: {
           id: string; staff_id: string; day_of_week: number
           start_time: string; end_time: string; is_working: boolean
+          break_start: string | null; break_end: string | null
         }
         Insert: {
           id?: string; staff_id: string; day_of_week: number
           start_time?: string; end_time?: string; is_working?: boolean
+          break_start?: string | null; break_end?: string | null
         }
         Update: Partial<Database['public']['Tables']['staff_schedules']['Insert']>
         Relationships: []

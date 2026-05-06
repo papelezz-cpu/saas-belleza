@@ -293,7 +293,15 @@ function StaffCard({ member, services, serviceIds, schedules, onEdit }: {
 }
 
 /* ── Tipo interno para el estado del horario en el form ─────────── */
-type DayState = { day_of_week: DayOfWeek; is_working: boolean; start_time: string; end_time: string }
+type DayState = {
+  day_of_week: DayOfWeek
+  is_working:  boolean
+  start_time:  string
+  end_time:    string
+  has_break:   boolean
+  break_start: string
+  break_end:   string
+}
 
 function buildDefaultSchedule(current: StaffSchedule[]): DayState[] {
   return DAYS.map(d => {
@@ -303,6 +311,9 @@ function buildDefaultSchedule(current: StaffSchedule[]): DayState[] {
       is_working:  existing ? existing.is_working : (d.key >= 1 && d.key <= 5),
       start_time:  existing?.start_time ?? '09:00',
       end_time:    existing?.end_time   ?? '18:00',
+      has_break:   !!(existing?.break_start && existing?.break_end),
+      break_start: existing?.break_start ?? '13:00',
+      break_end:   existing?.break_end   ?? '15:00',
     }
   })
 }
@@ -327,15 +338,28 @@ function StaffForm({ member, services, selectedServiceIds = [], currentSchedules
     setSchedule(prev => prev.map(d => d.day_of_week === key ? { ...d, is_working: !d.is_working } : d))
   }
 
-  function updateTime(key: DayOfWeek, field: 'start_time' | 'end_time', value: string) {
+  function updateTime(key: DayOfWeek, field: 'start_time' | 'end_time' | 'break_start' | 'break_end', value: string) {
     setSchedule(prev => prev.map(d => d.day_of_week === key ? { ...d, [field]: value } : d))
+  }
+
+  function toggleBreak(key: DayOfWeek) {
+    setSchedule(prev => prev.map(d => d.day_of_week === key ? { ...d, has_break: !d.has_break } : d))
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
     pickedServices.forEach(id => fd.append('service_ids', id))
-    fd.set('schedule', JSON.stringify(schedule))
+    // Serializar incluyendo datos de descanso
+    const scheduleData = schedule.map(d => ({
+      day_of_week: d.day_of_week,
+      is_working:  d.is_working,
+      start_time:  d.start_time,
+      end_time:    d.end_time,
+      break_start: d.has_break ? d.break_start : null,
+      break_end:   d.has_break ? d.break_end   : null,
+    }))
+    fd.set('schedule', JSON.stringify(scheduleData))
 
     startTransition(async () => {
       const r = member ? await updateStaff(member.id, fd) : await createStaff(fd)
@@ -439,28 +463,70 @@ function StaffForm({ member, services, selectedServiceIds = [], currentSchedules
 
                   {/* Horario */}
                   {day.is_working ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flex: 1 }}>
-                      <input
-                        type="time" value={day.start_time}
-                        onChange={e => updateTime(day.day_of_week, 'start_time', e.target.value)}
-                        style={{
-                          height: 32, padding: '0 10px', borderRadius: 7, border: 'none',
-                          background: 'var(--bg-surface)', color: 'var(--text-primary)',
-                          fontSize: 13, fontFamily: 'var(--font-mono), monospace',
-                          boxShadow: 'var(--shadow-sm)', outline: 'none',
-                        }}
-                      />
-                      <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>→</span>
-                      <input
-                        type="time" value={day.end_time}
-                        onChange={e => updateTime(day.day_of_week, 'end_time', e.target.value)}
-                        style={{
-                          height: 32, padding: '0 10px', borderRadius: 7, border: 'none',
-                          background: 'var(--bg-surface)', color: 'var(--text-primary)',
-                          fontSize: 13, fontFamily: 'var(--font-mono), monospace',
-                          boxShadow: 'var(--shadow-sm)', outline: 'none',
-                        }}
-                      />
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 6, flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <input
+                          type="time" value={day.start_time}
+                          onChange={e => updateTime(day.day_of_week, 'start_time', e.target.value)}
+                          style={{
+                            height: 32, padding: '0 10px', borderRadius: 7, border: 'none',
+                            background: 'var(--bg-surface)', color: 'var(--text-primary)',
+                            fontSize: 13, fontFamily: 'var(--font-mono), monospace',
+                            boxShadow: 'var(--shadow-sm)', outline: 'none',
+                          }}
+                        />
+                        <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>→</span>
+                        <input
+                          type="time" value={day.end_time}
+                          onChange={e => updateTime(day.day_of_week, 'end_time', e.target.value)}
+                          style={{
+                            height: 32, padding: '0 10px', borderRadius: 7, border: 'none',
+                            background: 'var(--bg-surface)', color: 'var(--text-primary)',
+                            fontSize: 13, fontFamily: 'var(--font-mono), monospace',
+                            boxShadow: 'var(--shadow-sm)', outline: 'none',
+                          }}
+                        />
+                        <button
+                          type="button"
+                          onClick={() => toggleBreak(day.day_of_week)}
+                          style={{
+                            height: 28, padding: '0 10px', borderRadius: 7, border: 'none',
+                            background: day.has_break ? 'var(--gold-surface)' : 'var(--bg-elevated)',
+                            color: day.has_break ? 'var(--gold)' : 'var(--text-muted)',
+                            fontSize: 11, fontWeight: 600, cursor: 'pointer',
+                            boxShadow: day.has_break ? `0 0 0 1px var(--gold-border)` : 'var(--shadow-sm)',
+                            transition: 'all .15s', whiteSpace: 'nowrap', flexShrink: 0,
+                          }}
+                        >
+                          {day.has_break ? '✕ Descanso' : '+ Descanso'}
+                        </button>
+                      </div>
+                      {day.has_break && (
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, paddingLeft: 2 }}>
+                          <span style={{ fontSize: 11, color: 'var(--text-muted)', width: 64, flexShrink: 0 }}>Descanso:</span>
+                          <input
+                            type="time" value={day.break_start}
+                            onChange={e => updateTime(day.day_of_week, 'break_start', e.target.value)}
+                            style={{
+                              height: 28, padding: '0 10px', borderRadius: 7, border: 'none',
+                              background: 'var(--bg-surface)', color: 'var(--text-primary)',
+                              fontSize: 13, fontFamily: 'var(--font-mono), monospace',
+                              boxShadow: 'var(--shadow-sm)', outline: 'none',
+                            }}
+                          />
+                          <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>→</span>
+                          <input
+                            type="time" value={day.break_end}
+                            onChange={e => updateTime(day.day_of_week, 'break_end', e.target.value)}
+                            style={{
+                              height: 28, padding: '0 10px', borderRadius: 7, border: 'none',
+                              background: 'var(--bg-surface)', color: 'var(--text-primary)',
+                              fontSize: 13, fontFamily: 'var(--font-mono), monospace',
+                              boxShadow: 'var(--shadow-sm)', outline: 'none',
+                            }}
+                          />
+                        </div>
+                      )}
                     </div>
                   ) : (
                     <span style={{ fontSize: 12, color: 'var(--text-faint)', fontStyle: 'italic' }}>Dia de descanso</span>

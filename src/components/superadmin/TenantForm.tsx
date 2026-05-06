@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { createTenant, updateTenant, updateTenantModules } from '@/lib/actions/tenants'
 import type { ModuleKey } from '@/lib/supabase/types'
 import Link from 'next/link'
-import { Check, BookOpen, CalendarDays, Users, DollarSign, MessageCircle, BarChart2, CalendarOff, Bell } from 'lucide-react'
+import { Check, BookOpen, CalendarDays, Users, DollarSign, MessageCircle, BarChart2, CalendarOff, Bell, Globe, ExternalLink } from 'lucide-react'
 
 const BUSINESS_OPTIONS = [
   { value: 'barberia', label: 'Barberia' },
@@ -32,6 +32,7 @@ interface Props {
   defaultValues?: {
     name: string; business_type: string; phone: string
     email: string; brand_color: string; is_active: boolean
+    slug?: string | null; description?: string | null; public_page_enabled?: boolean
   }
   activeModules?: ModuleKey[]
 }
@@ -40,6 +41,8 @@ export function TenantForm({ mode, tenantId, defaultValues, activeModules = [] }
   const [isPending, startTransition] = useTransition()
   const [selectedModules, setSelectedModules] = useState<ModuleKey[]>(activeModules)
   const [isActive, setIsActive] = useState(defaultValues?.is_active ?? true)
+  const [publicEnabled, setPublicEnabled] = useState(defaultValues?.public_page_enabled ?? false)
+  const [slug, setSlug] = useState(defaultValues?.slug ?? '')
 
   function toggleModule(key: ModuleKey) {
     setSelectedModules(prev => prev.includes(key) ? prev.filter(m => m !== key) : [...prev, key])
@@ -49,6 +52,7 @@ export function TenantForm({ mode, tenantId, defaultValues, activeModules = [] }
     e.preventDefault()
     const fd = new FormData(e.currentTarget)
     fd.set('is_active', String(isActive))
+    fd.set('public_page_enabled', String(publicEnabled))
     selectedModules.forEach(m => fd.append('modules', m))
 
     startTransition(async () => {
@@ -161,6 +165,106 @@ export function TenantForm({ mode, tenantId, defaultValues, activeModules = [] }
           </div>
         </div>
       </div>
+
+      {/* ── Pagina publica ───────────────────────────────── */}
+      {mode === 'edit' && (
+        <div className="surface" style={{ padding: '24px 26px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <Globe style={{ width: 15, height: 15, color: 'var(--text-muted)' }} />
+              <p style={{
+                fontSize: 10, fontWeight: 700, letterSpacing: '.14em',
+                textTransform: 'uppercase', color: 'var(--text-muted)',
+              }}>
+                Pagina publica del negocio
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setPublicEnabled(v => !v)}
+              disabled={!slug.trim()}
+              style={{
+                height: 36, padding: '0 16px',
+                borderRadius: 9, border: 'none', cursor: slug.trim() ? 'pointer' : 'not-allowed',
+                fontSize: 12, fontWeight: 600, fontFamily: 'inherit',
+                background: publicEnabled ? 'var(--ok-bg)' : 'var(--bg-elevated)',
+                color: publicEnabled ? 'var(--ok)' : 'var(--text-muted)',
+                opacity: slug.trim() ? 1 : .5,
+                transition: 'background .15s, color .15s',
+                display: 'flex', alignItems: 'center', gap: 7,
+              }}
+            >
+              <span style={{ fontSize: 7 }}>●</span>
+              {publicEnabled ? 'Habilitada' : 'Deshabilitada'}
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label className="field-label">URL del negocio (slug) *</label>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 0 }}>
+                <span style={{
+                  height: 44, padding: '0 12px', display: 'flex', alignItems: 'center',
+                  background: 'var(--bg-elevated)', borderRadius: '9px 0 0 9px',
+                  fontSize: 13, color: 'var(--text-muted)',
+                  border: '1px solid var(--border-default)', borderRight: 'none',
+                  whiteSpace: 'nowrap',
+                }}>
+                  /negocio/
+                </span>
+                <input
+                  name="slug"
+                  placeholder="barberia-el-estilo"
+                  value={slug}
+                  onChange={e => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-'))}
+                  className="field-input"
+                  style={{ borderRadius: '0 9px 9px 0', flex: 1 }}
+                />
+              </div>
+              <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>
+                Solo letras, numeros y guiones. Necesario para habilitar la pagina publica.
+              </p>
+            </div>
+
+            <div className="field" style={{ gridColumn: '1 / -1' }}>
+              <label className="field-label">Descripcion del negocio</label>
+              <textarea
+                name="description"
+                rows={3}
+                placeholder="Breve descripcion del negocio que aparecera en la pagina publica..."
+                defaultValue={defaultValues?.description ?? ''}
+                className="field-input"
+                style={{ resize: 'vertical', paddingTop: 10, paddingBottom: 10 }}
+              />
+            </div>
+          </div>
+
+          {publicEnabled && slug.trim() ? (
+            <div style={{
+              display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px',
+              borderRadius: 10, background: 'var(--ok-bg)',
+            }}>
+              <ExternalLink style={{ width: 13, height: 13, color: 'var(--ok)', flexShrink: 0 }} />
+              <div style={{ flex: 1 }}>
+                <p style={{ fontSize: 12, color: 'var(--ok)', fontWeight: 600 }}>Pagina publica activa</p>
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>/negocio/{slug}</p>
+              </div>
+              <a
+                href={`/negocio/${slug}`}
+                target="_blank"
+                rel="noreferrer"
+                style={{ fontSize: 11, color: 'var(--ok)', textDecoration: 'none', fontWeight: 600 }}
+              >
+                Ver →
+              </a>
+            </div>
+          ) : !slug.trim() ? (
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+              Ingresa un slug para habilitar la pagina publica.
+            </p>
+          ) : null}
+        </div>
+      )}
 
       {/* ── Modulos habilitados ───────────────────────────── */}
       <div className="surface" style={{ padding: '24px 26px' }}>

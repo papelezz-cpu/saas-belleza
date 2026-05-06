@@ -213,6 +213,42 @@ export async function createPublicAppointment(formData: FormData) {
   return { success: true, status }
 }
 
+export async function getPublicBusinessData(slug: string) {
+  try {
+    const supabase = createPublicClient()
+
+    const { data: tenant, error } = await supabase
+      .from('tenants')
+      .select('id, name, brand_color, business_type, description, public_page_enabled, slug')
+      .eq('slug', slug)
+      .eq('is_active', true)
+      .single()
+
+    if (error || !tenant || !tenant.public_page_enabled) return null
+
+    const [
+      { data: services },
+      { data: staff },
+      { data: staffSchedules },
+    ] = await Promise.all([
+      supabase.from('services').select('id, name, description, duration_minutes, price').eq('tenant_id', tenant.id).eq('is_active', true).order('name'),
+      supabase.from('staff').select('id, full_name, speciality').eq('tenant_id', tenant.id).eq('is_active', true).order('full_name'),
+      supabase.from('staff_schedules').select('staff_id, day_of_week, start_time, end_time, is_working').eq('is_working', true),
+    ])
+
+    const staffIds = (staff ?? []).map(s => s.id)
+    const schedulesByStaff: Record<string, { day_of_week: number; start_time: string; end_time: string }[]> = {}
+    ;(staffSchedules ?? []).filter(s => staffIds.includes(s.staff_id)).forEach(s => {
+      if (!schedulesByStaff[s.staff_id]) schedulesByStaff[s.staff_id] = []
+      schedulesByStaff[s.staff_id].push({ day_of_week: s.day_of_week, start_time: s.start_time, end_time: s.end_time })
+    })
+
+    return { tenant, services: services ?? [], staff: staff ?? [], schedulesByStaff }
+  } catch {
+    return null
+  }
+}
+
 /**
  * Busca un cliente por teléfono para precargar el formulario de reserva.
  * Usa el service client para acceder aunque el cliente no esté autenticado.

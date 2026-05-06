@@ -42,12 +42,15 @@ export default async function TenantDetailPage({ params }: Props) {
           mode="edit"
           tenantId={id}
           defaultValues={{
-            name:          tenant.name,
-            business_type: tenant.business_type,
-            phone:         tenant.phone ?? '',
-            email:         tenant.email ?? '',
-            brand_color:   tenant.brand_color,
-            is_active:     tenant.is_active,
+            name:                 tenant.name,
+            business_type:        tenant.business_type,
+            phone:                tenant.phone ?? '',
+            email:                tenant.email ?? '',
+            brand_color:          tenant.brand_color,
+            is_active:            tenant.is_active,
+            slug:                 tenant.slug ?? '',
+            description:          tenant.description ?? '',
+            public_page_enabled:  tenant.public_page_enabled ?? false,
           }}
           activeModules={activeModules}
         />

@@ -12,7 +12,7 @@ type Service      = { id: string; name: string; description: string | null; dura
 type ExistingAppt = { scheduled_at: string; service_id: string | null; staff_id: string | null }
 type StaffMember  = { id: string; full_name: string; speciality: string | null }
 type StaffService  = { staff_id: string; service_id: string }
-type StaffSchedule = { staff_id: string; day_of_week: number; start_time: string; end_time: string; is_working: boolean }
+type StaffSchedule = { staff_id: string; day_of_week: number; start_time: string; end_time: string; is_working: boolean; break_start: string | null; break_end: string | null }
 
 interface Props {
   tenant: Tenant; services: Service[]; existingAppointments: ExistingAppt[]
@@ -56,13 +56,21 @@ function slots(
 
   let dayStart = 540   // 09:00 default
   let dayEnd   = 1140  // 19:00 default
+  let breakStart: number | null = null
+  let breakEnd:   number | null = null
 
   if (sid && sid !== 'auto') {
     const sched = schedules.find(s => s.staff_id === sid && s.day_of_week === dow)
-    if (sched && !sched.is_working) return []  // no trabaja este dia
-    if (sched) { dayStart = toMin(sched.start_time); dayEnd = toMin(sched.end_time) }
+    if (sched && !sched.is_working) return []
+    if (sched) {
+      dayStart = toMin(sched.start_time)
+      dayEnd   = toMin(sched.end_time)
+      if (sched.break_start && sched.break_end) {
+        breakStart = toMin(sched.break_start)
+        breakEnd   = toMin(sched.break_end)
+      }
+    }
   } else {
-    // Cualquier empleado: usar la ventana mas amplia de los que trabajan ese dia
     const todayOk = schedules.filter(s => s.day_of_week === dow && s.is_working)
     if (todayOk.length > 0) {
       dayStart = Math.min(...todayOk.map(s => toMin(s.start_time)))
@@ -75,8 +83,11 @@ function slots(
     .map(x => { const d = parseISO(x.scheduled_at), s = d.getHours()*60+d.getMinutes(); return { s, e: s+(svcs.find(v=>v.id===x.service_id)?.duration_minutes??30) } })
 
   const out: string[] = []
-  for (let t = dayStart; t + dur <= dayEnd; t += 30)
-    if (!busy.some(b => t < b.e && t + dur > b.s)) out.push(padTime(t))
+  for (let t = dayStart; t + dur <= dayEnd; t += 30) {
+    if (busy.some(b => t < b.e && t + dur > b.s)) continue
+    if (breakStart !== null && breakEnd !== null && t < breakEnd && t + dur > breakStart) continue
+    out.push(padTime(t))
+  }
   return out
 }
 
