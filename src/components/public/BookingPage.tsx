@@ -7,7 +7,7 @@ import { createPublicAppointment, lookupCustomerByPhone } from '@/lib/actions/bo
 import { ChevronLeft, Loader2, CheckCircle2, AlertCircle, Shuffle, Mail } from 'lucide-react'
 
 /* ── Types ─────────────────────────────────────────────────── */
-type Tenant       = { id: string; name: string; brand_color: string; booking_mode: string; business_type: string }
+type Tenant       = { id: string; name: string; brand_color: string; booking_mode: string; business_type: string; slug?: string | null; public_page_enabled?: boolean }
 type Service      = { id: string; name: string; description: string | null; duration_minutes: number; price: number }
 type ExistingAppt = { scheduled_at: string; service_id: string | null; staff_id: string | null }
 type StaffMember  = { id: string; full_name: string; speciality: string | null }
@@ -155,7 +155,7 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
   /* ── Shared tokens ── */
   const S = {
     bg:   '#FFFFFF',
-    page: '#F8F8F7',
+    page: '#F5F4F2',
     text: '#0A0A0A',
     sub:  '#6B7280',
     dim:  '#C4C4C4',
@@ -173,44 +173,87 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
       WebkitFontSmoothing: 'antialiased', overscrollBehavior: 'none',
     }}>
 
-      {/* ═══════════ HEADER ═══════════ */}
+      {/* ═══════════ HEADER PREMIUM ═══════════ */}
       <header style={{
-        flexShrink: 0, background: S.bg,
-        boxShadow: '0 1px 0 rgba(0,0,0,.06)',
+        flexShrink: 0,
+        background: '#0D0D0D',
         zIndex: 20,
+        position: 'relative',
+        overflow: 'hidden',
       }}>
+        {/* Glow de color de marca */}
         <div style={{
-          display: 'flex', alignItems: 'center',
-          padding: `max(16px, env(safe-area-inset-top)) 20px 16px`,
-          gap: 12,
-        }}>
-          {step > 1 && !result ? (
-            <button onClick={() => setStep(s => (s - 1) as 1 | 2 | 3 | 4)} className="bk-back">
-              <ChevronLeft style={{ width: 20, height: 20 }} />
-            </button>
-          ) : (
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: a(ac, .08), display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-              <span style={{ fontSize: 16 }}>✦</span>
-            </div>
-          )}
+          position: 'absolute', top: -50, right: -50,
+          width: 180, height: 180, borderRadius: '50%',
+          background: `radial-gradient(circle, ${a(ac, .25)} 0%, transparent 70%)`,
+          pointerEvents: 'none',
+        }} />
 
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <p style={{ fontSize: 15, fontWeight: 700, color: S.text, letterSpacing: '-.02em', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <div style={{
+          padding: `max(16px, env(safe-area-inset-top)) 20px 20px`,
+          position: 'relative',
+        }}>
+          {/* Fila superior: back + steps */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+            {step > 1 && !result ? (
+              <button onClick={() => setStep(s => (s - 1) as 1 | 2 | 3 | 4)}
+                style={{
+                  width: 34, height: 34, borderRadius: 10,
+                  background: 'rgba(255,255,255,.08)', border: 'none',
+                  cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  color: '#FFFFFF',
+                }}>
+                <ChevronLeft style={{ width: 18, height: 18 }} />
+              </button>
+            ) : tenant.public_page_enabled && tenant.slug ? (
+              <a href={`/${tenant.slug}`}
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 5,
+                  fontSize: 12, color: 'rgba(255,255,255,.5)',
+                  textDecoration: 'none', fontWeight: 500,
+                }}>
+                <ChevronLeft style={{ width: 14, height: 14 }} />
+                Volver
+              </a>
+            ) : (
+              <div style={{ width: 34 }} />
+            )}
+
+            {!result && (
+              <div style={{ display: 'flex', gap: 5 }}>
+                {[1, 2, 3, 4].map(n => (
+                  <div key={n} style={{
+                    width: n === step ? 22 : 6, height: 6,
+                    borderRadius: 999,
+                    background: n === step ? ac : n < step ? a(ac, .5) : 'rgba(255,255,255,.15)',
+                    transition: 'all .3s cubic-bezier(.4,0,.2,1)',
+                  }} />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Nombre del negocio */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{
+              width: 8, height: 8, borderRadius: '50%',
+              background: ac, flexShrink: 0,
+              boxShadow: `0 0 8px ${a(ac, .6)}`,
+            }} />
+            <p style={{
+              fontSize: 13, fontWeight: 700, color: '#FFFFFF',
+              letterSpacing: '-.01em',
+              overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+            }}>
               {tenant.name}
             </p>
           </div>
 
+          {/* Etiqueta del paso actual */}
           {!result && (
-            <div style={{ display: 'flex', gap: 5, flexShrink: 0 }}>
-              {[1, 2, 3, 4].map(n => (
-                <div key={n} style={{
-                  width: n === step ? 20 : 6, height: 6,
-                  borderRadius: 999,
-                  background: n === step ? ac : n < step ? a(ac, .4) : '#E5E7EB',
-                  transition: 'all .3s cubic-bezier(.4,0,.2,1)',
-                }} />
-              ))}
-            </div>
+            <p style={{ fontSize: 11, color: a(ac, .8), fontWeight: 600, letterSpacing: '.1em', textTransform: 'uppercase', marginTop: 6 }}>
+              {step === 1 ? 'Selecciona un servicio' : step === 2 ? 'Elige tu profesional' : step === 3 ? 'Fecha y hora' : 'Tus datos'}
+            </p>
           )}
         </div>
       </header>

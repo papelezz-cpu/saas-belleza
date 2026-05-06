@@ -18,7 +18,7 @@ export async function getBookingPageData(slug: string) {
 
     const { data: tenant, error: tenantError } = await supabase
       .from('tenants')
-      .select('id, name, brand_color, booking_mode, business_type')
+      .select('id, name, brand_color, booking_mode, business_type, slug, public_page_enabled')
       .eq('slug', slug)
       .eq('is_active', true)
       .single()

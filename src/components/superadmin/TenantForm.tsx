@@ -210,7 +210,7 @@ export function TenantForm({ mode, tenantId, defaultValues, activeModules = [] }
                   border: '1px solid var(--border-default)', borderRight: 'none',
                   whiteSpace: 'nowrap',
                 }}>
-                  /negocio/
+                  /
                 </span>
                 <input
                   name="slug"
@@ -247,10 +247,10 @@ export function TenantForm({ mode, tenantId, defaultValues, activeModules = [] }
               <ExternalLink style={{ width: 13, height: 13, color: 'var(--ok)', flexShrink: 0 }} />
               <div style={{ flex: 1 }}>
                 <p style={{ fontSize: 12, color: 'var(--ok)', fontWeight: 600 }}>Pagina publica activa</p>
-                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>/negocio/{slug}</p>
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>/{slug}</p>
               </div>
               <a
-                href={`/negocio/${slug}`}
+                href={`/${slug}`}
                 target="_blank"
                 rel="noreferrer"
                 style={{ fontSize: 11, color: 'var(--ok)', textDecoration: 'none', fontWeight: 600 }}
