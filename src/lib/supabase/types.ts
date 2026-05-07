@@ -96,11 +96,13 @@ export type Database = {
           id: string; tenant_id: string; customer_id: string | null; service_id: string | null
           staff_id: string | null; scheduled_at: string; status: AppointmentStatus
           notes: string | null; reminder_sent: boolean; created_at: string; source: AppointmentSource
+          group_booking_id: string | null
         }
         Insert: {
           id?: string; tenant_id: string; customer_id?: string | null; service_id?: string | null
           staff_id?: string | null; scheduled_at: string; status?: AppointmentStatus
           notes?: string | null; reminder_sent?: boolean; created_at?: string; source?: AppointmentSource
+          group_booking_id?: string | null
         }
         Update: Partial<Database['public']['Tables']['appointments']['Insert']>
         Relationships: []

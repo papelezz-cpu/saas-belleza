@@ -213,6 +213,66 @@ export async function createPublicAppointment(formData: FormData) {
   return { success: true, status }
 }
 
+type PersonPayload = { name: string; phone: string; email: string; staffId: string; scheduledAt: string }
+
+export async function createGroupBooking(formData: FormData) {
+  const supabase     = createPublicClient()
+  const tenantId     = formData.get('tenant_id')  as string
+  const serviceId    = formData.get('service_id') as string
+  const groupId      = formData.get('group_id')   as string
+  const personsRaw   = formData.get('persons')    as string
+  const persons: PersonPayload[] = JSON.parse(personsRaw)
+
+  if (!tenantId || !serviceId || !groupId || !persons?.length)
+    return { error: 'Datos incompletos.' }
+
+  const { data: tenant } = await supabase.from('tenants').select('booking_mode').eq('id', tenantId).single()
+  if (!tenant) return { error: 'Negocio no encontrado.' }
+
+  const status = (tenant.booking_mode === 'manual' ? 'pendiente' : 'confirmada') as import('@/lib/supabase/types').AppointmentStatus
+  const inserts = []
+
+  for (const p of persons) {
+    let customerId: string | null = null
+
+    if (p.phone) {
+      const cleaned = p.phone.replace(/\D/g, '')
+      const { data: ex } = await supabase.from('customers').select('id')
+        .eq('tenant_id', tenantId)
+        .or(`phone.eq.${p.phone},phone.eq.${cleaned}`)
+        .maybeSingle()
+      customerId = ex?.id ?? null
+      if (!customerId) {
+        const { data: cr } = await supabase.from('customers')
+          .insert({ tenant_id: tenantId, full_name: p.name || 'Cliente', phone: p.phone, email: p.email || null })
+          .select('id').single()
+        customerId = cr?.id ?? null
+      }
+    } else if (p.name) {
+      const { data: cr } = await supabase.from('customers')
+        .insert({ tenant_id: tenantId, full_name: p.name, email: p.email || null })
+        .select('id').single()
+      customerId = cr?.id ?? null
+    }
+
+    inserts.push({
+      tenant_id:        tenantId,
+      service_id:       serviceId,
+      staff_id:         p.staffId || null,
+      customer_id:      customerId,
+      scheduled_at:     p.scheduledAt,
+      status,
+      source:           'public' as const,
+      group_booking_id: groupId,
+    })
+  }
+
+  const { error } = await supabase.from('appointments').insert(inserts)
+  if (error) return { error: 'No se pudo crear la reserva grupal. Intenta de nuevo.' }
+
+  return { success: true, status }
+}
+
 export async function getPublicBusinessData(slug: string) {
   try {
     const supabase = createPublicClient()

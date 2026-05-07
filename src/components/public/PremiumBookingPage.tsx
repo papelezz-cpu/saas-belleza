@@ -3,8 +3,9 @@
 import { useState, useTransition, useRef, useEffect } from 'react'
 import { addDays, format, isSameDay, parseISO, isToday, startOfDay } from 'date-fns'
 import { es } from 'date-fns/locale'
-import { createPublicAppointment, lookupCustomerByPhone } from '@/lib/actions/bookings'
-import { ChevronLeft, Clock, CheckCircle2, AlertCircle, Shuffle, Loader2, Mail, ArrowLeft } from 'lucide-react'
+import { createPublicAppointment, lookupCustomerByPhone, createGroupBooking } from '@/lib/actions/bookings'
+import { ChevronLeft, Clock, CheckCircle2, AlertCircle, Shuffle, Loader2, Mail, ArrowLeft, Users } from 'lucide-react'
+import { findGroupSlots, type GroupSlotOption } from '@/lib/group-slots'
 
 /* ── Types ─────────────────────────────────────────────────── */
 type Tenant        = { id: string; name: string; brand_color: string; booking_mode: string; business_type: string; slug?: string | null; public_page_enabled?: boolean }
@@ -102,12 +103,29 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
   const [prefilled, setPrefilled] = useState(false)
   const rightRef = useRef<HTMLDivElement>(null)
 
+  /* ── Grupo ── */
+  const [groupSize, setGroupSize]     = useState(1)
+  const [groupOption, setGroupOption] = useState<GroupSlotOption | null>(null)
+  const [persons, setPersons]         = useState([{ name: '', phone: '', email: '' }])
+
+  useEffect(() => {
+    setPersons(prev =>
+      groupSize <= prev.length
+        ? prev.slice(0, groupSize)
+        : [...prev, ...Array.from({ length: groupSize - prev.length }, () => ({ name: '', phone: '', email: '' }))]
+    )
+    if (groupSize > 1) { setStaff('auto'); setTime(null); setGroupOption(null) }
+  }, [groupSize])
+
   const ac   = tenant.brand_color || '#C6A15B'
   const fgc  = fg(ac)
   const days = Array.from({ length: 28 }, (_, i) => addDays(startOfDay(new Date()), i))
   const avail = service ? staff.filter(s => staffServices.some(ss => ss.staff_id === s.id && ss.service_id === service.id)) : []
   const sid   = staffSel === 'auto' ? 'auto' : (staffSel as StaffMember | null)?.id ?? null
-  const times = service && date ? slots(service.duration_minutes, existingAppointments, date, services, sid, staffSchedules) : []
+  const times = service && date && groupSize === 1 ? slots(service.duration_minutes, existingAppointments, date, services, sid, staffSchedules) : []
+  const groupOptions = service && date && groupSize > 1
+    ? findGroupSlots(groupSize, service.duration_minutes, existingAppointments, date, services, avail.map(s => s.id), staffSchedules)
+    : []
 
   useEffect(() => { rightRef.current?.scrollTo({ top: 0, behavior: 'smooth' }) }, [step])
 
@@ -121,20 +139,50 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
   }
 
   async function submit() {
-    if (!service || !date || !time) return
     setError(null)
-    const fd = new FormData()
-    fd.set('tenant_id', tenant.id); fd.set('service_id', service.id)
-    fd.set('staff_id', sid ?? 'auto'); fd.set('date', format(date, 'yyyy-MM-dd'))
-    fd.set('time', time); fd.set('name', name); fd.set('phone', phone); fd.set('email', email); fd.set('notes', notes)
-    start(async () => {
-      const res = await createPublicAppointment(fd)
-      if (res.error) setError(res.error)
-      else { setResult({ status: res.status! }); setStep(4) }
-    })
+    if (groupSize > 1) {
+      if (!service || !date || !groupOption) return
+      const fd = new FormData()
+      fd.set('tenant_id',  tenant.id)
+      fd.set('service_id', service.id)
+      fd.set('group_id',   crypto.randomUUID())
+      fd.set('persons', JSON.stringify(
+        groupOption.assignments.map((a, i) => ({
+          name:        persons[i]?.name  ?? '',
+          phone:       persons[i]?.phone ?? '',
+          email:       persons[i]?.email ?? '',
+          staffId:     a.staffId,
+          scheduledAt: `${format(date, 'yyyy-MM-dd')}T${a.time}:00`,
+        }))
+      ))
+      start(async () => {
+        const res = await createGroupBooking(fd)
+        if (res.error) setError(res.error)
+        else setResult({ status: res.status! })
+      })
+    } else {
+      if (!service || !date || !time) return
+      const fd = new FormData()
+      fd.set('tenant_id', tenant.id); fd.set('service_id', service.id)
+      fd.set('staff_id', sid ?? 'auto'); fd.set('date', format(date, 'yyyy-MM-dd'))
+      fd.set('time', time); fd.set('name', name); fd.set('phone', phone); fd.set('email', email); fd.set('notes', notes)
+      start(async () => {
+        const res = await createPublicAppointment(fd)
+        if (res.error) setError(res.error)
+        else { setResult({ status: res.status! }); setStep(4) }
+      })
+    }
   }
 
-  const canNext = step === 2 ? !!staffSel : step === 3 ? !!(date && time) : step === 4 ? (name.trim().length > 1 || phone.replace(/\D/g, '').length >= 7) : false
+  const canNext = step === 2
+    ? (groupSize > 1 || !!staffSel)
+    : step === 3
+    ? (groupSize > 1 ? !!(date && groupOption) : !!(date && time))
+    : step === 4
+    ? (groupSize > 1
+        ? persons.every(p => p.name.trim().length > 1 || p.phone.replace(/\D/g, '').length >= 7)
+        : (name.trim().length > 1 || phone.replace(/\D/g, '').length >= 7))
+    : false
 
   /* ── Panel izquierdo: resumen de selección ── */
   function SidePanel() {
@@ -346,7 +394,38 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
               }}>
                 ¿Qué servicio deseas?
               </h2>
-              <p style={{ fontSize: 14, color: '#9CA3AF', marginBottom: 36 }}>Selecciona el servicio para tu cita.</p>
+              <p style={{ fontSize: 14, color: '#9CA3AF', marginBottom: 28 }}>Selecciona el servicio para tu cita.</p>
+
+              {/* Selector de grupo */}
+              <div style={{ marginBottom: 32 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                  <Users style={{ width: 14, height: 14, color: '#9CA3AF' }} />
+                  <p style={{ fontSize: 12, fontWeight: 600, color: '#6B7280' }}>¿Cuántas personas?</p>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  {[1, 2, 3, 4].map(n => (
+                    <button key={n} onClick={() => setGroupSize(n)}
+                      style={{
+                        width: 52, height: 52, borderRadius: 12,
+                        border: `1.5px solid ${groupSize === n ? ac : '#EDEBE6'}`,
+                        cursor: 'pointer', fontFamily: 'inherit', fontSize: 17, fontWeight: 800,
+                        background: groupSize === n ? '#0D0D0D' : '#FFFFFF',
+                        color: groupSize === n ? '#FFFFFF' : '#0D0D0D',
+                        boxShadow: groupSize === n ? `0 4px 16px rgba(0,0,0,.15), 0 0 0 1px ${a(ac,.4)}` : '0 1px 3px rgba(0,0,0,.06)',
+                        transition: 'all .18s',
+                        outlineOffset: 2,
+                      }}
+                    >
+                      {n}
+                    </button>
+                  ))}
+                </div>
+                {groupSize > 1 && (
+                  <p style={{ fontSize: 12, color: '#9CA3AF', marginTop: 10, lineHeight: 1.5 }}>
+                    Buscaremos horarios donde puedan ser atendidos al mismo tiempo o con la menor espera posible.
+                  </p>
+                )}
+              </div>
 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {services.map(svc => (
@@ -393,8 +472,48 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
             </div>
           )}
 
-          {/* ─── STEP 2: Profesional ─── */}
-          {step === 2 && service && !result && (
+          {/* ─── STEP 2: Grupo — asignación automática ─── */}
+          {step === 2 && service && groupSize > 1 && !result && (
+            <div style={{ maxWidth: 600, margin: '0 auto', padding: '48px 24px 120px' }}>
+              <button onClick={() => setStep(1)} style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6,
+                fontSize: 12, color: '#9CA3AF', background: 'none', border: 'none',
+                cursor: 'pointer', fontFamily: 'inherit', marginBottom: 24, padding: 0,
+              }}>
+                <ChevronLeft style={{ width: 14, height: 14 }} /> Volver
+              </button>
+              <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: a(ac, .8), marginBottom: 10 }}>Paso 2 de 4</p>
+              <h2 style={{
+                fontSize: 'clamp(26px, 4vw, 36px)', fontWeight: 700,
+                fontFamily: '"Cormorant Garamond", Georgia, serif',
+                color: '#0D0D0D', marginBottom: 32,
+              }}>
+                Asignación del equipo
+              </h2>
+              <div style={{
+                background: '#FFFFFF', border: '1px solid #EDEBE6', borderRadius: 16,
+                padding: '24px', display: 'flex', alignItems: 'flex-start', gap: 16,
+              }}>
+                <div style={{
+                  width: 52, height: 52, borderRadius: '50%', flexShrink: 0,
+                  background: a(ac, .1), display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <Users style={{ width: 22, height: 22, color: ac }} />
+                </div>
+                <div>
+                  <p style={{ fontSize: 16, fontWeight: 600, color: '#0D0D0D', marginBottom: 8, fontFamily: '"Cormorant Garamond", Georgia, serif' }}>
+                    Asignación automática para {groupSize} personas
+                  </p>
+                  <p style={{ fontSize: 13, color: '#6B7280', lineHeight: 1.7 }}>
+                    En el siguiente paso verás los horarios disponibles donde el grupo puede ser atendido al mismo tiempo o con la menor espera posible. El sistema asignará el mejor profesional para cada integrante.
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ─── STEP 2: Profesional (individual) ─── */}
+          {step === 2 && service && groupSize === 1 && !result && (
             <div style={{ maxWidth: 600, margin: '0 auto', padding: '48px 24px 120px' }}>
               <button onClick={() => setStep(1)} style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -548,8 +667,55 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
                 })}
               </div>
 
-              {/* Time slots */}
-              {date && (
+              {/* Group slot options */}
+              {date && groupSize > 1 && (
+                groupOptions.length === 0 ? (
+                  <div style={{ background: '#FFFFFF', borderRadius: 16, padding: '40px 24px', textAlign: 'center', border: '1px solid #EDEBE6' }}>
+                    <p style={{ fontSize: 15, fontWeight: 600, color: '#6B7280', marginBottom: 6 }}>Sin opciones disponibles</p>
+                    <p style={{ fontSize: 13, color: '#9CA3AF' }}>No hay disponibilidad para {groupSize} personas este día. Prueba con otro día.</p>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {groupOptions.map(opt => {
+                      const sel = groupOption?.key === opt.key
+                      return (
+                        <button key={opt.key} onClick={() => setGroupOption(opt)}
+                          style={{
+                            textAlign: 'left', cursor: 'pointer', fontFamily: 'inherit',
+                            background: sel ? '#0D0D0D' : '#FFFFFF',
+                            border: `1.5px solid ${sel ? ac : '#EDEBE6'}`,
+                            borderRadius: 14, padding: '18px 20px', transition: 'all .18s',
+                            boxShadow: sel ? `0 4px 20px rgba(0,0,0,.15), 0 0 0 1px ${a(ac,.3)}` : '0 1px 3px rgba(0,0,0,.04)',
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 }}>
+                            <span style={{
+                              display: 'inline-flex', alignItems: 'center', gap: 5,
+                              fontSize: 11, fontWeight: 700, letterSpacing: '.06em', padding: '3px 10px', borderRadius: 999,
+                              background: opt.type === 'parallel' ? (sel ? a(ac,.2) : '#ECFDF5') : (sel ? 'rgba(255,255,255,.1)' : '#FEF3C7'),
+                              color: opt.type === 'parallel' ? (sel ? ac : '#059669') : (sel ? '#FCD34D' : '#D97706'),
+                            }}>
+                              {opt.type === 'parallel' ? '✦ Todos al mismo tiempo' : `⟳ Espera máx. ${opt.maxWaitMinutes} min`}
+                            </span>
+                            <span style={{
+                              fontSize: 18, fontWeight: 700, color: sel ? '#FFFFFF' : '#0D0D0D',
+                              fontFamily: '"Cormorant Garamond", Georgia, serif',
+                            }}>
+                              {opt.startTime}
+                            </span>
+                          </div>
+                          <p style={{ fontSize: 12, color: sel ? 'rgba(255,255,255,.5)' : '#9CA3AF' }}>
+                            {opt.assignments.map((a, i) => `Persona ${i + 1}: ${a.time}`).join(' · ')}
+                          </p>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )
+              )}
+
+              {/* Individual time slots */}
+              {date && groupSize === 1 && (
                 times.length === 0 ? (
                   <div style={{
                     background: '#FFFFFF', borderRadius: 16, padding: '40px 24px',
@@ -587,8 +753,82 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
             </div>
           )}
 
-          {/* ─── STEP 4: Datos ─── */}
-          {step === 4 && service && date && time && !result && (
+          {/* ─── STEP 4: Datos (grupo) ─── */}
+          {step === 4 && service && date && groupSize > 1 && groupOption && !result && (
+            <div style={{ maxWidth: 600, margin: '0 auto', padding: '48px 24px 120px' }}>
+              <button onClick={() => setStep(3)} style={{
+                display: 'inline-flex', alignItems: 'center', gap: 6,
+                fontSize: 12, color: '#9CA3AF', background: 'none', border: 'none',
+                cursor: 'pointer', fontFamily: 'inherit', marginBottom: 24, padding: 0,
+              }}>
+                <ChevronLeft style={{ width: 14, height: 14 }} /> Volver
+              </button>
+              <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.14em', textTransform: 'uppercase', color: a(ac, .8), marginBottom: 10 }}>Paso 4 de 4</p>
+              <h2 style={{
+                fontSize: 'clamp(26px, 4vw, 36px)', fontWeight: 700,
+                fontFamily: '"Cormorant Garamond", Georgia, serif',
+                color: '#0D0D0D', marginBottom: 8,
+              }}>
+                Datos del grupo
+              </h2>
+              <p style={{ fontSize: 14, color: '#9CA3AF', marginBottom: 36 }}>
+                {groupOption.type === 'parallel' ? 'Todos al mismo tiempo' : `Espera máx. ${groupOption.maxWaitMinutes} min`}
+                {' · '}{format(date, "d 'de' MMMM", { locale: es })}
+              </p>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                {persons.map((p, i) => (
+                  <div key={i} style={{ background: '#FFFFFF', border: '1px solid #EDEBE6', borderRadius: 16, overflow: 'hidden' }}>
+                    <div style={{ background: '#0D0D0D', padding: '12px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{ width: 24, height: 24, borderRadius: '50%', background: a(ac, .2), border: `1px solid ${a(ac,.4)}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                          <span style={{ fontSize: 11, fontWeight: 800, color: ac }}>{i + 1}</span>
+                        </div>
+                        <span style={{ fontSize: 13, fontWeight: 600, color: '#FFFFFF', fontFamily: '"Cormorant Garamond", Georgia, serif' }}>
+                          Persona {i + 1}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: 13, color: a(ac, .8) }}>{groupOption.assignments[i]?.time} hrs</span>
+                    </div>
+                    <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#6B7280', marginBottom: 8, letterSpacing: '.04em' }}>Teléfono</label>
+                        <input type="tel" placeholder="555-0000" value={p.phone}
+                          onChange={e => setPersons(prev => prev.map((x, j) => j === i ? { ...x, phone: e.target.value } : x))}
+                          style={inp} />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#6B7280', marginBottom: 8, letterSpacing: '.04em' }}>
+                          Nombre completo <span style={{ color: ac }}>*</span>
+                        </label>
+                        <input type="text" placeholder="Nombre" value={p.name}
+                          onChange={e => setPersons(prev => prev.map((x, j) => j === i ? { ...x, name: e.target.value } : x))}
+                          style={inp} />
+                      </div>
+                      <div>
+                        <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#6B7280', marginBottom: 8, letterSpacing: '.04em' }}>
+                          Correo <span style={{ color: '#9CA3AF', fontWeight: 400 }}>(opcional)</span>
+                        </label>
+                        <input type="email" placeholder="correo@ejemplo.com" value={p.email}
+                          onChange={e => setPersons(prev => prev.map((x, j) => j === i ? { ...x, email: e.target.value } : x))}
+                          style={inp} />
+                      </div>
+                    </div>
+                  </div>
+                ))}
+
+                {error && (
+                  <div style={{ display: 'flex', gap: 10, padding: '12px 16px', borderRadius: 12, background: '#FEF2F2', border: '1px solid #FECACA', alignItems: 'flex-start' }}>
+                    <AlertCircle style={{ width: 14, height: 14, color: '#EF4444', flexShrink: 0, marginTop: 1 }} />
+                    <p style={{ fontSize: 13, color: '#DC2626', lineHeight: 1.4 }}>{error}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ─── STEP 4: Datos (individual) ─── */}
+          {step === 4 && service && date && groupSize === 1 && time && !result && (
             <div style={{ maxWidth: 600, margin: '0 auto', padding: '48px 24px 120px' }}>
               <button onClick={() => setStep(3)} style={{
                 display: 'inline-flex', alignItems: 'center', gap: 6,
