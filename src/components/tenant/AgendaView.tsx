@@ -41,18 +41,19 @@ interface Props {
   appointments: Appointment[]; publicAppointments: PublicAppointment[]
   customers: Customer[]; services: Service[]; staff: StaffRow[]; bookingMode: string
   queueEntries?: QueueEntry[]
+  openForm?: boolean
 }
 
 type CancelModal = { appt: Appointment; selectedQueueId: string | null }
 
-export function AgendaView({ appointments, publicAppointments, customers, services, staff, bookingMode, queueEntries = [] }: Props) {
+export function AgendaView({ appointments, publicAppointments, customers, services, staff, bookingMode, queueEntries = [], openForm = false }: Props) {
   const router                    = useRouter()
   const [tab, setTab]             = useState<'citas' | 'web'>('citas')
   const [calView, setCalView]     = useState<CalView>('semana')
   const [date, setDate]           = useState(new Date())
   const [weekStart, setWeekStart] = useState(startOfWeek(new Date(), { weekStartsOn: 1 }))
   const [monthStart, setMonthStart] = useState(startOfMonth(new Date()))
-  const [showForm, setShowForm]   = useState(false)
+  const [showForm, setShowForm]   = useState(openForm)
   const [staffFilter, setStaffFilter] = useState<string>('todos')
   const [cancelModal, setCancelModal] = useState<CancelModal | null>(null)
   const [isCancelling, startCancel]   = useTransition()
@@ -258,14 +259,13 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
               ))}
             </div>
             <button onClick={() => setShowForm(true)} className="btn-primary"
-              style={{ gap: 8, paddingLeft: 16, paddingRight: 20 }}>
+              style={{ gap: 10, paddingLeft: 14, paddingRight: 20, height: 38, fontWeight: 700, letterSpacing: '.01em' }}>
               <span style={{
-                width: 20, height: 20, borderRadius: '50%',
-                background: 'rgba(0,0,0,.15)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                flexShrink: 0,
+                width: 22, height: 22, borderRadius: '50%',
+                background: 'rgba(0,0,0,.18)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
               }}>
-                <Plus style={{ width: 12, height: 12 }} />
+                <Plus style={{ width: 13, height: 13 }} />
               </span>
               Nueva cita
             </button>

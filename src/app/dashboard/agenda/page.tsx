@@ -2,7 +2,12 @@
 import { createClient } from '@/lib/supabase/server'
 import { AgendaView } from '@/components/tenant/AgendaView'
 
-export default async function AgendaPage() {
+export default async function AgendaPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ open?: string }>
+}) {
+  const { open } = await searchParams
   const user     = await requireTenantAdmin()
   const supabase = await createClient()
 
@@ -43,6 +48,7 @@ export default async function AgendaPage() {
         staff={staff ?? []}
         bookingMode={tenant?.booking_mode ?? 'auto'}
         queueEntries={queueEntries ?? []}
+        openForm={open === '1'}
       />
     </div>
   )

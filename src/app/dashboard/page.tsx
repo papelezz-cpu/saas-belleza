@@ -84,8 +84,19 @@ export default async function DashboardPage() {
                 <span style={{ color: 'var(--warn)' }}>{pendingWeb} pendiente{pendingWeb !== 1 ? 's' : ''}</span>
               </Link>
             )}
-            <Link href="/dashboard/agenda" className="btn btn-accent btn-sm">
-              <Plus style={{ width: 13, height: 13 }} /> Nueva cita
+            <Link href="/dashboard/agenda?open=1" className="btn btn-primary"
+              style={{
+                gap: 10, paddingLeft: 14, paddingRight: 18,
+                height: 38, fontSize: 13, fontWeight: 700, letterSpacing: '.01em',
+              }}>
+              <span style={{
+                width: 22, height: 22, borderRadius: '50%',
+                background: 'rgba(0,0,0,.18)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
+              }}>
+                <Plus style={{ width: 13, height: 13 }} />
+              </span>
+              Nueva cita
             </Link>
           </div>
         )}
@@ -279,7 +290,7 @@ export default async function DashboardPage() {
               </p>
               <div style={{ display: 'flex', flexDirection: 'column' }}>
                 {([
-                  { href: '/dashboard/agenda',  label: 'Nueva cita',     sub: 'Agendar manualmente',  warn: false },
+                  { href: '/dashboard/agenda?open=1', label: 'Nueva cita', sub: 'Agendar manualmente', warn: false },
                   ...(pendingWeb > 0 ? [{ href: '/dashboard/agenda',  label: 'Solicitudes web',  sub: `${pendingWeb} pendiente${pendingWeb !== 1 ? 's' : ''}`, warn: true  }] : []),
                   ...(activeModules.includes('ingresos') ? [{ href: '/dashboard/ingresos', label: 'Ver ingresos', sub: 'Reporte del dia', warn: false }] : []),
                 ] as { href: string; label: string; sub: string; warn: boolean }[]).map(({ href, label, sub, warn }) => (
