@@ -1,14 +1,22 @@
 import { notFound } from 'next/navigation'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createClient } from '@supabase/supabase-js'
+import type { Database } from '@/lib/supabase/types'
 import { QueueDisplay } from '@/components/public/QueueDisplay'
 
 interface Props {
   params: Promise<{ slug: string }>
 }
 
+function anon() {
+  return createClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  )
+}
+
 export default async function PantallaPage({ params }: Props) {
   const { slug } = await params
-  const db       = createServiceClient()
+  const db       = anon()
 
   const { data: tenant } = await db
     .from('tenants')
