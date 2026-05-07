@@ -38,6 +38,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       suppressHydrationWarning
       className={`${inter.variable} ${cormorant.variable} ${jetbrains.variable} h-full`}
     >
+      <head>
+        {/* Aplica el tema guardado ANTES de la hidratación para evitar flash */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          try {
+            var t = localStorage.getItem('bs-theme');
+            if (t && ['barbershop','beauty','tech'].includes(t))
+              document.documentElement.setAttribute('data-theme', t);
+          } catch(e) {}
+        ` }} />
+      </head>
       <body className="h-full">
         <ThemeProvider>
           {children}
