@@ -92,9 +92,10 @@ export function findGroupSlots(
   for (const startTime of allTimes) {
     const startMin = toMin(startTime)
 
-    // Greedy: assign each person to the earliest (staffId, time) pair not yet used
+    // Greedy: assign each person to the earliest slot not overlapping with already-assigned ones
     const assignments: { staffId: string; time: string }[] = []
-    const usedPairs  = new Set<string>()  // "staffId@time"
+    // Track occupied intervals per staff (considering service duration)
+    const occupied: { staffId: string; start: number; end: number }[] = []
 
     for (let p = 0; p < groupSize; p++) {
       let found = false
@@ -103,10 +104,14 @@ export function findGroupSlots(
         if (tMin < startMin) continue
         if (tMin > startMin + MAX_WAIT) break
 
-        const avail = (staffByTime.get(t) ?? []).filter(s => !usedPairs.has(`${s}@${t}`))
+        // A staff member is available at time t only if no occupied interval overlaps [tMin, tMin+dur)
+        const avail = (staffByTime.get(t) ?? []).filter(s =>
+          !occupied.some(iv => iv.staffId === s && tMin < iv.end && tMin + dur > iv.start)
+        )
         if (avail.length > 0) {
-          assignments.push({ staffId: avail[0], time: t })
-          usedPairs.add(`${avail[0]}@${t}`)
+          const sid = avail[0]
+          assignments.push({ staffId: sid, time: t })
+          occupied.push({ staffId: sid, start: tMin, end: tMin + dur })
           found = true
           break
         }
