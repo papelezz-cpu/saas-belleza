@@ -6,14 +6,15 @@ import { Plus, X, Users, Clock, CheckCircle2, XCircle, CalendarClock } from 'luc
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { addToQueue, updateQueueStatus, removeFromQueue, acceptQueueEntry } from '@/lib/actions/queue'
+import { addToQueue, updateQueueStatus, removeFromQueue, acceptQueueEntry, completeWithPayment } from '@/lib/actions/queue'
 import { format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import type { Database, QueueStatus } from '@/lib/supabase/types'
 
 /* ── Types ────────────────────────────────────────────────── */
 type QueueEntry  = Database['public']['Tables']['queue_entries']['Row']
-type Service     = Pick<Database['public']['Tables']['services']['Row'], 'id' | 'name' | 'duration_minutes'>
+type Service     = Pick<Database['public']['Tables']['services']['Row'], 'id' | 'name' | 'duration_minutes' | 'price'>
+type PayMethod   = 'efectivo' | 'transferencia' | 'tarjeta'
 type TodayAppt   = { scheduled_at: string; service_id: string | null; staff_id: string | null; status: string }
 type StaffMember = { id: string; full_name: string }
 type StaffSvc    = { staff_id: string; service_id: string }
@@ -202,6 +203,12 @@ export function QueueView({ entries, services, appointments = [], staff = [], st
 }
 
 /* ── Queue card ───────────────────────────────────────────── */
+const PAY_OPTIONS: { key: PayMethod; label: string; icon: string }[] = [
+  { key: 'efectivo',      label: 'Efectivo',      icon: '💵' },
+  { key: 'tarjeta',       label: 'Tarjeta',        icon: '💳' },
+  { key: 'transferencia', label: 'Transferencia',  icon: '📱' },
+]
+
 function QueueCard({
   entry, services, estimatedSlot, todayStr,
 }: {
@@ -211,35 +218,40 @@ function QueueCard({
   todayStr:       string
 }) {
   const [isPending, startTransition] = useTransition()
+  const [payStep,   setPayStep]      = useState(false)
+  const [payMethod, setPayMethod]    = useState<PayMethod | null>(null)
 
   const service = services.find(s => s.id === entry.service_id)
   const isDone  = entry.status === 'completado' || entry.status === 'cancelado'
   const time    = format(parseISO(entry.arrived_at), 'HH:mm', { locale: es })
   const config  = STATUS_CONFIG[entry.status]
+  const price   = Number(service?.price ?? 0)
 
   function advance() {
     if (entry.status === 'esperando') {
       const slot = estimatedSlot
+      const now  = new Date()
       const scheduledAt = slot
-        ? `${todayStr}T${slot.time}:00`
-        : `${todayStr}T${new Date().toTimeString().slice(0, 5)}:00`
+        ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), ...slot.time.split(':').map(Number) as [number,number]).toISOString()
+        : now.toISOString()
 
       startTransition(async () => {
-        const result = await acceptQueueEntry(
-          entry.id,
-          entry.service_id,
-          slot?.staffId ?? null,
-          scheduledAt,
-        )
+        const result = await acceptQueueEntry(entry.id, entry.service_id, slot?.staffId ?? null, scheduledAt)
         if (result?.error) toast.error(result.error)
         else toast.success('Turno aceptado y horario bloqueado en la agenda')
       })
-    } else {
-      startTransition(async () => {
-        const result = await updateQueueStatus(entry.id, 'completado')
-        if (result?.error) toast.error(result.error)
-      })
+    } else if (entry.status === 'en_atencion') {
+      setPayStep(true)
     }
+  }
+
+  function confirmPayment() {
+    if (!payMethod) return
+    startTransition(async () => {
+      const result = await completeWithPayment(entry.id, payMethod, price, entry.service_id)
+      if (result?.error) toast.error(result.error)
+      else { toast.success('Turno completado e ingreso registrado'); setPayStep(false) }
+    })
   }
 
   function cancel() {
@@ -257,8 +269,8 @@ function QueueCard({
   }
 
   return (
-    <div className={`rounded-2xl border border-white/10 bg-white/5 p-4 transition-all ${isDone ? 'opacity-50' : 'hover:border-[var(--ds-accent-line)]'}`}>
-      <div className="flex items-start justify-between gap-3">
+    <div className={`rounded-2xl border bg-white/5 transition-all ${isDone ? 'opacity-50 border-white/10' : payStep ? 'border-[var(--ds-accent-line)] bg-[var(--ds-accent-bg)]' : 'border-white/10 hover:border-[var(--ds-accent-line)]'}`}>
+      <div className="flex items-start justify-between gap-3 p-4">
         <div className="flex items-start gap-3 flex-1 min-w-0">
           {!isDone && (
             <div className="flex items-center justify-center w-9 h-9 rounded-full bg-[var(--ds-accent-bg)] border border-[var(--ds-accent-line)] shrink-0 mt-0.5">
@@ -293,7 +305,7 @@ function QueueCard({
 
         {/* Actions */}
         <div className="flex items-center gap-1.5 shrink-0">
-          {!isDone ? (
+          {!isDone && !payStep ? (
             <>
               <Button size="sm" onClick={advance} disabled={isPending}
                 className="bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] text-xs gap-1">
@@ -307,14 +319,61 @@ function QueueCard({
                 <XCircle className="w-3.5 h-3.5" />
               </Button>
             </>
-          ) : (
+          ) : isDone ? (
             <button onClick={remove} disabled={isPending}
               className="p-1.5 rounded-lg text-muted-foreground hover:text-red-400 hover:bg-red-500/10 transition-colors">
               <X className="w-3.5 h-3.5" />
             </button>
-          )}
+          ) : null}
         </div>
       </div>
+
+      {/* ── Panel de pago ── */}
+      {payStep && (
+        <div className="px-4 pb-4 pt-0">
+          <div className="border-t border-white/10 pt-4">
+            <div className="flex items-center justify-between mb-3">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+                Método de pago
+              </p>
+              {price > 0 && (
+                <p className="text-sm font-bold text-[var(--ds-accent)]">
+                  ${Number(price).toLocaleString('es-MX')}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-3 gap-2 mb-3">
+              {PAY_OPTIONS.map(opt => (
+                <button key={opt.key} type="button"
+                  onClick={() => setPayMethod(opt.key)}
+                  className={`flex flex-col items-center gap-1.5 p-3 rounded-xl border transition-all cursor-pointer ${
+                    payMethod === opt.key
+                      ? 'border-[var(--ds-accent)] bg-[var(--ds-accent-bg)] text-[var(--ds-accent)]'
+                      : 'border-white/10 hover:border-white/20 text-muted-foreground'
+                  }`}
+                >
+                  <span className="text-lg">{opt.icon}</span>
+                  <span className="text-xs font-medium">{opt.label}</span>
+                </button>
+              ))}
+            </div>
+
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => { setPayStep(false); setPayMethod(null) }}
+                className="flex-1 border-white/10 hover:bg-white/5 text-xs">
+                Cancelar
+              </Button>
+              <Button size="sm" onClick={confirmPayment}
+                disabled={!payMethod || isPending}
+                className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs gap-1">
+                <CheckCircle2 className="w-3 h-3" />
+                {isPending ? 'Registrando...' : 'Confirmar cobro'}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

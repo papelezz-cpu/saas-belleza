@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { requireTenantAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
-import type { QueueStatus } from '@/lib/supabase/types'
+import type { QueueStatus, PaymentMethod } from '@/lib/supabase/types'
 
 export async function addToQueue(formData: FormData) {
   const user = await requireTenantAdmin()
@@ -70,6 +70,71 @@ export async function removeFromQueue(entryId: string) {
   if (error) return { error: 'No se pudo eliminar el turno.' }
 
   revalidatePath('/dashboard/turnos')
+  return { success: true }
+}
+
+export async function completeWithPayment(
+  entryId:       string,
+  paymentMethod: PaymentMethod,
+  amount:        number,
+  serviceId:     string | null,
+) {
+  const user     = await requireTenantAdmin()
+  const supabase = await createClient()
+
+  // Buscar el appointment vinculado (creado al aceptar el turno)
+  const { data: entry } = await supabase
+    .from('queue_entries').select('*')
+    .eq('id', entryId).eq('tenant_id', user.tenantId!).single()
+
+  if (!entry) return { error: 'Turno no encontrado.' }
+
+  // Buscar customer por telefono o nombre
+  let customerId: string | null = null
+  if (entry.phone) {
+    const cleaned = entry.phone.replace(/\D/g, '')
+    const { data: cust } = await supabase.from('customers').select('id')
+      .eq('tenant_id', user.tenantId!)
+      .or(`phone.eq.${entry.phone},phone.eq.${cleaned}`)
+      .maybeSingle()
+    customerId = cust?.id ?? null
+  }
+
+  // Buscar el appointment creado al aceptar (mismo customer + service, hoy)
+  const today = new Date().toISOString().slice(0, 10)
+  let appointmentId: string | null = null
+  if (customerId) {
+    const { data: appt } = await supabase.from('appointments').select('id')
+      .eq('tenant_id', user.tenantId!)
+      .eq('customer_id', customerId)
+      .eq('source', 'dashboard')
+      .gte('scheduled_at', `${today}T00:00:00`)
+      .order('scheduled_at', { ascending: false })
+      .limit(1)
+      .maybeSingle()
+    appointmentId = appt?.id ?? null
+  }
+
+  // Registrar ingreso
+  await supabase.from('income_records').insert({
+    tenant_id:      user.tenantId!,
+    appointment_id: appointmentId,
+    service_id:     serviceId ?? entry.service_id,
+    customer_id:    customerId,
+    amount,
+    payment_method: paymentMethod,
+  })
+
+  // Marcar turno como completado
+  const { error } = await supabase.from('queue_entries')
+    .update({ status: 'completado' })
+    .eq('id', entryId).eq('tenant_id', user.tenantId!)
+
+  if (error) return { error: 'No se pudo completar el turno.' }
+
+  revalidatePath('/dashboard/turnos')
+  revalidatePath('/dashboard/ingresos')
+  revalidatePath('/dashboard')
   return { success: true }
 }
 

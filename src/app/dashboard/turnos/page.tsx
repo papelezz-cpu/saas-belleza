@@ -11,7 +11,7 @@ export default async function TurnosPage() {
 
   const [{ data: entries }, { data: services }, { data: staff }] = await Promise.all([
     supabase.from('queue_entries').select('*').eq('tenant_id', user.tenantId!).gte('arrived_at', today).order('position'),
-    supabase.from('services').select('id,name,duration_minutes').eq('tenant_id', user.tenantId!).eq('is_active', true).order('name'),
+    supabase.from('services').select('id,name,duration_minutes,price').eq('tenant_id', user.tenantId!).eq('is_active', true).order('name'),
     supabase.from('staff').select('id,full_name').eq('tenant_id', user.tenantId!).eq('is_active', true),
   ])
 

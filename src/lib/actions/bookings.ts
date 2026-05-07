@@ -135,21 +135,18 @@ async function autoAssignStaff(
 export async function createPublicAppointment(formData: FormData) {
   const supabase = createPublicClient()
 
-  const tenantId   = formData.get('tenant_id')  as string
-  const serviceId  = formData.get('service_id') as string
-  const staffIdRaw = (formData.get('staff_id')  as string) || null
-  const date       = formData.get('date')        as string
-  const time       = formData.get('time')        as string
-  const name       = (formData.get('name')  as string) || null
-  const phone      = (formData.get('phone') as string) || null
-  const emailVal   = (formData.get('email') as string) || null
-  const notes      = (formData.get('notes') as string) || null
+  const tenantId    = formData.get('tenant_id')    as string
+  const serviceId   = formData.get('service_id')   as string
+  const staffIdRaw  = (formData.get('staff_id')    as string) || null
+  const scheduled_at = formData.get('scheduled_at') as string
+  const name        = (formData.get('name')  as string) || null
+  const phone       = (formData.get('phone') as string) || null
+  const emailVal    = (formData.get('email') as string) || null
+  const notes       = (formData.get('notes') as string) || null
 
-  if (!tenantId || !serviceId || !date || !time || (!name && !phone)) {
+  if (!tenantId || !serviceId || !scheduled_at || (!name && !phone)) {
     return { error: 'Ingresa al menos tu nombre o telefono.' }
   }
-
-  const scheduled_at = `${date}T${time}:00`
 
   const { data: tenant } = await supabase
     .from('tenants')

@@ -152,7 +152,7 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
           phone:       persons[i]?.phone ?? '',
           email:       persons[i]?.email ?? '',
           staffId:     a.staffId,
-          scheduledAt: `${format(date, 'yyyy-MM-dd')}T${a.time}:00`,
+          scheduledAt: (() => { const [h, m] = a.time.split(':').map(Number); return new Date(date!.getFullYear(), date!.getMonth(), date!.getDate(), h, m).toISOString() })(),
         }))
       ))
       start(async () => {
@@ -164,8 +164,10 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
       if (!service || !date || !time) return
       const fd = new FormData()
       fd.set('tenant_id', tenant.id); fd.set('service_id', service.id)
-      fd.set('staff_id', sid ?? 'auto'); fd.set('date', format(date, 'yyyy-MM-dd'))
-      fd.set('time', time); fd.set('name', name); fd.set('phone', phone); fd.set('email', email); fd.set('notes', notes)
+      fd.set('staff_id', sid ?? 'auto')
+      const [h, m] = time!.split(':').map(Number)
+      fd.set('scheduled_at', new Date(date!.getFullYear(), date!.getMonth(), date!.getDate(), h, m).toISOString())
+      fd.set('name', name); fd.set('phone', phone); fd.set('email', email); fd.set('notes', notes)
       start(async () => {
         const res = await createPublicAppointment(fd)
         if (res.error) setError(res.error)
