@@ -82,7 +82,7 @@ export async function updateTenant(tenantId: string, formData: FormData) {
 export async function updateTenantModules(tenantId: string, activeModules: ModuleKey[]) {
   const supabase = await createClient()
 
-  const ALL_MODULES: ModuleKey[] = ['agenda', 'whatsapp', 'ingresos', 'turnos', 'catalogo']
+  const ALL_MODULES: ModuleKey[] = ['agenda', 'whatsapp', 'ingresos', 'turnos', 'catalogo', 'analytics', 'ausencias', 'recordatorios', 'pantalla']
 
   // Upsert todos los módulos (activos e inactivos)
   const upserts = ALL_MODULES.map((module_key) => ({
