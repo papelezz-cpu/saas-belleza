@@ -9,6 +9,7 @@ export const MODULE_LABELS: Record<ModuleKey, string> = {
   analytics:      'Analytics',
   ausencias:      'Ausencias del Equipo',
   recordatorios:  'Recordatorios de Citas',
+  pantalla:       'Pantalla de Turnos',
 }
 
 export const MODULE_ROUTES: Record<ModuleKey, string> = {
@@ -20,4 +21,5 @@ export const MODULE_ROUTES: Record<ModuleKey, string> = {
   analytics:      '/dashboard/analytics',
   ausencias:      '/dashboard/ausencias',
   recordatorios:  '/dashboard/recordatorios',
+  pantalla:       '/dashboard/pantalla',
 }

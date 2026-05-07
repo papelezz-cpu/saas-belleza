@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { createTenant, updateTenant, updateTenantModules } from '@/lib/actions/tenants'
 import type { ModuleKey } from '@/lib/supabase/types'
 import Link from 'next/link'
-import { Check, BookOpen, CalendarDays, Users, DollarSign, MessageCircle, BarChart2, CalendarOff, Bell, Globe, ExternalLink } from 'lucide-react'
+import { Check, BookOpen, CalendarDays, Users, DollarSign, MessageCircle, BarChart2, CalendarOff, Bell, Globe, ExternalLink, Monitor } from 'lucide-react'
 
 const BUSINESS_OPTIONS = [
   { value: 'barberia', label: 'Barberia' },
@@ -24,6 +24,7 @@ const ALL_MODULES: { key: ModuleKey; label: string; desc: string; icon: React.El
   { key: 'analytics',     label: 'Analytics',      desc: 'Reportes y tendencias',        icon: BarChart2 },
   { key: 'ausencias',     label: 'Ausencias',      desc: 'Vacaciones y permisos',        icon: CalendarOff },
   { key: 'recordatorios', label: 'Recordatorios',  desc: 'Recordatorios de citas',       icon: Bell },
+  { key: 'pantalla',      label: 'Pantalla TV',    desc: 'Display de turnos para TV',    icon: Monitor },
 ]
 
 interface Props {

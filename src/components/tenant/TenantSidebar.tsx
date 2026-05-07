@@ -8,7 +8,7 @@ import type { ModuleKey } from '@/lib/supabase/types'
 import {
   Scissors, Home, BookOpen, CalendarDays, Users, Users2,
   Wallet, MessageCircle, Settings, LogOut, Menu, X,
-  BarChart2, CalendarOff, Bell,
+  BarChart2, CalendarOff, Bell, Monitor,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useState } from 'react'
@@ -23,6 +23,7 @@ const MODULE_ICONS: Record<ModuleKey, React.ElementType> = {
   analytics:     BarChart2,
   ausencias:     CalendarOff,
   recordatorios: Bell,
+  pantalla:      Monitor,
 }
 
 interface Props {
