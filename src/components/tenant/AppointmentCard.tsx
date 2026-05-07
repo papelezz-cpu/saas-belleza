@@ -1,11 +1,10 @@
 'use client'
 
-import { useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { format, parseISO } from 'date-fns'
 import { User, Scissors, Trash2, CheckCircle2, Clock, XCircle } from 'lucide-react'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { updateAppointmentStatus, deleteAppointment } from '@/lib/actions/appointments'
+import { updateAppointmentStatus, deleteAppointment, completeAppointmentWithPayment } from '@/lib/actions/appointments'
 import { toast } from 'sonner'
 import type { Database, AppointmentStatus } from '@/lib/supabase/types'
 
@@ -35,19 +34,38 @@ interface Props {
   onCancelRequest?: (appointment: Appointment) => void
 }
 
+const PAY_OPTS_CARD = [
+  { key: 'efectivo'      as const, label: 'Efectivo',     icon: '💵' },
+  { key: 'tarjeta'       as const, label: 'Tarjeta',       icon: '💳' },
+  { key: 'transferencia' as const, label: 'Transf.',       icon: '📱' },
+]
+
 export function AppointmentCard({ appointment, customer, service, onCancelRequest }: Props) {
   const [isPending, startTransition] = useTransition()
+  const [payStep,   setPayStep]      = useState(false)
+  const [payMethod, setPayMethod]    = useState<'efectivo'|'tarjeta'|'transferencia'|null>(null)
 
   const time       = format(parseISO(appointment.scheduled_at), 'HH:mm')
   const nextStatus = NEXT_STATUS[appointment.status]
   const isDone     = appointment.status === 'completada' || appointment.status === 'cancelada'
   const config     = STATUS_CONFIG[appointment.status]
+  const price      = Number(service?.price ?? 0)
 
   function handleAdvance() {
     if (!nextStatus) return
+    if (nextStatus === 'completada') { setPayStep(true); return }
     startTransition(async () => {
       const result = await updateAppointmentStatus(appointment.id, nextStatus)
       if (result?.error) toast.error(result.error)
+    })
+  }
+
+  function handleConfirmPayment() {
+    if (!payMethod) return
+    startTransition(async () => {
+      const result = await completeAppointmentWithPayment(appointment.id, payMethod, price)
+      if (result?.error) toast.error(result.error)
+      else { toast.success('Cita completada e ingreso registrado'); setPayStep(false) }
     })
   }
 
@@ -106,7 +124,38 @@ export function AppointmentCard({ appointment, customer, service, onCancelReques
         )}
       </div>
 
-      {!isDone ? (
+      {payStep ? (
+        <div>
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Método de pago</p>
+            {price > 0 && (
+              <p className="text-sm font-bold text-emerald-400">${price.toLocaleString('es-MX')}</p>
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-2 mb-3">
+            {PAY_OPTS_CARD.map(opt => (
+              <button key={opt.key} type="button" onClick={() => setPayMethod(opt.key)}
+                className={`flex flex-col items-center gap-1 p-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                  payMethod === opt.key
+                    ? 'border-violet-500/50 bg-violet-500/10 text-violet-300'
+                    : 'border-white/10 text-muted-foreground hover:border-white/20'
+                }`}>
+                <span className="text-base">{opt.icon}</span>
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" variant="outline" onClick={() => { setPayStep(false); setPayMethod(null) }}
+              className="flex-1 border-white/10 hover:bg-white/5 text-xs">Cancelar</Button>
+            <Button size="sm" onClick={handleConfirmPayment} disabled={!payMethod || isPending}
+              className="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs gap-1">
+              <CheckCircle2 className="w-3 h-3" />
+              {isPending ? 'Registrando...' : 'Confirmar cobro'}
+            </Button>
+          </div>
+        </div>
+      ) : !isDone ? (
         <div className="flex gap-2">
           {nextStatus && (
             <Button size="sm" onClick={handleAdvance} disabled={isPending}

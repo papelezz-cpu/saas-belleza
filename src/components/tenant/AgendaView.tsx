@@ -13,7 +13,7 @@ import {
   Phone, CheckCircle2,
 } from 'lucide-react'
 import { AppointmentForm } from '@/components/tenant/AppointmentForm'
-import { updateAppointmentStatus, deleteAppointment, cancelAndFillFromQueue } from '@/lib/actions/appointments'
+import { updateAppointmentStatus, deleteAppointment, cancelAndFillFromQueue, completeAppointmentWithPayment } from '@/lib/actions/appointments'
 import { toast } from 'sonner'
 import type { Database, AppointmentStatus, StaffRow } from '@/lib/supabase/types'
 import { cn } from '@/lib/utils'
@@ -598,20 +598,31 @@ function DayGrid({ date, appointments, customers, services, staff }: {
 }
 
 /* ─── Appointment Row ─────────────────────────────────────────── */
+const PAY_OPTS = [
+  { key: 'efectivo'      as const, label: 'Efectivo',      icon: '💵' },
+  { key: 'tarjeta'       as const, label: 'Tarjeta',        icon: '💳' },
+  { key: 'transferencia' as const, label: 'Transferencia',  icon: '📱' },
+]
+
 function AppointmentRow({ appt, customers, services, isLast, onCancelClick }: {
   appt: Appointment; customers: Customer[]; services: Service[]; isLast: boolean
   onCancelClick: (appt: Appointment) => void
 }) {
   const [isPending, startTransition] = useTransition()
+  const [payStep,   setPayStep]      = useState(false)
+  const [payMethod, setPayMethod]    = useState<'efectivo'|'tarjeta'|'transferencia'|null>(null)
+
   const cust  = customers.find(c => c.id === appt.customer_id)
   const svc   = services.find(s => s.id === appt.service_id)
   const sc    = SC[appt.status]
   const next  = NEXT[appt.status]
   const start = parseISO(appt.scheduled_at)
   const end   = svc ? addMinutes(start, svc.duration_minutes) : null
+  const price = Number(svc?.price ?? 0)
 
   function advance() {
     if (!next) return
+    if (next === 'completada') { setPayStep(true); return }
     startTransition(async () => {
       const r = await updateAppointmentStatus(appt.id, next)
       if (r?.error) toast.error(r.error)
@@ -619,39 +630,88 @@ function AppointmentRow({ appt, customers, services, isLast, onCancelClick }: {
     })
   }
 
+  function confirmPayment() {
+    if (!payMethod) return
+    startTransition(async () => {
+      const r = await completeAppointmentWithPayment(appt.id, payMethod, price)
+      if (r?.error) toast.error(r.error)
+      else { toast.success('Cita completada e ingreso registrado'); setPayStep(false) }
+    })
+  }
+
   return (
-    <div className={cn('flex items-center gap-4 px-4 py-3 hover:bg-[#18181b]/50 transition-colors', !isLast && 'border-b border-[#27272a]')}>
-      {/* Time */}
-      <div className="w-14 shrink-0 text-right">
-        <p className="text-sm font-bold text-white tabular-nums">{format(start, 'HH:mm')}</p>
-        {end && <p className="text-[10px] text-[#52525b]">{format(end, 'HH:mm')}</p>}
+    <div className={cn(!isLast && 'border-b border-[#27272a]')}>
+      <div className="flex items-center gap-4 px-4 py-3 hover:bg-[#18181b]/50 transition-colors">
+        {/* Time */}
+        <div className="w-14 shrink-0 text-right">
+          <p className="text-sm font-bold text-white tabular-nums">{format(start, 'HH:mm')}</p>
+          {end && <p className="text-[10px] text-[#52525b]">{format(end, 'HH:mm')}</p>}
+        </div>
+        {/* Dot */}
+        <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${sc.dot}`} />
+        {/* Info */}
+        <div className="flex-1 min-w-0">
+          <p className="text-sm font-medium text-white truncate">{cust?.full_name ?? '—'}</p>
+          <p className="text-xs text-[#71717a] truncate mt-0.5">
+            {svc?.name ?? '—'} · {svc?.duration_minutes} min
+            {svc?.price ? ` · $${Number(svc.price).toLocaleString('es-MX')}` : ''}
+          </p>
+        </div>
+        {/* Status + Actions */}
+        <div className="flex items-center gap-2 shrink-0">
+          <span className={`badge ${sc.badgeCls}`}>{sc.label}</span>
+          {next && !payStep && (
+            <button onClick={advance} disabled={isPending}
+              className="btn-ghost btn-sm" title={`Marcar como ${SC[next].label}`}>
+              <Check className="w-3 h-3" />
+            </button>
+          )}
+          {appt.status !== 'cancelada' && appt.status !== 'completada' && !payStep && (
+            <button onClick={() => onCancelClick(appt)} disabled={isPending}
+              className="btn-icon text-[#52525b] hover:text-red-400" title="Cancelar">
+              <XCircle className="w-4 h-4" />
+            </button>
+          )}
+        </div>
       </div>
-      {/* Dot */}
-      <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${sc.dot}`} />
-      {/* Info */}
-      <div className="flex-1 min-w-0">
-        <p className="text-sm font-medium text-white truncate">{cust?.full_name ?? '—'}</p>
-        <p className="text-xs text-[#71717a] truncate mt-0.5">
-          {svc?.name ?? '—'} · {svc?.duration_minutes} min
-          {svc?.price ? ` · $${Number(svc.price).toLocaleString('es-MX')}` : ''}
-        </p>
-      </div>
-      {/* Status + Actions */}
-      <div className="flex items-center gap-2 shrink-0">
-        <span className={`badge ${sc.badgeCls}`}>{sc.label}</span>
-        {next && (
-          <button onClick={advance} disabled={isPending}
-            className="btn-ghost btn-sm" title={`Marcar como ${SC[next].label}`}>
-            <Check className="w-3 h-3" />
-          </button>
-        )}
-        {appt.status !== 'cancelada' && appt.status !== 'completada' && (
-          <button onClick={() => onCancelClick(appt)} disabled={isPending}
-            className="btn-icon text-[#52525b] hover:text-red-400" title="Cancelar">
-            <XCircle className="w-4 h-4" />
-          </button>
-        )}
-      </div>
+
+      {/* Panel de pago */}
+      {payStep && (
+        <div className="px-4 pb-4 border-t border-[#27272a] pt-3">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-xs font-semibold text-[#71717a] uppercase tracking-wider">Método de pago</p>
+            {price > 0 && (
+              <p className="text-sm font-bold" style={{ color: 'var(--gold)' }}>
+                ${price.toLocaleString('es-MX')}
+              </p>
+            )}
+          </div>
+          <div className="grid grid-cols-3 gap-2 mb-3">
+            {PAY_OPTS.map(opt => (
+              <button key={opt.key} type="button" onClick={() => setPayMethod(opt.key)}
+                className={cn(
+                  'flex flex-col items-center gap-1 p-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer',
+                  payMethod === opt.key
+                    ? 'border-violet-500/50 bg-violet-500/10 text-violet-300'
+                    : 'border-white/10 text-[#71717a] hover:border-white/20'
+                )}>
+                <span className="text-base">{opt.icon}</span>
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <button onClick={() => { setPayStep(false); setPayMethod(null) }}
+              className="btn btn-ghost btn-sm flex-1">Cancelar</button>
+            <button onClick={confirmPayment} disabled={!payMethod || isPending}
+              className="btn btn-sm flex-1"
+              style={{ background: 'var(--ok)', color: '#fff', fontWeight: 600 }}>
+              <CheckCircle2 className="w-3 h-3" />
+              {isPending ? 'Registrando...' : 'Confirmar cobro'}
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

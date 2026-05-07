@@ -3,7 +3,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { requireTenantAdmin } from '@/lib/auth'
 import { revalidatePath } from 'next/cache'
-import type { AppointmentStatus } from '@/lib/supabase/types'
+import type { AppointmentStatus, PaymentMethod } from '@/lib/supabase/types'
 
 export async function createAppointment(formData: FormData) {
   const user = await requireTenantAdmin()
@@ -62,6 +62,41 @@ export async function deleteAppointment(appointmentId: string) {
   if (error) return { error: 'No se pudo eliminar la cita.' }
 
   revalidatePath('/dashboard/agenda')
+  return { success: true }
+}
+
+export async function completeAppointmentWithPayment(
+  appointmentId: string,
+  paymentMethod: PaymentMethod,
+  amount:        number,
+) {
+  const user     = await requireTenantAdmin()
+  const supabase = await createClient()
+
+  const { data: appt } = await supabase
+    .from('appointments').select('service_id, customer_id')
+    .eq('id', appointmentId).eq('tenant_id', user.tenantId!).single()
+
+  if (!appt) return { error: 'Cita no encontrada.' }
+
+  const { error } = await supabase
+    .from('appointments').update({ status: 'completada' })
+    .eq('id', appointmentId).eq('tenant_id', user.tenantId!)
+
+  if (error) return { error: 'No se pudo completar la cita.' }
+
+  await supabase.from('income_records').insert({
+    tenant_id:      user.tenantId!,
+    appointment_id: appointmentId,
+    service_id:     appt.service_id,
+    customer_id:    appt.customer_id,
+    amount,
+    payment_method: paymentMethod,
+  })
+
+  revalidatePath('/dashboard/agenda')
+  revalidatePath('/dashboard/ingresos')
+  revalidatePath('/dashboard')
   return { success: true }
 }
 
