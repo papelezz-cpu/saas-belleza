@@ -257,8 +257,17 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
                 </button>
               ))}
             </div>
-            <button onClick={() => setShowForm(true)} className="btn-primary btn-sm">
-              <Plus className="w-3.5 h-3.5" /> Nueva cita
+            <button onClick={() => setShowForm(true)} className="btn-primary"
+              style={{ gap: 8, paddingLeft: 16, paddingRight: 20 }}>
+              <span style={{
+                width: 20, height: 20, borderRadius: '50%',
+                background: 'rgba(0,0,0,.15)',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                flexShrink: 0,
+              }}>
+                <Plus style={{ width: 12, height: 12 }} />
+              </span>
+              Nueva cita
             </button>
           </div>
         )}

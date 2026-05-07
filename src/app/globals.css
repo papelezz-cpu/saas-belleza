@@ -102,7 +102,7 @@
   --gold:           #C9968A;
   --gold-light:     #DEB0A6;
   --gold-deep:      #A07268;
-  --gold-fg:        #FFFFFF;
+  --gold-fg:        #2A0806; /* oscuro para contraste 6.9:1 sobre el acento rosa */
   --gold-surface:   rgba(201,150,138,.07);
   --gold-surface-2: rgba(201,150,138,.12);
   --gold-border:    rgba(201,150,138,.25);
@@ -115,9 +115,9 @@
   --accent-subtle-2:  var(--gold-surface-2);
 
   --text-primary:   #1E1E1E;
-  --text-secondary: #5C5C5C;
-  --text-muted:     #9A9A9A;
-  --text-faint:     #C8C8C8;
+  --text-secondary: #4A4A4A;
+  --text-muted:     #757575; /* 4.6:1 sobre blanco — cumple WCAG AA */
+  --text-faint:     #BABABA;
 
   --shadow-sm:  0 1px 3px rgba(43,43,43,.07), 0 0 0 1px rgba(43,43,43,.04);
   --shadow-md:  0 4px 20px rgba(43,43,43,.09), 0 0 0 1px rgba(43,43,43,.04);
@@ -170,9 +170,9 @@
   --accent-subtle-2:  var(--gold-surface-2);
 
   --text-primary:   #0A0A10;
-  --text-secondary: #4A4A5A;
-  --text-muted:     #8E8EA0;
-  --text-faint:     #C4C4D0;
+  --text-secondary: #3A3A50;
+  --text-muted:     #717185; /* 4.5:1 sobre blanco — cumple WCAG AA */
+  --text-faint:     #BEBECF;
 
   --shadow-sm:  0 1px 3px rgba(0,0,0,.06), 0 0 0 1px rgba(0,0,0,.05);
   --shadow-md:  0 4px 20px rgba(0,0,0,.08), 0 0 0 1px rgba(0,0,0,.05);
@@ -278,6 +278,26 @@
 /* Sizes */
 .btn-sm { height: 32px; padding: 0 14px; font-size: 12px; border-radius: 7px; gap: 5px; }
 .btn-lg { height: 48px; padding: 0 24px; font-size: 15px; border-radius: 11px; }
+
+/* Primary — gradiente premium sobre el color de acento */
+.btn-primary {
+  background: linear-gradient(135deg, var(--gold) 0%, var(--gold-light) 100%);
+  color: var(--gold-fg);
+  box-shadow: var(--gold-glow), 0 1px 0 rgba(255,255,255,.12) inset;
+  font-weight: 700; letter-spacing: .02em;
+}
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.07);
+  box-shadow: var(--gold-glow), 0 1px 0 rgba(255,255,255,.2) inset;
+  transform: translateY(-1px);
+}
+
+/* Danger */
+.btn-danger {
+  background: var(--bad); color: #FFFFFF;
+  font-weight: 600;
+}
+.btn-danger:hover:not(:disabled) { filter: brightness(1.1); }
 
 /* Icon */
 .btn-icon {
@@ -451,6 +471,43 @@ select.field-input option {
 .delay-2 { animation-delay: .12s; }
 .delay-3 { animation-delay: .18s; }
 .delay-4 { animation-delay: .24s; }
+
+/* ================================================================
+   LIGHT THEME OVERRIDES
+   Componentes con colores dark hardcodeados (AgendaView, etc.)
+   se adaptan automáticamente en temas beauty y tech
+   ================================================================ */
+[data-theme="beauty"],
+[data-theme="tech"] {
+  /* Fondos oscuros → superficies del tema */
+  & .bg-\[\#27272a\]    { background-color: var(--bg-elevated)  !important; }
+  & .bg-\[\#09090b\]    { background-color: var(--bg-surface)   !important; }
+  & .bg-\[\#18181b\]    { background-color: var(--bg-elevated)  !important; }
+  & .bg-\[\#18181b\]\/50 { background-color: var(--bg-elevated) !important; opacity: .5; }
+  & .bg-zinc-800        { background-color: var(--bg-elevated)  !important; }
+  & .bg-white\/5        { background-color: var(--bg-elevated)  !important; }
+  & .bg-white\/10       { background-color: var(--bg-elevated)  !important; }
+
+  /* Texto blanco → texto del tema */
+  & .text-white          { color: var(--text-primary)   !important; }
+  & .text-\[\#71717a\]  { color: var(--text-muted)     !important; }
+  & .text-\[\#52525b\]  { color: var(--text-muted)     !important; }
+  & .text-\[\#a1a1aa\]  { color: var(--text-secondary) !important; }
+  & .text-muted-foreground { color: var(--text-muted)  !important; }
+
+  /* Bordes dark → bordes del tema */
+  & .border-\[\#27272a\]    { border-color: var(--border-default) !important; }
+  & .border-white\/10       { border-color: var(--border-default) !important; }
+  & .border-white\/8        { border-color: var(--border-subtle)  !important; }
+  & .border-dashed          { border-color: var(--border-default) !important; }
+
+  /* Fondos de contenedores */
+  & .ui-card { box-shadow: var(--shadow-md); }
+
+  /* Inputs en modo claro */
+  & .bg-white\/5.border-white\/10,
+  & [class*="border-white\/10"] { border-color: var(--border-default) !important; }
+}
 
 /* ================================================================
    RESPONSIVE
