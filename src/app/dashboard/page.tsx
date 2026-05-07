@@ -249,7 +249,7 @@ export default async function DashboardPage() {
                           letterSpacing: '.01em',
                         }}>
                           {service?.name ?? '-'}
-                          {staffM ? ` Â· ${staffM.full_name}` : ''}
+                          {staffM ? ` · ${staffM.full_name}` : ''}
                         </p>
                       </div>
 

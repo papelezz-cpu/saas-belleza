@@ -72,3 +72,66 @@ export async function removeFromQueue(entryId: string) {
   revalidatePath('/dashboard/turnos')
   return { success: true }
 }
+
+export async function acceptQueueEntry(
+  entryId:     string,
+  serviceId:   string | null,
+  staffId:     string | null,
+  scheduledAt: string,
+) {
+  const user     = await requireTenantAdmin()
+  const supabase = await createClient()
+
+  const { data: entry } = await supabase
+    .from('queue_entries').select('*')
+    .eq('id', entryId).eq('tenant_id', user.tenantId!).single()
+
+  if (!entry) return { error: 'Turno no encontrado.' }
+
+  // Buscar o crear cliente
+  let customerId: string | null = null
+  if (entry.phone) {
+    const cleaned = entry.phone.replace(/\D/g, '')
+    const { data: existing } = await supabase.from('customers').select('id')
+      .eq('tenant_id', user.tenantId!)
+      .or(`phone.eq.${entry.phone},phone.eq.${cleaned}`)
+      .maybeSingle()
+    customerId = existing?.id ?? null
+    if (!customerId) {
+      const { data: cr } = await supabase.from('customers')
+        .insert({ tenant_id: user.tenantId!, full_name: entry.customer_name, phone: entry.phone })
+        .select('id').single()
+      customerId = cr?.id ?? null
+    }
+  } else {
+    const { data: cr } = await supabase.from('customers')
+      .insert({ tenant_id: user.tenantId!, full_name: entry.customer_name })
+      .select('id').single()
+    customerId = cr?.id ?? null
+  }
+
+  // Crear cita en el calendario para bloquear el horario
+  const finalService = serviceId ?? entry.service_id
+  if (finalService) {
+    await supabase.from('appointments').insert({
+      tenant_id:    user.tenantId!,
+      customer_id:  customerId,
+      service_id:   finalService,
+      staff_id:     staffId,
+      scheduled_at: scheduledAt,
+      status:       'confirmada',
+      source:       'dashboard',
+    })
+  }
+
+  // Actualizar estado del turno
+  const { error } = await supabase.from('queue_entries')
+    .update({ status: 'en_atencion' })
+    .eq('id', entryId).eq('tenant_id', user.tenantId!)
+
+  if (error) return { error: 'No se pudo actualizar el turno.' }
+
+  revalidatePath('/dashboard/turnos')
+  revalidatePath('/dashboard/agenda')
+  return { success: true }
+}

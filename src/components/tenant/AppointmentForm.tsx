@@ -28,7 +28,7 @@ interface Props {
   onClose:              () => void
 }
 
-const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm focus:outline-none focus:border-[var(--ds-accent)] transition-colors'
+const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-[var(--bg-elevated)] text-[var(--text-primary)] px-3 text-sm focus:outline-none focus:border-[var(--ds-accent)] transition-colors [color-scheme:dark]'
 
 // Genera franjas de 30 min desde 08:00 a 19:30
 function getSlots(
@@ -99,7 +99,7 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
     ? `${format(selectedDate, 'yyyy-MM-dd')}T${selectedTime}:00`
     : ''
 
-  // DÃ­as del calendario
+  // Días del calendario
   const calStart = startOfWeek(pickerMonth, { weekStartsOn: 1 })
   const calDays  = Array.from({ length: 42 }, (_, i) => addDays(calStart, i))
 
@@ -161,7 +161,7 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
                   required={isNewCustomer} className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]" />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="new_customer_phone" className="text-xs text-muted-foreground">TelÃ©fono</Label>
+                <Label htmlFor="new_customer_phone" className="text-xs text-muted-foreground">Teléfono</Label>
                 <Input id="new_customer_phone" name="new_customer_phone" placeholder="555-0000"
                   className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]" />
               </div>
@@ -178,7 +178,7 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
               onChange={(e) => { setServiceId(e.target.value); setSelectedTime(null) }}>
               <option value="">Sin especificar</option>
               {services.map((s) => (
-                <option key={s.id} value={s.id}>{s.name} Â· {s.duration_minutes}min</option>
+                <option key={s.id} value={s.id}>{s.name} · {s.duration_minutes}min</option>
               ))}
             </select>
           </div>
@@ -217,14 +217,14 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
               </button>
             </div>
 
-            {/* DÃ­as de la semana */}
+            {/* Días de la semana */}
             <div className="grid grid-cols-7 border-b border-white/8">
               {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map((d) => (
                 <div key={d} className="text-center text-xs text-muted-foreground py-2 font-medium">{d}</div>
               ))}
             </div>
 
-            {/* DÃ­as */}
+            {/* Días */}
             <div className="grid grid-cols-7 p-2 gap-1">
               {calDays.map((day) => {
                 const inMonth  = isSameMonth(day, pickerMonth)
@@ -262,11 +262,11 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
               <div className="border-t border-white/8 p-3">
                 <p className="text-xs text-muted-foreground mb-2 capitalize">
                   {format(selectedDate, "EEEE d 'de' MMMM", { locale: es })}
-                  {service && ` Â· ${service.duration_minutes} min`}
+                  {service && ` · ${service.duration_minutes} min`}
                 </p>
                 {slots.length === 0 ? (
                   <p className="text-xs text-muted-foreground text-center py-3">
-                    No hay horarios disponibles para este dÃ­a
+                    No hay horarios disponibles para este día
                   </p>
                 ) : (
                   <div className="grid grid-cols-5 gap-1.5">
@@ -290,7 +290,7 @@ export function AppointmentForm({ customers, services, staff, existingAppointmen
             )}
           </div>
 
-          {/* Resumen de selecciÃ³n */}
+          {/* Resumen de selección */}
           {selectedDate && selectedTime && (
             <p className="text-xs text-[var(--ds-accent)] flex items-center gap-1.5">
               <CalendarDays className="w-3 h-3" />

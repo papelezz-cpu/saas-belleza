@@ -1,19 +1,108 @@
-﻿'use client'
+'use client'
 
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { Plus, X, Users, Clock, CheckCircle2, XCircle } from 'lucide-react'
+import { Plus, X, Users, Clock, CheckCircle2, XCircle, CalendarClock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { addToQueue, updateQueueStatus, removeFromQueue } from '@/lib/actions/queue'
+import { addToQueue, updateQueueStatus, removeFromQueue, acceptQueueEntry } from '@/lib/actions/queue'
 import { format, parseISO } from 'date-fns'
 import { es } from 'date-fns/locale'
 import type { Database, QueueStatus } from '@/lib/supabase/types'
 
-type QueueEntry = Database['public']['Tables']['queue_entries']['Row']
-type Service    = Pick<Database['public']['Tables']['services']['Row'], 'id' | 'name' | 'duration_minutes'>
+/* ── Types ────────────────────────────────────────────────── */
+type QueueEntry  = Database['public']['Tables']['queue_entries']['Row']
+type Service     = Pick<Database['public']['Tables']['services']['Row'], 'id' | 'name' | 'duration_minutes'>
+type TodayAppt   = { scheduled_at: string; service_id: string | null; staff_id: string | null; status: string }
+type StaffMember = { id: string; full_name: string }
+type StaffSvc    = { staff_id: string; service_id: string }
+type StaffSched  = { staff_id: string; day_of_week: number; start_time: string; end_time: string; is_working: boolean; break_start: string | null; break_end: string | null }
 
+interface Props {
+  entries:        QueueEntry[]
+  services:       Service[]
+  appointments?:  TodayAppt[]
+  staff?:         StaffMember[]
+  staffSchedules?: StaffSched[]
+  staffServices?: StaffSvc[]
+}
+
+/* ── Slot estimation helpers ──────────────────────────────── */
+function toMin(t: string) { const [h, m] = t.split(':').map(Number); return h * 60 + m }
+function padTime(t: number) { return `${String(Math.floor(t / 60)).padStart(2, '0')}:${String(t % 60).padStart(2, '0')}` }
+
+type SlotResult = { time: string; staffId: string | null } | null
+
+function estimateQueueSlots(
+  waiting:        QueueEntry[],
+  services:       Service[],
+  appointments:   TodayAppt[],
+  allStaff:       StaffMember[],
+  staffServices:  StaffSvc[],
+  staffSchedules: StaffSched[],
+): Map<string, SlotResult> {
+  const result  = new Map<string, SlotResult>()
+  const now     = new Date()
+  const nowMin  = now.getHours() * 60 + now.getMinutes()
+  const today   = now.getDay()
+
+  // Real appointment blocks for today
+  const real = appointments.map(a => {
+    const d   = new Date(a.scheduled_at)
+    const s   = d.getHours() * 60 + d.getMinutes()
+    const dur = services.find(sv => sv.id === a.service_id)?.duration_minutes ?? 30
+    return { staffId: a.staff_id, s, e: s + dur }
+  })
+
+  // Virtual blocks from queue entries already assigned in this run
+  const virtual: { staffId: string; s: number; e: number }[] = []
+
+  for (const entry of waiting) {
+    const dur = services.find(sv => sv.id === entry.service_id)?.duration_minutes ?? 30
+
+    // Eligible staff: those who offer the service, or all staff if no service
+    const eligibleIds = entry.service_id
+      ? staffServices.filter(ss => ss.service_id === entry.service_id).map(ss => ss.staff_id)
+      : allStaff.map(s => s.id)
+
+    let best: { t: number; staffId: string } | null = null
+
+    for (const sid of eligibleIds) {
+      const sched = staffSchedules.find(sc => sc.staff_id === sid && sc.day_of_week === today)
+      if (!sched || !sched.is_working) continue
+
+      const dayStart = toMin(sched.start_time)
+      const dayEnd   = toMin(sched.end_time)
+      const brkS     = sched.break_start ? toMin(sched.break_start) : null
+      const brkE     = sched.break_end   ? toMin(sched.break_end)   : null
+
+      // Start from now (rounded up to next 30-min boundary)
+      const startFrom = Math.max(nowMin, dayStart)
+      const rounded   = Math.ceil(startFrom / 30) * 30
+
+      for (let t = rounded; t + dur <= dayEnd; t += 30) {
+        if (brkS !== null && brkE !== null && t < brkE && t + dur > brkS) continue
+        if (real.some(b => b.staffId === sid && t < b.e && t + dur > b.s)) continue
+        if (virtual.some(v => v.staffId === sid && t < v.e && t + dur > v.s)) continue
+
+        if (!best || t < best.t) best = { t, staffId: sid }
+        break
+      }
+    }
+
+    if (best) {
+      result.set(entry.id, { time: padTime(best.t), staffId: best.staffId })
+      virtual.push({ staffId: best.staffId, s: best.t, e: best.t + dur })
+    } else {
+      result.set(entry.id, null)
+    }
+  }
+
+  return result
+}
+
+/* ── Status config ────────────────────────────────────────── */
 const STATUS_CONFIG: Record<QueueStatus, { label: string; className: string }> = {
   esperando:   { label: 'Esperando',   className: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
   en_atencion: { label: 'En atención', className: 'bg-[var(--ds-accent-bg)] text-[var(--ds-accent)] border-[var(--ds-accent-line)]' },
@@ -21,29 +110,34 @@ const STATUS_CONFIG: Record<QueueStatus, { label: string; className: string }> =
   cancelado:   { label: 'Cancelado',   className: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20' },
 }
 
-const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm focus:outline-none focus:border-[var(--ds-accent)] transition-colors'
+const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-[var(--bg-elevated)] text-[var(--text-primary)] px-3 text-sm focus:outline-none focus:border-[var(--ds-accent)] transition-colors [color-scheme:dark]'
 
-interface Props { entries: QueueEntry[]; services: Service[] }
-
-export function QueueView({ entries, services }: Props) {
+/* ── Main view ────────────────────────────────────────────── */
+export function QueueView({ entries, services, appointments = [], staff = [], staffSchedules = [], staffServices = [] }: Props) {
   const [showForm, setShowForm] = useState(false)
 
-  const waiting    = entries.filter((e) => e.status === 'esperando').sort((a, b) => a.position - b.position)
-  const inProgress = entries.filter((e) => e.status === 'en_atencion')
-  const done       = entries.filter((e) => e.status === 'completado' || e.status === 'cancelado')
+  const waiting    = entries.filter(e => e.status === 'esperando').sort((a, b) => a.position - b.position)
+  const inProgress = entries.filter(e => e.status === 'en_atencion')
+  const done       = entries.filter(e => e.status === 'completado' || e.status === 'cancelado')
     .sort((a, b) => b.arrived_at.localeCompare(a.arrived_at)).slice(0, 10)
+
+  // Compute estimated slots for all waiting entries
+  const slots = estimateQueueSlots(waiting, services, appointments, staff, staffServices, staffSchedules)
+
+  const todayStr = new Date().toISOString().slice(0, 10)
 
   return (
     <div className="space-y-6">
+
       {/* KPIs */}
       <div className="grid grid-cols-3 gap-4">
         {[
-          { label: 'En espera',   value: waiting.length,    color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
-          { label: 'En atención', value: inProgress.length, color: 'text-[var(--ds-accent)] bg-[var(--ds-accent-bg)] border-[var(--ds-accent-line)]' },
-          { label: 'Completados', value: entries.filter((e) => e.status === 'completado').length, color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
+          { label: 'En espera',   value: waiting.length,    color: 'text-amber-400' },
+          { label: 'En atención', value: inProgress.length, color: 'text-[var(--ds-accent)]' },
+          { label: 'Completados', value: entries.filter(e => e.status === 'completado').length, color: 'text-emerald-400' },
         ].map(({ label, value, color }) => (
           <div key={label} className="rounded-2xl border border-white/10 bg-white/5 p-5 text-center">
-            <p className={`text-4xl font-bold ${color.split(' ')[0]}`}>{value}</p>
+            <p className={`text-4xl font-bold ${color}`}>{value}</p>
             <p className="text-xs text-muted-foreground mt-1">{label}</p>
           </div>
         ))}
@@ -51,7 +145,8 @@ export function QueueView({ entries, services }: Props) {
 
       <div className="flex justify-end">
         {!showForm && (
-          <Button onClick={() => setShowForm(true)} className="bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] shadow-[var(--shadow-accent)] gap-2">
+          <Button onClick={() => setShowForm(true)}
+            className="bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] shadow-[var(--shadow-accent)] gap-2">
             <Plus className="w-4 h-4" /> Agregar a la fila
           </Button>
         )}
@@ -65,7 +160,7 @@ export function QueueView({ entries, services }: Props) {
           <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-2">
             <Clock className="w-3.5 h-3.5 text-[var(--ds-accent)]" /> En atención
           </h2>
-          {inProgress.map((entry) => <QueueCard key={entry.id} entry={entry} services={services} />)}
+          {inProgress.map(entry => <QueueCard key={entry.id} entry={entry} services={services} todayStr={todayStr} />)}
         </section>
       )}
 
@@ -83,7 +178,15 @@ export function QueueView({ entries, services }: Props) {
             <p className="text-sm text-muted-foreground mt-1">Agrega clientes con el botón de arriba</p>
           </div>
         ) : (
-          waiting.map((entry) => <QueueCard key={entry.id} entry={entry} services={services} />)
+          waiting.map(entry => (
+            <QueueCard
+              key={entry.id}
+              entry={entry}
+              services={services}
+              estimatedSlot={slots.get(entry.id)}
+              todayStr={todayStr}
+            />
+          ))
         )}
       </section>
 
@@ -91,27 +194,52 @@ export function QueueView({ entries, services }: Props) {
       {done.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest">Historial reciente</h2>
-          {done.map((entry) => <QueueCard key={entry.id} entry={entry} services={services} />)}
+          {done.map(entry => <QueueCard key={entry.id} entry={entry} services={services} todayStr={todayStr} />)}
         </section>
       )}
     </div>
   )
 }
 
-function QueueCard({ entry, services }: { entry: QueueEntry; services: Service[] }) {
+/* ── Queue card ───────────────────────────────────────────── */
+function QueueCard({
+  entry, services, estimatedSlot, todayStr,
+}: {
+  entry:          QueueEntry
+  services:       Service[]
+  estimatedSlot?: SlotResult
+  todayStr:       string
+}) {
   const [isPending, startTransition] = useTransition()
 
-  const service = services.find((s) => s.id === entry.service_id)
+  const service = services.find(s => s.id === entry.service_id)
   const isDone  = entry.status === 'completado' || entry.status === 'cancelado'
   const time    = format(parseISO(entry.arrived_at), 'HH:mm', { locale: es })
   const config  = STATUS_CONFIG[entry.status]
 
   function advance() {
-    const next: QueueStatus = entry.status === 'esperando' ? 'en_atencion' : 'completado'
-    startTransition(async () => {
-      const result = await updateQueueStatus(entry.id, next)
-      if (result?.error) toast.error(result.error)
-    })
+    if (entry.status === 'esperando') {
+      const slot = estimatedSlot
+      const scheduledAt = slot
+        ? `${todayStr}T${slot.time}:00`
+        : `${todayStr}T${new Date().toTimeString().slice(0, 5)}:00`
+
+      startTransition(async () => {
+        const result = await acceptQueueEntry(
+          entry.id,
+          entry.service_id,
+          slot?.staffId ?? null,
+          scheduledAt,
+        )
+        if (result?.error) toast.error(result.error)
+        else toast.success('Turno aceptado y horario bloqueado en la agenda')
+      })
+    } else {
+      startTransition(async () => {
+        const result = await updateQueueStatus(entry.id, 'completado')
+        if (result?.error) toast.error(result.error)
+      })
+    }
   }
 
   function cancel() {
@@ -130,15 +258,15 @@ function QueueCard({ entry, services }: { entry: QueueEntry; services: Service[]
 
   return (
     <div className={`rounded-2xl border border-white/10 bg-white/5 p-4 transition-all ${isDone ? 'opacity-50' : 'hover:border-[var(--ds-accent-line)]'}`}>
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex items-start gap-3 flex-1 min-w-0">
           {!isDone && (
-            <div className="flex items-center justify-center w-9 h-9 rounded-full bg-[var(--ds-accent-bg)] border border-[var(--ds-accent-line)] shrink-0">
+            <div className="flex items-center justify-center w-9 h-9 rounded-full bg-[var(--ds-accent-bg)] border border-[var(--ds-accent-line)] shrink-0 mt-0.5">
               <span className="text-sm font-bold text-[var(--ds-accent)]">#{entry.position}</span>
             </div>
           )}
-          <div>
-            <div className="flex items-center gap-2 mb-0.5">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 mb-1 flex-wrap">
               <p className="font-medium text-sm">{entry.customer_name}</p>
               <span className={`text-xs px-2 py-0.5 rounded-full border ${config.className}`}>{config.label}</span>
             </div>
@@ -146,16 +274,33 @@ function QueueCard({ entry, services }: { entry: QueueEntry; services: Service[]
               {service?.name ?? 'Sin servicio'} · Llegó a las {time}
             </p>
             {entry.phone && <p className="text-xs text-muted-foreground">{entry.phone}</p>}
+
+            {/* Estimated slot — only for waiting entries */}
+            {entry.status === 'esperando' && (
+              <div className={`mt-2 inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg font-medium ${
+                estimatedSlot
+                  ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                  : 'bg-zinc-500/10 text-zinc-400 border border-zinc-500/20'
+              }`}>
+                <CalendarClock className="w-3 h-3" />
+                {estimatedSlot
+                  ? `Disponible a las ${estimatedSlot.time}`
+                  : 'Sin horario disponible hoy'}
+              </div>
+            )}
           </div>
         </div>
 
+        {/* Actions */}
         <div className="flex items-center gap-1.5 shrink-0">
           {!isDone ? (
             <>
               <Button size="sm" onClick={advance} disabled={isPending}
                 className="bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] text-xs gap-1">
                 <CheckCircle2 className="w-3 h-3" />
-                {entry.status === 'esperando' ? 'Atender' : 'Completar'}
+                {entry.status === 'esperando'
+                  ? (estimatedSlot ? `Atender a las ${estimatedSlot.time}` : 'Atender ahora')
+                  : 'Completar'}
               </Button>
               <Button size="sm" variant="outline" onClick={cancel} disabled={isPending}
                 className="border-white/10 hover:bg-white/5 text-muted-foreground">
@@ -174,6 +319,7 @@ function QueueCard({ entry, services }: { entry: QueueEntry; services: Service[]
   )
 }
 
+/* ── Queue form ───────────────────────────────────────────── */
 function QueueForm({ services, onClose }: { services: Service[]; onClose: () => void }) {
   const [isPending, startTransition] = useTransition()
 
@@ -182,7 +328,7 @@ function QueueForm({ services, onClose }: { services: Service[]; onClose: () => 
     const formData = new FormData(e.currentTarget)
     startTransition(async () => {
       const result = await addToQueue(formData)
-      if (result?.error) { toast.error(result.error) }
+      if (result?.error) toast.error(result.error)
       else { toast.success('Turno agregado'); onClose() }
     })
   }
@@ -192,7 +338,8 @@ function QueueForm({ services, onClose }: { services: Service[]; onClose: () => 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="flex items-center justify-between">
           <p className="font-semibold">Agregar a la fila</p>
-          <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
+          <button type="button" onClick={onClose}
+            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -204,19 +351,22 @@ function QueueForm({ services, onClose }: { services: Service[]; onClose: () => 
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="phone" className="text-xs text-muted-foreground">Teléfono</Label>
-            <Input id="phone" name="phone" placeholder="555-0000" className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]" />
+            <Input id="phone" name="phone" placeholder="555-0000"
+              className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]" />
           </div>
           <div className="sm:col-span-2 space-y-1.5">
             <Label htmlFor="service_id" className="text-xs text-muted-foreground">Servicio</Label>
             <select id="service_id" name="service_id" className={selectClass}>
               <option value="">Sin especificar</option>
-              {services.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.duration_minutes} min</option>)}
+              {services.map(s => <option key={s.id} value={s.id}>{s.name} · {s.duration_minutes} min</option>)}
             </select>
           </div>
         </div>
         <div className="flex gap-2 pt-2 border-t border-white/10">
-          <Button type="button" variant="outline" onClick={onClose} disabled={isPending} className="flex-1 border-white/10 hover:bg-white/5">Cancelar</Button>
-          <Button type="submit" disabled={isPending} className="flex-1 bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] shadow-[var(--shadow-accent)]">
+          <Button type="button" variant="outline" onClick={onClose} disabled={isPending}
+            className="flex-1 border-white/10 hover:bg-white/5">Cancelar</Button>
+          <Button type="submit" disabled={isPending}
+            className="flex-1 bg-[var(--ds-accent)] hover:bg-[var(--ds-accent-2)] text-[var(--ds-accent-fg)] shadow-[var(--shadow-accent)]">
             {isPending ? 'Agregando...' : 'Agregar turno'}
           </Button>
         </div>
@@ -224,4 +374,3 @@ function QueueForm({ services, onClose }: { services: Service[]; onClose: () => 
     </div>
   )
 }
-

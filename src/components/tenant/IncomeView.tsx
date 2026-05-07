@@ -25,7 +25,7 @@ const PAYMENT_COLORS: Record<PaymentMethod, string>             = {
 
 type Period = 'hoy' | 'semana' | 'mes' | 'todo'
 
-const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-white/5 px-3 text-sm focus:outline-none focus:border-[var(--ds-accent)] transition-colors'
+const selectClass = 'flex h-9 w-full rounded-xl border border-white/10 bg-[var(--bg-elevated)] text-[var(--text-primary)] px-3 text-sm focus:outline-none focus:border-[var(--ds-accent)] transition-colors [color-scheme:dark]'
 
 interface Props { records: IncomeRecord[]; services: Service[]; customers: Customer[] }
 
@@ -100,7 +100,7 @@ export function IncomeView({ records, services, customers }: Props) {
           </div>
           <p className="font-medium">Sin ingresos registrados</p>
           <p className="text-sm text-muted-foreground mt-1">
-            {period !== 'todo' ? 'Prueba cambiar el perÃ­odo de tiempo' : 'Registra tu primer ingreso'}
+            {period !== 'todo' ? 'Prueba cambiar el período de tiempo' : 'Registra tu primer ingreso'}
           </p>
         </div>
       ) : (
@@ -131,7 +131,7 @@ function IncomeRow({ record, services, customers }: { record: IncomeRecord; serv
   const colors   = PAYMENT_COLORS[method] ?? PAYMENT_COLORS.efectivo
 
   function handleDelete() {
-    if (!confirm('Â¿Eliminar este registro?')) return
+    if (!confirm('¿Eliminar este registro?')) return
     startTransition(async () => {
       const result = await deleteIncomeRecord(record.id)
       if (result?.error) toast.error(result.error)
@@ -148,7 +148,7 @@ function IncomeRow({ record, services, customers }: { record: IncomeRecord; serv
         <div>
           <p className="text-sm font-medium">{service?.name ?? 'Sin servicio'}</p>
           <p className="text-xs text-muted-foreground">
-            {customer?.full_name ?? 'Sin cliente'} Â· {format(parseISO(record.recorded_at), "d MMM, HH:mm", { locale: es })}
+            {customer?.full_name ?? 'Sin cliente'} · {format(parseISO(record.recorded_at), "d MMM, HH:mm", { locale: es })}
           </p>
           {record.notes && <p className="text-xs text-muted-foreground mt-0.5">{record.notes}</p>}
         </div>
@@ -196,7 +196,7 @@ function IncomeForm({ services, customers, onClose }: { services: Service[]; cus
               className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="payment_method" className="text-xs text-muted-foreground">MÃ©todo de pago</Label>
+            <Label htmlFor="payment_method" className="text-xs text-muted-foreground">Método de pago</Label>
             <select id="payment_method" name="payment_method" className={selectClass}>
               <option value="efectivo">Efectivo</option>
               <option value="transferencia">Transferencia</option>

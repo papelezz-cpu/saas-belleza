@@ -23,6 +23,8 @@
    ================================================================ */
 :root,
 [data-theme="barbershop"] {
+  color-scheme: dark;
+
   /* Canvas */
   --bg-primary:    #0A0A0A;
   --bg-surface:    #111111;
@@ -301,6 +303,7 @@
   border-radius: 9px; box-shadow: var(--shadow-sm);
   color: var(--text-primary); font-size: 14px; font-family: inherit;
   transition: box-shadow .15s; -webkit-appearance: none;
+  color-scheme: inherit;
 }
 .field-input:focus {
   outline: none;
@@ -308,6 +311,11 @@
 }
 .field-input::placeholder { color: var(--text-faint); }
 .field-input:disabled { opacity: .45; cursor: not-allowed; }
+
+select.field-input option {
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+}
 
 /* ================================================================
    BADGES — status indicators

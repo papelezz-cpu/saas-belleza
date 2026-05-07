@@ -32,7 +32,7 @@ const STATUS_CONFIG: Record<AppointmentStatus, { label: string; badge: string; d
 function dayLabel(iso: string) {
   const d = parseISO(iso)
   if (isToday(d))    return 'Hoy'
-  if (isTomorrow(d)) return 'MaÃ±ana'
+  if (isTomorrow(d)) return 'Mañana'
   return format(d, "EEE d MMM", { locale: es })
 }
 
@@ -65,9 +65,9 @@ export function SolicitudesView({ appointments, customers, services, bookingMode
         <div className="p-4 rounded-2xl bg-white/5 mb-4">
           <Globe className="w-8 h-8 text-muted-foreground" />
         </div>
-        <p className="font-medium">Sin reservas en lÃ­nea aÃºn</p>
+        <p className="font-medium">Sin reservas en línea aún</p>
         <p className="text-sm text-muted-foreground mt-1 max-w-xs">
-          Cuando los clientes reserven desde tu pÃ¡gina pÃºblica aparecerÃ¡n aquÃ­ con todos sus detalles
+          Cuando los clientes reserven desde tu página pública aparecerán aquí con todos sus detalles
         </p>
       </div>
     )
@@ -83,7 +83,7 @@ export function SolicitudesView({ appointments, customers, services, bookingMode
           <p className="text-3xl font-bold">{total}</p>
         </div>
         <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
-          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">PrÃ³ximas</p>
+          <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Próximas</p>
           <p className="text-3xl font-bold text-emerald-400">{upcoming}</p>
           <p className="text-xs text-muted-foreground mt-1">sin cancelar</p>
         </div>
@@ -91,7 +91,7 @@ export function SolicitudesView({ appointments, customers, services, bookingMode
           <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
             <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">Pendientes</p>
             <p className={`text-3xl font-bold ${pending > 0 ? 'text-amber-400' : ''}`}>{pending}</p>
-            {pending > 0 && <p className="text-xs text-amber-400 mt-1">requieren aprobaciÃ³n</p>}
+            {pending > 0 && <p className="text-xs text-amber-400 mt-1">requieren aprobación</p>}
           </div>
         )}
         <div className="rounded-2xl border border-white/10 bg-white/5 p-4">
@@ -243,7 +243,7 @@ function SolicitudRow({
             </span>
           </div>
 
-          {/* CuÃ¡ndo se solicitÃ³ */}
+          {/* Cuándo se solicitó */}
           <div className="w-28 shrink-0 text-right hidden lg:block">
             <span className="text-xs text-muted-foreground" title={format(created, "d MMM yyyy HH:mm", { locale: es })}>
               {formatDistanceToNow(created, { locale: es, addSuffix: true })}
@@ -336,7 +336,7 @@ function SolicitudRow({
             </div>
           </div>
 
-          {/* Acciones â€” solo si estÃ¡ pendiente y el modo es manual */}
+          {/* Acciones — solo si está pendiente y el modo es manual */}
           {appointment.status === 'pendiente' && bookingMode === 'manual' && (
             <div className="flex gap-2 p-4 border-t border-white/8">
               <Button onClick={() => handle('confirmada')} disabled={isPending}
