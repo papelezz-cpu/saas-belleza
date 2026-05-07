@@ -84,17 +84,13 @@ export default async function DashboardPage() {
                 <span style={{ color: 'var(--warn)' }}>{pendingWeb} pendiente{pendingWeb !== 1 ? 's' : ''}</span>
               </Link>
             )}
-            <Link href="/dashboard/agenda?open=1" className="btn btn-primary"
-              style={{
-                gap: 10, paddingLeft: 14, paddingRight: 18,
-                height: 38, fontSize: 13, fontWeight: 700, letterSpacing: '.01em',
-              }}>
+            <Link href="/dashboard/agenda?open=1" className="btn-primary">
               <span style={{
-                width: 22, height: 22, borderRadius: '50%',
+                width: 20, height: 20, borderRadius: '50%',
                 background: 'rgba(0,0,0,.18)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
               }}>
-                <Plus style={{ width: 13, height: 13 }} />
+                <Plus style={{ width: 12, height: 12 }} />
               </span>
               Nueva cita
             </Link>
