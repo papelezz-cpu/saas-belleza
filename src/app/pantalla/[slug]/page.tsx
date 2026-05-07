@@ -1,26 +1,16 @@
 import { notFound } from 'next/navigation'
-import { createClient as createAnonClient } from '@supabase/supabase-js'
 import { createServiceClient } from '@/lib/supabase/service'
-import type { Database } from '@/lib/supabase/types'
 import { QueueDisplay } from '@/components/public/QueueDisplay'
 
 interface Props {
   params: Promise<{ slug: string }>
 }
 
-function createPublicClient() {
-  return createAnonClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  )
-}
-
 export default async function PantallaPage({ params }: Props) {
-  const { slug }    = await params
-  const anon        = createPublicClient()
-  const service     = createServiceClient()
+  const { slug } = await params
+  const db       = createServiceClient()
 
-  const { data: tenant } = await anon
+  const { data: tenant } = await db
     .from('tenants')
     .select('id, name, brand_color, business_type')
     .eq('slug', slug)
@@ -29,8 +19,7 @@ export default async function PantallaPage({ params }: Props) {
 
   if (!tenant) notFound()
 
-  // Verificar módulo activo con service client (bypassa RLS)
-  const { data: mod } = await service
+  const { data: mod } = await db
     .from('tenant_modules')
     .select('is_active')
     .eq('tenant_id', tenant.id)
@@ -42,13 +31,13 @@ export default async function PantallaPage({ params }: Props) {
   const today = new Date().toISOString().slice(0, 10)
 
   const [{ data: entries }, { data: services }] = await Promise.all([
-    anon.from('queue_entries')
+    db.from('queue_entries')
       .select('id, customer_name, phone, service_id, position, status, arrived_at')
       .eq('tenant_id', tenant.id)
       .gte('arrived_at', today)
       .in('status', ['esperando', 'en_atencion'])
       .order('position'),
-    anon.from('services')
+    db.from('services')
       .select('id, name, duration_minutes')
       .eq('tenant_id', tenant.id)
       .eq('is_active', true),
