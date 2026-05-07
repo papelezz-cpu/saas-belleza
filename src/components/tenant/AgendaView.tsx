@@ -496,9 +496,37 @@ function WeekView({ weekStart, weekDays, appointments, services, customers, sele
   )
 }
 
-/* ─── Day Grid ────────────────────────────────────────────────── */
+/* ─── Day Grid helpers ────────────────────────────────────────── */
 const HOURS = Array.from({ length: 13 }, (_, i) => 8 + i) // 8–20
 
+/** Asigna columna a cada cita para evitar solapamiento visual */
+function computeApptLayout(appts: { startMin: number; endMin: number }[]) {
+  const n = appts.length
+  if (n === 0) return []
+
+  const order    = [...Array(n).keys()].sort((a, b) => appts[a].startMin - appts[b].startMin)
+  const assigned = new Array<number>(n).fill(-1)
+  const colEnds: number[] = []
+
+  for (const i of order) {
+    let col = 0
+    while (col < colEnds.length && colEnds[col] > appts[i].startMin) col++
+    assigned[i] = col
+    if (col >= colEnds.length) colEnds.push(appts[i].endMin)
+    else colEnds[col] = appts[i].endMin
+  }
+
+  return Array.from({ length: n }, (_, i) => {
+    let maxCol = assigned[i]
+    for (let j = 0; j < n; j++) {
+      if (appts[i].startMin < appts[j].endMin && appts[j].startMin < appts[i].endMin)
+        maxCol = Math.max(maxCol, assigned[j])
+    }
+    return { col: assigned[i], totalCols: maxCol + 1 }
+  })
+}
+
+/* ─── Day Grid ────────────────────────────────────────────────── */
 function DayGrid({ date, appointments, customers, services, staff }: {
   date: Date; appointments: Appointment[]; customers: Customer[]; services: Service[]; staff: StaffRow[]
 }) {
@@ -515,6 +543,16 @@ function DayGrid({ date, appointments, customers, services, staff }: {
       </div>
     )
   }
+
+  // Pre-compute layout para evitar solapamiento visual
+  const apptMeta = appointments.map(a => {
+    const svc   = services.find(s => s.id === a.service_id)
+    const start = parseISO(a.scheduled_at)
+    const startMin = start.getHours() * 60 + start.getMinutes()
+    const dur   = svc?.duration_minutes ?? 30
+    return { startMin, endMin: startMin + dur }
+  })
+  const layout = computeApptLayout(apptMeta)
 
   return (
     <div className="ui-card overflow-hidden">
@@ -549,18 +587,23 @@ function DayGrid({ date, appointments, customers, services, staff }: {
             )
           })()}
 
-          {/* Appointments */}
-          {appointments.map(a => {
-            const svc   = services.find(s => s.id === a.service_id)
-            const cust  = customers.find(c => c.id === a.customer_id)
+          {/* Appointments — posicionados en columnas para evitar solapamiento */}
+          {appointments.map((a, idx) => {
+            const svc    = services.find(s => s.id === a.service_id)
+            const cust   = customers.find(c => c.id === a.customer_id)
             const staffM = staff.find(s => s.id === a.staff_id)
-            const start = parseISO(a.scheduled_at)
-            const dur   = svc?.duration_minutes ?? 30
-            const topH  = (start.getHours() - 8) + start.getMinutes() / 60
-            const top   = topH * SLOT_H
+            const start  = parseISO(a.scheduled_at)
+            const dur    = svc?.duration_minutes ?? 30
+            const topH   = (start.getHours() - 8) + start.getMinutes() / 60
+            const top    = topH * SLOT_H
             const height = Math.max((dur / 60) * SLOT_H - 2, 24)
-            const sc    = SC[a.status]
+            const sc     = SC[a.status]
             const compact = height < 44
+
+            const { col, totalCols } = layout[idx]
+            const colW = 100 / totalCols
+            const leftPct  = col * colW
+            const widthPct = colW
 
             const bgMap: Record<AppointmentStatus, string> = {
               pendiente:  'bg-amber-500/8 border-l-amber-400',
@@ -572,8 +615,12 @@ function DayGrid({ date, appointments, customers, services, staff }: {
 
             return (
               <div key={a.id}
-                className={cn('absolute left-1 right-1 rounded-r-lg overflow-hidden border-l-2 border-[#27272a] px-2 cursor-default', bg)}
-                style={{ top: top + 1, height }}
+                className={cn('absolute rounded-r-lg overflow-hidden border-l-2 border-[#27272a] px-2 cursor-default', bg)}
+                style={{
+                  top: top + 1, height,
+                  left: `calc(${leftPct}% + 2px)`,
+                  width: `calc(${widthPct}% - 4px)`,
+                }}
               >
                 <div className="flex items-start justify-between gap-1 h-full py-1">
                   <div className="min-w-0">
