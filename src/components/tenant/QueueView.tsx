@@ -16,7 +16,7 @@ type Service    = Pick<Database['public']['Tables']['services']['Row'], 'id' | '
 
 const STATUS_CONFIG: Record<QueueStatus, { label: string; className: string }> = {
   esperando:   { label: 'Esperando',   className: 'bg-amber-500/10 text-amber-400 border-amber-500/20' },
-  en_atencion: { label: 'En atenciÃ³n', className: 'bg-[var(--ds-accent-bg)] text-[var(--ds-accent)] border-[var(--ds-accent-line)]' },
+  en_atencion: { label: 'En atención', className: 'bg-[var(--ds-accent-bg)] text-[var(--ds-accent)] border-[var(--ds-accent-line)]' },
   completado:  { label: 'Completado',  className: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20' },
   cancelado:   { label: 'Cancelado',   className: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20' },
 }
@@ -39,7 +39,7 @@ export function QueueView({ entries, services }: Props) {
       <div className="grid grid-cols-3 gap-4">
         {[
           { label: 'En espera',   value: waiting.length,    color: 'text-amber-400 bg-amber-500/10 border-amber-500/20' },
-          { label: 'En atenciÃ³n', value: inProgress.length, color: 'text-[var(--ds-accent)] bg-[var(--ds-accent-bg)] border-[var(--ds-accent-line)]' },
+          { label: 'En atención', value: inProgress.length, color: 'text-[var(--ds-accent)] bg-[var(--ds-accent-bg)] border-[var(--ds-accent-line)]' },
           { label: 'Completados', value: entries.filter((e) => e.status === 'completado').length, color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20' },
         ].map(({ label, value, color }) => (
           <div key={label} className="rounded-2xl border border-white/10 bg-white/5 p-5 text-center">
@@ -59,11 +59,11 @@ export function QueueView({ entries, services }: Props) {
 
       {showForm && <QueueForm services={services} onClose={() => setShowForm(false)} />}
 
-      {/* En atenciÃ³n */}
+      {/* En atención */}
       {inProgress.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-widest flex items-center gap-2">
-            <Clock className="w-3.5 h-3.5 text-[var(--ds-accent)]" /> En atenciÃ³n
+            <Clock className="w-3.5 h-3.5 text-[var(--ds-accent)]" /> En atención
           </h2>
           {inProgress.map((entry) => <QueueCard key={entry.id} entry={entry} services={services} />)}
         </section>
@@ -79,8 +79,8 @@ export function QueueView({ entries, services }: Props) {
             <div className="p-4 rounded-2xl bg-white/5 mb-3">
               <Users className="w-7 h-7 text-muted-foreground" />
             </div>
-            <p className="font-medium">La fila estÃ¡ vacÃ­a</p>
-            <p className="text-sm text-muted-foreground mt-1">Agrega clientes con el botÃ³n de arriba</p>
+            <p className="font-medium">La fila está vacía</p>
+            <p className="text-sm text-muted-foreground mt-1">Agrega clientes con el botón de arriba</p>
           </div>
         ) : (
           waiting.map((entry) => <QueueCard key={entry.id} entry={entry} services={services} />)
@@ -143,7 +143,7 @@ function QueueCard({ entry, services }: { entry: QueueEntry; services: Service[]
               <span className={`text-xs px-2 py-0.5 rounded-full border ${config.className}`}>{config.label}</span>
             </div>
             <p className="text-xs text-muted-foreground">
-              {service?.name ?? 'Sin servicio'} Â· LlegÃ³ a las {time}
+              {service?.name ?? 'Sin servicio'} · Llegó a las {time}
             </p>
             {entry.phone && <p className="text-xs text-muted-foreground">{entry.phone}</p>}
           </div>
@@ -203,14 +203,14 @@ function QueueForm({ services, onClose }: { services: Service[]; onClose: () => 
               className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]" />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="phone" className="text-xs text-muted-foreground">TelÃ©fono</Label>
+            <Label htmlFor="phone" className="text-xs text-muted-foreground">Teléfono</Label>
             <Input id="phone" name="phone" placeholder="555-0000" className="bg-white/5 border-white/10 focus:border-[var(--ds-accent)]" />
           </div>
           <div className="sm:col-span-2 space-y-1.5">
             <Label htmlFor="service_id" className="text-xs text-muted-foreground">Servicio</Label>
             <select id="service_id" name="service_id" className={selectClass}>
               <option value="">Sin especificar</option>
-              {services.map((s) => <option key={s.id} value={s.id}>{s.name} Â· {s.duration_minutes} min</option>)}
+              {services.map((s) => <option key={s.id} value={s.id}>{s.name} · {s.duration_minutes} min</option>)}
             </select>
           </div>
         </div>
