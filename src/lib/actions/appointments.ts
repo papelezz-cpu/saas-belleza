@@ -65,6 +65,68 @@ export async function deleteAppointment(appointmentId: string) {
   return { success: true }
 }
 
+export async function cancelAndFillFromQueue(
+  appointmentId: string,
+  scheduledAt:   string,
+  serviceId:     string | null,
+  staffId:       string | null,
+  queueEntryId:  string | null,
+) {
+  const user     = await requireTenantAdmin()
+  const supabase = await createClient()
+
+  const { error: cancelErr } = await supabase
+    .from('appointments').update({ status: 'cancelada' })
+    .eq('id', appointmentId).eq('tenant_id', user.tenantId!)
+  if (cancelErr) return { error: 'No se pudo cancelar la cita.' }
+
+  if (queueEntryId) {
+    const { data: entry } = await supabase
+      .from('queue_entries').select('*')
+      .eq('id', queueEntryId).eq('tenant_id', user.tenantId!).single()
+
+    if (entry) {
+      let customerId: string | null = null
+      if (entry.phone) {
+        const cleaned = entry.phone.replace(/\D/g, '')
+        const { data: ex } = await supabase.from('customers').select('id')
+          .eq('tenant_id', user.tenantId!)
+          .or(`phone.eq.${entry.phone},phone.eq.${cleaned}`).maybeSingle()
+        customerId = ex?.id ?? null
+        if (!customerId) {
+          const { data: cr } = await supabase.from('customers')
+            .insert({ tenant_id: user.tenantId!, full_name: entry.customer_name, phone: entry.phone })
+            .select('id').single()
+          customerId = cr?.id ?? null
+        }
+      } else {
+        const { data: cr } = await supabase.from('customers')
+          .insert({ tenant_id: user.tenantId!, full_name: entry.customer_name })
+          .select('id').single()
+        customerId = cr?.id ?? null
+      }
+
+      await supabase.from('appointments').insert({
+        tenant_id:    user.tenantId!,
+        customer_id:  customerId,
+        service_id:   entry.service_id ?? serviceId,
+        staff_id:     staffId,
+        scheduled_at: scheduledAt,
+        status:       'confirmada',
+        source:       'dashboard',
+      })
+
+      await supabase.from('queue_entries')
+        .update({ status: 'en_atencion' })
+        .eq('id', queueEntryId).eq('tenant_id', user.tenantId!)
+    }
+  }
+
+  revalidatePath('/dashboard/agenda')
+  revalidatePath('/dashboard/turnos')
+  return { success: true }
+}
+
 export async function createCustomerAndAppointment(formData: FormData) {
   const user = await requireTenantAdmin()
   const supabase = await createClient()

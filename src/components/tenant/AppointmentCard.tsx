@@ -29,12 +29,13 @@ const NEXT_STATUS: Partial<Record<AppointmentStatus, AppointmentStatus>> = {
 }
 
 interface Props {
-  appointment: Appointment
-  customer?:   Customer
-  service?:    Service
+  appointment:     Appointment
+  customer?:       Customer
+  service?:        Service
+  onCancelRequest?: (appointment: Appointment) => void
 }
 
-export function AppointmentCard({ appointment, customer, service }: Props) {
+export function AppointmentCard({ appointment, customer, service, onCancelRequest }: Props) {
   const [isPending, startTransition] = useTransition()
 
   const time       = format(parseISO(appointment.scheduled_at), 'HH:mm')
@@ -51,6 +52,10 @@ export function AppointmentCard({ appointment, customer, service }: Props) {
   }
 
   function handleCancel() {
+    if (onCancelRequest) {
+      onCancelRequest(appointment)
+      return
+    }
     startTransition(async () => {
       const result = await updateAppointmentStatus(appointment.id, 'cancelada')
       if (result?.error) toast.error(result.error)

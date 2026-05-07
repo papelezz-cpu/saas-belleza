@@ -6,6 +6,8 @@ export default async function AgendaPage() {
   const user     = await requireTenantAdmin()
   const supabase = await createClient()
 
+  const today = new Date().toISOString().slice(0, 10)
+
   const [
     { data: appointments },
     { data: publicAppointments },
@@ -13,6 +15,7 @@ export default async function AgendaPage() {
     { data: services },
     { data: staff },
     { data: tenant },
+    { data: queueEntries },
   ] = await Promise.all([
     supabase.from('appointments')
       .select('id,scheduled_at,status,notes,reminder_sent,customer_id,service_id,source,created_at,staff_id')
@@ -24,6 +27,10 @@ export default async function AgendaPage() {
     supabase.from('services').select('id,name,duration_minutes,price').eq('tenant_id', user.tenantId!).eq('is_active', true).order('name'),
     supabase.from('staff').select('*').eq('tenant_id', user.tenantId!).eq('is_active', true).order('full_name'),
     supabase.from('tenants').select('booking_mode').eq('id', user.tenantId!).single(),
+    supabase.from('queue_entries')
+      .select('id,customer_name,phone,service_id,position,status,arrived_at')
+      .eq('tenant_id', user.tenantId!).eq('status', 'esperando')
+      .gte('arrived_at', today).order('position'),
   ])
 
   return (
@@ -35,6 +42,7 @@ export default async function AgendaPage() {
         services={services ?? []}
         staff={staff ?? []}
         bookingMode={tenant?.booking_mode ?? 'auto'}
+        queueEntries={queueEntries ?? []}
       />
     </div>
   )

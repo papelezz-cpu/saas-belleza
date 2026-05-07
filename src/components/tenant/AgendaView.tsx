@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   format, startOfWeek, addDays, isSameDay, parseISO, isToday, addMinutes,
   startOfMonth, endOfMonth, isSameMonth,
@@ -8,11 +9,11 @@ import {
 import { es } from 'date-fns/locale'
 import {
   ChevronLeft, ChevronRight, Plus, CalendarDays, Globe,
-  Clock, DollarSign, CheckCircle2, XCircle, Trash2,
-  Users2, AlignLeft, Rows3, LayoutGrid, Phone, MoreHorizontal, Check,
+  Clock, XCircle, Users2, AlignLeft, Rows3, LayoutGrid, Check, Users,
+  Phone, CheckCircle2,
 } from 'lucide-react'
 import { AppointmentForm } from '@/components/tenant/AppointmentForm'
-import { updateAppointmentStatus, deleteAppointment } from '@/lib/actions/appointments'
+import { updateAppointmentStatus, deleteAppointment, cancelAndFillFromQueue } from '@/lib/actions/appointments'
 import { toast } from 'sonner'
 import type { Database, AppointmentStatus, StaffRow } from '@/lib/supabase/types'
 import { cn } from '@/lib/utils'
@@ -34,12 +35,18 @@ const NEXT: Partial<Record<AppointmentStatus, AppointmentStatus>> = { pendiente:
 
 type CalView = 'dia' | 'semana' | 'mes'
 
+type QueueEntry = { id: string; customer_name: string; phone: string | null; service_id: string | null; position: number; status: string; arrived_at: string }
+
 interface Props {
   appointments: Appointment[]; publicAppointments: PublicAppointment[]
   customers: Customer[]; services: Service[]; staff: StaffRow[]; bookingMode: string
+  queueEntries?: QueueEntry[]
 }
 
-export function AgendaView({ appointments, publicAppointments, customers, services, staff, bookingMode }: Props) {
+type CancelModal = { appt: Appointment; selectedQueueId: string | null }
+
+export function AgendaView({ appointments, publicAppointments, customers, services, staff, bookingMode, queueEntries = [] }: Props) {
+  const router                    = useRouter()
   const [tab, setTab]             = useState<'citas' | 'web'>('citas')
   const [calView, setCalView]     = useState<CalView>('semana')
   const [date, setDate]           = useState(new Date())
@@ -47,6 +54,33 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
   const [monthStart, setMonthStart] = useState(startOfMonth(new Date()))
   const [showForm, setShowForm]   = useState(false)
   const [staffFilter, setStaffFilter] = useState<string>('todos')
+  const [cancelModal, setCancelModal] = useState<CancelModal | null>(null)
+  const [isCancelling, startCancel]   = useTransition()
+
+  function openCancelModal(appt: Appointment) {
+    setCancelModal({ appt, selectedQueueId: null })
+  }
+
+  function closeCancelModal() {
+    setCancelModal(null)
+  }
+
+  function confirmCancel(fillQueueId: string | null) {
+    if (!cancelModal) return
+    const { appt } = cancelModal
+    startCancel(async () => {
+      const r = await cancelAndFillFromQueue(
+        appt.id, appt.scheduled_at, appt.service_id, appt.staff_id ?? null, fillQueueId,
+      )
+      if (r?.error) {
+        toast.error(r.error)
+      } else {
+        toast.success(fillQueueId ? 'Cita cancelada y horario asignado al cliente en espera' : 'Cita cancelada')
+        closeCancelModal()
+        router.refresh()
+      }
+    })
+  }
 
   const weekDays    = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
   const pendingWeb  = publicAppointments.filter(a => a.status === 'pendiente').length
@@ -58,6 +92,132 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
 
   return (
     <div className="space-y-4">
+
+      {/* ── Modal de cancelación ─────────────────────────────── */}
+      {cancelModal && (() => {
+        const { appt, selectedQueueId } = cancelModal
+        const cust = customers.find(c => c.id === appt.customer_id)
+        const svc  = services.find(s => s.id === appt.service_id)
+        const time = format(parseISO(appt.scheduled_at), 'HH:mm')
+        const compatible = queueEntries.filter(q =>
+          !q.service_id || !appt.service_id || q.service_id === appt.service_id
+        )
+        return (
+          <div style={{
+            position: 'fixed', inset: 0, background: 'rgba(0,0,0,.75)',
+            display: 'flex', alignItems: 'center', justifyContent: 'center',
+            zIndex: 9999, padding: 20,
+          }} onClick={e => { if (e.target === e.currentTarget) closeCancelModal() }}>
+            <div style={{
+              background: 'var(--bg-surface)', borderRadius: 18, padding: '28px 24px',
+              width: '100%', maxWidth: 440,
+              border: '1px solid var(--border-subtle)',
+              boxShadow: '0 24px 64px rgba(0,0,0,.6)',
+            }}>
+              {/* Header */}
+              <div style={{ marginBottom: 20 }}>
+                <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>
+                  Cancelar cita
+                </p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 10, background: 'var(--bg-elevated)' }}>
+                  <Clock style={{ width: 14, height: 14, color: 'var(--text-muted)', flexShrink: 0 }} />
+                  <div>
+                    <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
+                      {time} — {cust?.full_name ?? 'Cliente'}
+                    </p>
+                    {svc && <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>{svc.name} · {svc.duration_minutes} min</p>}
+                  </div>
+                </div>
+              </div>
+
+              {/* Queue options */}
+              {queueEntries.length > 0 ? (
+                <div style={{ marginBottom: 20 }}>
+                  <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 10 }}>
+                    <Users style={{ width: 12, height: 12, display: 'inline', marginRight: 5 }} />
+                    Clientes en espera — asignar este horario:
+                  </p>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200, overflowY: 'auto' }}>
+                    {queueEntries.map(q => {
+                      const qSvc = services.find(s => s.id === q.service_id)
+                      const sel  = selectedQueueId === q.id
+                      return (
+                        <button key={q.id} type="button"
+                          onClick={() => setCancelModal(m => m ? { ...m, selectedQueueId: sel ? null : q.id } : null)}
+                          style={{
+                            textAlign: 'left', padding: '10px 14px', borderRadius: 10,
+                            border: `1px solid ${sel ? 'var(--gold)' : 'var(--border-default)'}`,
+                            background: sel ? 'var(--gold-surface)' : 'var(--bg-elevated)',
+                            cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10,
+                            transition: 'all .15s',
+                          }}
+                        >
+                          <div style={{
+                            width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
+                            background: sel ? 'var(--gold)' : 'var(--bg-surface)',
+                            border: `1.5px solid ${sel ? 'var(--gold)' : 'var(--border-default)'}`,
+                            display: 'flex', alignItems: 'center', justifyContent: 'center',
+                          }}>
+                            <span style={{ fontSize: 10, fontWeight: 800, color: sel ? 'var(--gold-fg)' : 'var(--text-muted)' }}>
+                              {q.position}
+                            </span>
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>
+                              {q.customer_name}
+                            </p>
+                            <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                              {qSvc?.name ?? 'Sin servicio especificado'}
+                              {q.phone ? ` · ${q.phone}` : ''}
+                            </p>
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 20, fontStyle: 'italic' }}>
+                  No hay clientes en espera en el turno digital.
+                </p>
+              )}
+
+              {/* Actions */}
+              <div style={{ display: 'flex', gap: 10 }}>
+                <button type="button" onClick={closeCancelModal}
+                  style={{
+                    flex: 1, height: 42, borderRadius: 10, border: '1px solid var(--border-default)',
+                    background: 'var(--bg-elevated)', color: 'var(--text-secondary)',
+                    fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
+                  }}>
+                  Volver
+                </button>
+                {selectedQueueId ? (
+                  <button type="button" onClick={() => confirmCancel(selectedQueueId)} disabled={isCancelling}
+                    style={{
+                      flex: 2, height: 42, borderRadius: 10, border: 'none',
+                      background: 'var(--gold)', color: 'var(--gold-fg)',
+                      fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+                      opacity: isCancelling ? .6 : 1,
+                    }}>
+                    {isCancelling ? 'Procesando...' : 'Cancelar y asignar turno'}
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => confirmCancel(null)} disabled={isCancelling}
+                    style={{
+                      flex: 2, height: 42, borderRadius: 10, border: 'none',
+                      background: '#EF4444', color: '#FFFFFF',
+                      fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+                      opacity: isCancelling ? .6 : 1,
+                    }}>
+                    {isCancelling ? 'Cancelando...' : 'Solo cancelar cita'}
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        )
+      })()}
 
       {/* ── Toolbar ─────────────────────────────────────────── */}
       <div className="flex items-center justify-between flex-wrap gap-3">
@@ -154,6 +314,7 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
               onSelectDate={goToDay}
               onPrev={() => setWeekStart(addDays(weekStart, -7))}
               onNext={() => setWeekStart(addDays(weekStart, 7))}
+              onCancelClick={openCancelModal}
             />
           )}
 
@@ -251,10 +412,11 @@ function MonthView({ monthStart, appointments, onSelectDate, onPrev, onNext }: {
 }
 
 /* ─── Week View ───────────────────────────────────────────────── */
-function WeekView({ weekStart, weekDays, appointments, services, customers, selectedDate, onSelectDate, onPrev, onNext }: {
+function WeekView({ weekStart, weekDays, appointments, services, customers, selectedDate, onSelectDate, onPrev, onNext, onCancelClick }: {
   weekStart: Date; weekDays: Date[]; appointments: Appointment[]
   services: Service[]; customers: Customer[]; selectedDate: Date
   onSelectDate: (d: Date) => void; onPrev: () => void; onNext: () => void
+  onCancelClick: (appt: Appointment) => void
 }) {
   return (
     <div className="space-y-3">
@@ -314,7 +476,7 @@ function WeekView({ weekStart, weekDays, appointments, services, customers, sele
                 </div>
                 {dayAppts.map((a, i) => (
                   <AppointmentRow key={a.id} appt={a} customers={customers} services={services}
-                    isLast={i === dayAppts.length - 1} />
+                    isLast={i === dayAppts.length - 1} onCancelClick={onCancelClick} />
                 ))}
               </div>
             )
@@ -427,14 +589,15 @@ function DayGrid({ date, appointments, customers, services, staff }: {
 }
 
 /* ─── Appointment Row ─────────────────────────────────────────── */
-function AppointmentRow({ appt, customers, services, isLast }: {
+function AppointmentRow({ appt, customers, services, isLast, onCancelClick }: {
   appt: Appointment; customers: Customer[]; services: Service[]; isLast: boolean
+  onCancelClick: (appt: Appointment) => void
 }) {
   const [isPending, startTransition] = useTransition()
-  const cust = customers.find(c => c.id === appt.customer_id)
-  const svc  = services.find(s => s.id === appt.service_id)
-  const sc   = SC[appt.status]
-  const next = NEXT[appt.status]
+  const cust  = customers.find(c => c.id === appt.customer_id)
+  const svc   = services.find(s => s.id === appt.service_id)
+  const sc    = SC[appt.status]
+  const next  = NEXT[appt.status]
   const start = parseISO(appt.scheduled_at)
   const end   = svc ? addMinutes(start, svc.duration_minutes) : null
 
@@ -444,14 +607,6 @@ function AppointmentRow({ appt, customers, services, isLast }: {
       const r = await updateAppointmentStatus(appt.id, next)
       if (r?.error) toast.error(r.error)
       else toast.success(`Cita marcada como ${SC[next].label.toLowerCase()}`)
-    })
-  }
-
-  function cancel() {
-    if (!confirm('¿Cancelar esta cita?')) return
-    startTransition(async () => {
-      const r = await updateAppointmentStatus(appt.id, 'cancelada')
-      if (r?.error) toast.error(r.error)
     })
   }
 
@@ -482,7 +637,7 @@ function AppointmentRow({ appt, customers, services, isLast }: {
           </button>
         )}
         {appt.status !== 'cancelada' && appt.status !== 'completada' && (
-          <button onClick={cancel} disabled={isPending}
+          <button onClick={() => onCancelClick(appt)} disabled={isPending}
             className="btn-icon text-[#52525b] hover:text-red-400" title="Cancelar">
             <XCircle className="w-4 h-4" />
           </button>
