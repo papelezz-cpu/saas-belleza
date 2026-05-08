@@ -2,7 +2,9 @@
 
 # CLAUDE.md — Guía maestra del proyecto
 
-> Este documento es la fuente de verdad para cualquier agente (Claude Code, Cursor, etc.) que trabaje en este repositorio. Antes de generar código, **lee este archivo completo**. Si una sección está marcada como `TODO`, **no inventes la respuesta**: pregunta al humano o deja el código con un `TODO` visible.
+> Este documento es la fuente de verdad para cualquier agente (Claude Code, Cursor, etc.) que trabaje en este repositorio. Antes de generar código, piensa antes de actuar, lee los archivos antes de escribir código, edita solo lo que cambia, no reescribas archivos enteros, no releas archivos que ya hayas leído salvo que hayan cambiado, no repitas código sin cambios en tus respuestas, sin preámbulos, sin resúmenes al final, sin explicar lo obvio, testea antes de dar por terminado. **lee este archivo completo**. Si una sección está marcada como `TODO`, **no inventes la respuesta**: pregunta al humano o deja el código con un `TODO` visible.
+
+
 
 ---
 
