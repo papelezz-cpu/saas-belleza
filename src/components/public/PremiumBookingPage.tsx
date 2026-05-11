@@ -61,8 +61,12 @@ function computeSlots(dur: number, appts: ExistingAppt[], date: Date, svcs: Serv
   }
 
   const busy = appts
-    .filter(x => isSameDay(parseISO(x.scheduled_at), date) && (!sid || sid === 'auto' || x.staff_id === sid))
-    .map(x => { const d = parseISO(x.scheduled_at), s = d.getHours() * 60 + d.getMinutes(); return { s, e: s + (svcs.find(v => v.id === x.service_id)?.duration_minutes ?? 30) } })
+    .filter(x => {
+      const d = parseISO(x.scheduled_at)
+      return d.getUTCFullYear() === date.getFullYear() && d.getUTCMonth() === date.getMonth() && d.getUTCDate() === date.getDate() &&
+        (!sid || sid === 'auto' || x.staff_id === sid)
+    })
+    .map(x => { const d = parseISO(x.scheduled_at), s = d.getUTCHours() * 60 + d.getUTCMinutes(); return { s, e: s + (svcs.find(v => v.id === x.service_id)?.duration_minutes ?? 30) } })
 
   const out: string[] = []
   for (let t = dayStart; t + dur <= dayEnd; t += 30) {
@@ -212,7 +216,7 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
       fd.set('tenant_id', tenant.id); fd.set('service_id', svc.id)
       fd.set('staff_id', staffSid ?? 'auto')
       const [h, m] = perTimes[0].split(':').map(Number)
-      fd.set('scheduled_at', new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, m).toISOString())
+      fd.set('scheduled_at', new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), h, m)).toISOString())
       fd.set('name', name); fd.set('phone', phone); fd.set('email', email); fd.set('notes', notes)
       start(async () => {
         const res = await createPublicAppointment(fd)
@@ -231,12 +235,12 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
       if (bookingType === 'separate') {
         const t = perTimes[i]!
         const [h, m] = t.split(':').map(Number)
-        scheduledAt = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, m).toISOString()
+        scheduledAt = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), h, m)).toISOString()
         staffId = staffSid ?? 'auto'
       } else {
         const asgn = groupOption!.assignments[i]
         const [h, m] = asgn.time.split(':').map(Number)
-        scheduledAt = new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, m).toISOString()
+        scheduledAt = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), h, m)).toISOString()
         staffId = asgn.staffId
       }
       return { name: p.name, phone: p.phone, email: p.email, serviceId: svc?.id ?? '', staffId, scheduledAt }

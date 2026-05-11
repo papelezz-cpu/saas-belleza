@@ -1,4 +1,4 @@
-import { isSameDay, parseISO } from 'date-fns'
+import { parseISO } from 'date-fns'
 
 /* ── Internal helpers ─────────────────────────────────────── */
 function toMin(t: string): number { const [h, m] = t.split(':').map(Number); return h * 60 + m }
@@ -40,10 +40,14 @@ function staffAvailableSlots(
   const breakEnd   = sched.break_end   ? toMin(sched.break_end)   : null
 
   const busy = appts
-    .filter(x => isSameDay(parseISO(x.scheduled_at), date) && x.staff_id === staffId)
+    .filter(x => {
+      const d = parseISO(x.scheduled_at)
+      return d.getUTCFullYear() === date.getFullYear() && d.getUTCMonth() === date.getMonth() && d.getUTCDate() === date.getDate() &&
+        x.staff_id === staffId
+    })
     .map(x => {
       const d = parseISO(x.scheduled_at)
-      const s = d.getHours() * 60 + d.getMinutes()
+      const s = d.getUTCHours() * 60 + d.getUTCMinutes()
       return { s, e: s + (svcs.find(v => v.id === x.service_id)?.duration_minutes ?? 30) }
     })
 
