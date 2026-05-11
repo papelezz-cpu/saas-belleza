@@ -210,17 +210,16 @@ export async function createPublicAppointment(formData: FormData) {
   return { success: true, status }
 }
 
-type PersonPayload = { name: string; phone: string; email: string; staffId: string; scheduledAt: string }
+type PersonPayload = { name: string; phone: string; email: string; staffId: string; scheduledAt: string; serviceId: string }
 
 export async function createGroupBooking(formData: FormData) {
   const supabase     = createPublicClient()
   const tenantId     = formData.get('tenant_id')  as string
-  const serviceId    = formData.get('service_id') as string
   const groupId      = formData.get('group_id')   as string
   const personsRaw   = formData.get('persons')    as string
   const persons: PersonPayload[] = JSON.parse(personsRaw)
 
-  if (!tenantId || !serviceId || !groupId || !persons?.length)
+  if (!tenantId || !groupId || !persons?.length)
     return { error: 'Datos incompletos.' }
 
   const { data: tenant } = await supabase.from('tenants').select('booking_mode').eq('id', tenantId).single()
@@ -254,7 +253,7 @@ export async function createGroupBooking(formData: FormData) {
 
     inserts.push({
       tenant_id:        tenantId,
-      service_id:       serviceId,
+      service_id:       p.serviceId || null,
       staff_id:         p.staffId || null,
       customer_id:      customerId,
       scheduled_at:     p.scheduledAt,
