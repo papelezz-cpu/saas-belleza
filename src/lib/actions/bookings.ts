@@ -82,6 +82,51 @@ export async function getBookingPageData(slug: string) {
   }
 }
 
+// Detecta si un empleado ya tiene una cita que se traslapa con el horario solicitado.
+// Usa horas UTC para ser independiente de la zona horaria del cliente.
+async function hasScheduleConflict(
+  supabase: ReturnType<typeof createPublicClient>,
+  tenantId: string,
+  staffId: string,
+  scheduledAt: string,       // ISO UTC, ej. "2025-05-12T09:00:00.000Z"
+  newServiceId: string,
+): Promise<boolean> {
+  const dayUTC = scheduledAt.slice(0, 10) // extrae "YYYY-MM-DD" del timestamp UTC
+
+  const [{ data: svcData }, { data: dayAppts }] = await Promise.all([
+    supabase.from('services').select('duration_minutes').eq('id', newServiceId).single(),
+    supabase
+      .from('appointments')
+      .select('scheduled_at, service_id')
+      .eq('tenant_id', tenantId)
+      .eq('staff_id', staffId)
+      .neq('status', 'cancelada')
+      .gte('scheduled_at', `${dayUTC}T00:00:00.000Z`)
+      .lte('scheduled_at', `${dayUTC}T23:59:59.999Z`),
+  ])
+
+  if (!dayAppts?.length) return false
+
+  const newDur   = svcData?.duration_minutes ?? 30
+  const newStart = new Date(scheduledAt).getUTCHours() * 60 + new Date(scheduledAt).getUTCMinutes()
+  const newEnd   = newStart + newDur
+
+  // Obtener duraciones de las citas existentes en un solo query
+  const existingSvcIds = [...new Set(dayAppts.map(a => a.service_id).filter(Boolean))] as string[]
+  const { data: existingSvcs } = existingSvcIds.length
+    ? await supabase.from('services').select('id, duration_minutes').in('id', existingSvcIds)
+    : { data: [] }
+
+  const durByServiceId = Object.fromEntries((existingSvcs ?? []).map(s => [s.id, s.duration_minutes]))
+
+  return dayAppts.some(appt => {
+    const aStart = new Date(appt.scheduled_at).getUTCHours() * 60 + new Date(appt.scheduled_at).getUTCMinutes()
+    const aDur   = appt.service_id ? (durByServiceId[appt.service_id] ?? 30) : 30
+    const aEnd   = aStart + aDur
+    return newStart < aEnd && newEnd > aStart
+  })
+}
+
 // Auto-asignación: empleado con menos citas ese día que ofrezca el servicio
 async function autoAssignStaff(
   supabase: ReturnType<typeof createPublicClient>,
@@ -162,6 +207,12 @@ export async function createPublicAppointment(formData: FormData) {
     ? await autoAssignStaff(supabase, tenantId, serviceId, scheduled_at)
     : staffIdRaw
 
+  // Validar conflicto de horario en el servidor (independiente de zona horaria)
+  if (staffId) {
+    const conflict = await hasScheduleConflict(supabase, tenantId, staffId, scheduled_at, serviceId)
+    if (conflict) return { error: 'Este horario ya fue reservado. Por favor elige otro horario.' }
+  }
+
   const fullName = name ?? 'Cliente'
   let customerId: string | null = null
 
@@ -229,6 +280,12 @@ export async function createGroupBooking(formData: FormData) {
   const inserts = []
 
   for (const p of persons) {
+    // Validar conflicto de horario por persona antes de crear
+    if (p.staffId && p.staffId !== 'auto' && p.serviceId && p.scheduledAt) {
+      const conflict = await hasScheduleConflict(supabase, tenantId, p.staffId, p.scheduledAt, p.serviceId)
+      if (conflict) return { error: `Horario ${new Date(p.scheduledAt).getUTCHours().toString().padStart(2,'0')}:${new Date(p.scheduledAt).getUTCMinutes().toString().padStart(2,'0')} ya reservado. Por favor elige otro.` }
+    }
+
     let customerId: string | null = null
 
     if (p.phone) {
