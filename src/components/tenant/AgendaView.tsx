@@ -9,8 +9,8 @@ import {
 import { es } from 'date-fns/locale'
 import {
   ChevronLeft, ChevronRight, Plus, CalendarDays, Globe,
-  Clock, XCircle, Users2, AlignLeft, Rows3, LayoutGrid, Check, Users,
-  Phone, CheckCircle2,
+  Clock, XCircle, Users2, AlignLeft, Rows3, LayoutGrid,
+  Check, Users, Phone, CheckCircle2,
 } from 'lucide-react'
 import { AppointmentForm } from '@/components/tenant/AppointmentForm'
 import { updateAppointmentStatus, deleteAppointment, cancelAndFillFromQueue, completeAppointmentWithPayment } from '@/lib/actions/appointments'
@@ -25,16 +25,15 @@ type PublicAppointment = Pick<Database['public']['Tables']['appointments']['Row'
 type Customer = Pick<Database['public']['Tables']['customers']['Row'], 'id' | 'full_name' | 'phone' | 'email'>
 type Service  = Pick<Database['public']['Tables']['services']['Row'],  'id' | 'name' | 'duration_minutes' | 'price'>
 
-const SC: Record<AppointmentStatus, { label: string; dot: string; badgeCls: string }> = {
-  pendiente:  { label: 'Pendiente',  dot: 'bg-amber-400',   badgeCls: 'badge-pending' },
-  confirmada: { label: 'Confirmada', dot: 'bg-violet-400',  badgeCls: 'badge-confirmed' },
-  completada: { label: 'Completada', dot: 'bg-emerald-400', badgeCls: 'badge-done' },
-  cancelada:  { label: 'Cancelada',  dot: 'bg-zinc-600',    badgeCls: 'badge-cancelled' },
+/* ── Status config — usa CSS vars del tema ──────────────────────── */
+const SC: Record<AppointmentStatus, { label: string; color: string; bg: string; badgeCls: string }> = {
+  pendiente:  { label: 'Pendiente',  color: 'var(--warn)',       bg: 'var(--warn-bg)',        badgeCls: 'badge-pending'   },
+  confirmada: { label: 'Confirmada', color: 'var(--accent)',     bg: 'var(--accent-subtle)',  badgeCls: 'badge-confirmed' },
+  completada: { label: 'Completada', color: 'var(--ok)',         bg: 'var(--ok-bg)',          badgeCls: 'badge-done'      },
+  cancelada:  { label: 'Cancelada',  color: 'var(--text-faint)', bg: 'var(--bg-elevated)',    badgeCls: 'badge-cancelled' },
 }
 const NEXT: Partial<Record<AppointmentStatus, AppointmentStatus>> = { pendiente: 'confirmada', confirmada: 'completada' }
-
-type CalView = 'dia' | 'semana' | 'mes'
-
+type CalView   = 'dia' | 'semana' | 'mes'
 type QueueEntry = { id: string; customer_name: string; phone: string | null; service_id: string | null; position: number; status: string; arrived_at: string }
 
 interface Props {
@@ -45,100 +44,70 @@ interface Props {
   queueEntries?: QueueEntry[]
   openForm?: boolean
 }
-
 type CancelModal = { appt: Appointment; selectedQueueId: string | null }
 
 export function AgendaView({ appointments, publicAppointments, customers, services, staff, staffServices = [], tenantId, bookingMode, queueEntries = [], openForm = false }: Props) {
-  const router                    = useRouter()
-  const [tab, setTab]             = useState<'citas' | 'web'>('citas')
-  const [calView, setCalView]     = useState<CalView>('semana')
-  const [date, setDate]           = useState(new Date())
-  const [weekStart, setWeekStart] = useState(startOfWeek(new Date(), { weekStartsOn: 1 }))
+  const router                      = useRouter()
+  const [tab, setTab]               = useState<'citas' | 'web'>('citas')
+  const [calView, setCalView]       = useState<CalView>('semana')
+  const [date, setDate]             = useState(new Date())
+  const [weekStart, setWeekStart]   = useState(startOfWeek(new Date(), { weekStartsOn: 1 }))
   const [monthStart, setMonthStart] = useState(startOfMonth(new Date()))
-  const [showForm, setShowForm]   = useState(openForm)
+  const [showForm, setShowForm]     = useState(openForm)
   const [staffFilter, setStaffFilter] = useState<string>('todos')
   const [cancelModal, setCancelModal] = useState<CancelModal | null>(null)
   const [isCancelling, startCancel]   = useTransition()
 
-  function openCancelModal(appt: Appointment) {
-    setCancelModal({ appt, selectedQueueId: null })
-  }
-
-  function closeCancelModal() {
-    setCancelModal(null)
-  }
+  function openCancelModal(appt: Appointment) { setCancelModal({ appt, selectedQueueId: null }) }
+  function closeCancelModal() { setCancelModal(null) }
 
   function confirmCancel(fillQueueId: string | null) {
     if (!cancelModal) return
     const { appt } = cancelModal
     startCancel(async () => {
-      const r = await cancelAndFillFromQueue(
-        appt.id, appt.scheduled_at, appt.service_id, appt.staff_id ?? null, fillQueueId,
-      )
-      if (r?.error) {
-        toast.error(r.error)
-      } else {
+      const r = await cancelAndFillFromQueue(appt.id, appt.scheduled_at, appt.service_id, appt.staff_id ?? null, fillQueueId)
+      if (r?.error) { toast.error(r.error) } else {
         toast.success(fillQueueId ? 'Cita cancelada y horario asignado al cliente en espera' : 'Cita cancelada')
-        closeCancelModal()
-        router.refresh()
+        closeCancelModal(); router.refresh()
       }
     })
   }
 
-  const weekDays    = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
-  const pendingWeb  = publicAppointments.filter(a => a.status === 'pendiente').length
-  const dayAppts    = appointments
+  const weekDays   = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+  const pendingWeb = publicAppointments.filter(a => a.status === 'pendiente').length
+  const dayAppts   = appointments
     .filter(a => isSameDay(parseISO(a.scheduled_at), date) && (staffFilter === 'todos' || a.staff_id === staffFilter))
     .sort((a, b) => a.scheduled_at.localeCompare(b.scheduled_at))
 
   function goToDay(d: Date) { setDate(d); setWeekStart(startOfWeek(d, { weekStartsOn: 1 })); setCalView('dia') }
 
+  /* ─────────────────────────── RENDER ─────────────────────────── */
   return (
-    <div className="space-y-4">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-      {/* ── Modal de cancelación ─────────────────────────────── */}
+      {/* ── Modal de cancelación ────────────────────────────────── */}
       {cancelModal && (() => {
         const { appt, selectedQueueId } = cancelModal
         const cust = customers.find(c => c.id === appt.customer_id)
         const svc  = services.find(s => s.id === appt.service_id)
         const time = format(parseISO(appt.scheduled_at), 'HH:mm')
-        const compatible = queueEntries.filter(q =>
-          !q.service_id || !appt.service_id || q.service_id === appt.service_id
-        )
         return (
-          <div style={{
-            position: 'fixed', inset: 0, background: 'rgba(0,0,0,.75)',
-            display: 'flex', alignItems: 'center', justifyContent: 'center',
-            zIndex: 9999, padding: 20,
-          }} onClick={e => { if (e.target === e.currentTarget) closeCancelModal() }}>
-            <div style={{
-              background: 'var(--bg-surface)', borderRadius: 18, padding: '28px 24px',
-              width: '100%', maxWidth: 440,
-              border: '1px solid var(--border-subtle)',
-              boxShadow: '0 24px 64px rgba(0,0,0,.6)',
-            }}>
-              {/* Header */}
-              <div style={{ marginBottom: 20 }}>
-                <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text-muted)', marginBottom: 6 }}>
-                  Cancelar cita
-                </p>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '12px 14px', borderRadius: 10, background: 'var(--bg-elevated)' }}>
-                  <Clock style={{ width: 14, height: 14, color: 'var(--text-muted)', flexShrink: 0 }} />
-                  <div>
-                    <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>
-                      {time} — {cust?.full_name ?? 'Cliente'}
-                    </p>
-                    {svc && <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>{svc.name} · {svc.duration_minutes} min</p>}
-                  </div>
+          <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.72)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999, padding: 20 }}
+            onClick={e => { if (e.target === e.currentTarget) closeCancelModal() }}>
+            <div style={{ background: 'var(--bg-surface)', borderRadius: 20, padding: '28px 24px', width: '100%', maxWidth: 440, boxShadow: 'var(--shadow-lg)' }}>
+              <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.12em', textTransform: 'uppercase', color: 'var(--text-faint)', marginBottom: 14 }}>Cancelar cita</p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12, background: 'var(--bg-elevated)', marginBottom: 20 }}>
+                <Clock style={{ width: 14, height: 14, color: 'var(--text-muted)', flexShrink: 0 }} />
+                <div>
+                  <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{time} — {cust?.full_name ?? 'Cliente'}</p>
+                  {svc && <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>{svc.name} · {svc.duration_minutes} min</p>}
                 </div>
               </div>
 
-              {/* Queue options */}
               {queueEntries.length > 0 ? (
                 <div style={{ marginBottom: 20 }}>
-                  <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 10 }}>
-                    <Users style={{ width: 12, height: 12, display: 'inline', marginRight: 5 }} />
-                    Clientes en espera — asignar este horario:
+                  <p style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-muted)', marginBottom: 10, display: 'flex', alignItems: 'center', gap: 5 }}>
+                    <Users style={{ width: 12, height: 12 }} /> Asignar este horario a:
                   </p>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 200, overflowY: 'auto' }}>
                     {queueEntries.map(q => {
@@ -147,32 +116,13 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
                       return (
                         <button key={q.id} type="button"
                           onClick={() => setCancelModal(m => m ? { ...m, selectedQueueId: sel ? null : q.id } : null)}
-                          style={{
-                            textAlign: 'left', padding: '10px 14px', borderRadius: 10,
-                            border: `1px solid ${sel ? 'var(--gold)' : 'var(--border-default)'}`,
-                            background: sel ? 'var(--gold-surface)' : 'var(--bg-elevated)',
-                            cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10,
-                            transition: 'all .15s',
-                          }}
-                        >
-                          <div style={{
-                            width: 22, height: 22, borderRadius: '50%', flexShrink: 0,
-                            background: sel ? 'var(--gold)' : 'var(--bg-surface)',
-                            border: `1.5px solid ${sel ? 'var(--gold)' : 'var(--border-default)'}`,
-                            display: 'flex', alignItems: 'center', justifyContent: 'center',
-                          }}>
-                            <span style={{ fontSize: 10, fontWeight: 800, color: sel ? 'var(--gold-fg)' : 'var(--text-muted)' }}>
-                              {q.position}
-                            </span>
+                          style={{ textAlign: 'left', padding: '10px 14px', borderRadius: 10, border: `1px solid ${sel ? 'var(--accent)' : 'var(--border-default)'}`, background: sel ? 'var(--accent-subtle)' : 'var(--bg-elevated)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 10, transition: 'all .15s' }}>
+                          <div style={{ width: 22, height: 22, borderRadius: '50%', flexShrink: 0, background: sel ? 'var(--accent)' : 'transparent', border: `1.5px solid ${sel ? 'var(--accent)' : 'var(--border-default)'}`, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <span style={{ fontSize: 10, fontWeight: 800, color: sel ? 'var(--accent-fg)' : 'var(--text-muted)' }}>{q.position}</span>
                           </div>
                           <div style={{ flex: 1, minWidth: 0 }}>
-                            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>
-                              {q.customer_name}
-                            </p>
-                            <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                              {qSvc?.name ?? 'Sin servicio especificado'}
-                              {q.phone ? ` · ${q.phone}` : ''}
-                            </p>
+                            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 2 }}>{q.customer_name}</p>
+                            <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>{qSvc?.name ?? 'Sin servicio'}{q.phone ? ` · ${q.phone}` : ''}</p>
                           </div>
                         </button>
                       )
@@ -180,39 +130,17 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
                   </div>
                 </div>
               ) : (
-                <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 20, fontStyle: 'italic' }}>
-                  No hay clientes en espera en el turno digital.
-                </p>
+                <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 20, fontStyle: 'italic' }}>No hay clientes en espera en el turno digital.</p>
               )}
 
-              {/* Actions */}
               <div style={{ display: 'flex', gap: 10 }}>
-                <button type="button" onClick={closeCancelModal}
-                  style={{
-                    flex: 1, height: 42, borderRadius: 10, border: '1px solid var(--border-default)',
-                    background: 'var(--bg-elevated)', color: 'var(--text-secondary)',
-                    fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit',
-                  }}>
-                  Volver
-                </button>
+                <button type="button" onClick={closeCancelModal} style={{ flex: 1, height: 42, borderRadius: 10, border: '1px solid var(--border-default)', background: 'var(--bg-elevated)', color: 'var(--text-secondary)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}>Volver</button>
                 {selectedQueueId ? (
-                  <button type="button" onClick={() => confirmCancel(selectedQueueId)} disabled={isCancelling}
-                    style={{
-                      flex: 2, height: 42, borderRadius: 10, border: 'none',
-                      background: 'var(--gold)', color: 'var(--gold-fg)',
-                      fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-                      opacity: isCancelling ? .6 : 1,
-                    }}>
+                  <button type="button" onClick={() => confirmCancel(selectedQueueId)} disabled={isCancelling} style={{ flex: 2, height: 42, borderRadius: 10, border: 'none', background: 'var(--accent)', color: 'var(--accent-fg)', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', opacity: isCancelling ? .6 : 1 }}>
                     {isCancelling ? 'Procesando...' : 'Cancelar y asignar turno'}
                   </button>
                 ) : (
-                  <button type="button" onClick={() => confirmCancel(null)} disabled={isCancelling}
-                    style={{
-                      flex: 2, height: 42, borderRadius: 10, border: 'none',
-                      background: '#EF4444', color: '#FFFFFF',
-                      fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-                      opacity: isCancelling ? .6 : 1,
-                    }}>
+                  <button type="button" onClick={() => confirmCancel(null)} disabled={isCancelling} style={{ flex: 2, height: 42, borderRadius: 10, border: 'none', background: 'var(--bad, #E8675A)', color: '#FFFFFF', fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit', opacity: isCancelling ? .6 : 1 }}>
                     {isCancelling ? 'Cancelando...' : 'Solo cancelar cita'}
                   </button>
                 )}
@@ -222,19 +150,16 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
         )
       })()}
 
-      {/* ── Toolbar ─────────────────────────────────────────── */}
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <div className="flex items-center gap-1 bg-[#27272a] rounded-lg p-1">
+      {/* ── Toolbar ─────────────────────────────────────────────── */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12 }}>
+        {/* Tabs: Citas | Web */}
+        <div style={{ display: 'flex', gap: 2, padding: 3, background: 'var(--bg-elevated)', borderRadius: 10, boxShadow: 'var(--shadow-sm)' }}>
           {(['citas', 'web'] as const).map(t => (
-            <button key={t} onClick={() => setTab(t)}
-              className={cn(
-                'flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[13px] font-medium transition-colors',
-                tab === t ? 'bg-[#09090b] text-white shadow-sm' : 'text-[#71717a] hover:text-white'
-              )}>
-              {t === 'citas' ? <CalendarDays className="w-3.5 h-3.5" /> : <Globe className="w-3.5 h-3.5" />}
+            <button key={t} onClick={() => setTab(t)} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 13, fontWeight: tab === t ? 600 : 400, background: tab === t ? 'var(--bg-surface)' : 'transparent', color: tab === t ? 'var(--text-primary)' : 'var(--text-muted)', boxShadow: tab === t ? 'var(--shadow-sm)' : 'none', transition: 'all .15s' }}>
+              {t === 'citas' ? <CalendarDays style={{ width: 14, height: 14 }} /> : <Globe style={{ width: 14, height: 14 }} />}
               {t === 'citas' ? 'Citas' : 'Reservas web'}
               {t === 'web' && pendingWeb > 0 && (
-                <span className="flex items-center justify-center w-4 h-4 rounded-full bg-amber-500 text-white text-[10px] font-bold">
+                <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 16, height: 16, borderRadius: '50%', background: 'var(--warn)', color: 'var(--bg-primary)', fontSize: 9, fontWeight: 800 }}>
                   {pendingWeb > 9 ? '9+' : pendingWeb}
                 </span>
               )}
@@ -243,29 +168,21 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
         </div>
 
         {tab === 'citas' && (
-          <div className="flex items-center gap-2">
-            {/* View toggle */}
-            <div className="flex items-center gap-1 bg-[#27272a] rounded-lg p-1">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {/* Vista switcher */}
+            <div style={{ display: 'flex', gap: 2, padding: 3, background: 'var(--bg-elevated)', borderRadius: 10, boxShadow: 'var(--shadow-sm)' }}>
               {([
-                { v: 'dia' as CalView,    icon: AlignLeft,  label: 'Día' },
+                { v: 'dia'    as CalView, icon: AlignLeft,  label: 'Día'    },
                 { v: 'semana' as CalView, icon: Rows3,       label: 'Semana' },
-                { v: 'mes' as CalView,    icon: LayoutGrid,  label: 'Mes' },
+                { v: 'mes'    as CalView, icon: LayoutGrid,  label: 'Mes'    },
               ]).map(({ v, icon: Icon, label }) => (
-                <button key={v} onClick={() => setCalView(v)} title={label}
-                  className={cn(
-                    'flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors',
-                    calView === v ? 'bg-[#09090b] text-white' : 'text-[#71717a] hover:text-white'
-                  )}>
-                  <Icon className="w-3.5 h-3.5" /> {label}
+                <button key={v} onClick={() => setCalView(v)} style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '6px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: calView === v ? 600 : 400, background: calView === v ? 'var(--bg-surface)' : 'transparent', color: calView === v ? 'var(--text-primary)' : 'var(--text-muted)', boxShadow: calView === v ? 'var(--shadow-sm)' : 'none', transition: 'all .15s' }}>
+                  <Icon style={{ width: 13, height: 13 }} /> {label}
                 </button>
               ))}
             </div>
             <button onClick={() => setShowForm(true)} className="btn-primary">
-              <span style={{
-                width: 20, height: 20, borderRadius: '50%',
-                background: 'rgba(0,0,0,.18)',
-                display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0,
-              }}>
+              <span style={{ width: 20, height: 20, borderRadius: '50%', background: 'rgba(0,0,0,.18)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
                 <Plus style={{ width: 12, height: 12 }} />
               </span>
               Nueva cita
@@ -274,24 +191,21 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
         )}
       </div>
 
-      {/* ── Tab: CITAS ──────────────────────────────────────── */}
+      {/* ── Tab: CITAS ──────────────────────────────────────────── */}
       {tab === 'citas' && (
-        <div className="space-y-4">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
 
-          {/* Staff filter */}
+          {/* Filtro por empleado */}
           {staff.length > 1 && (
-            <div className="flex items-center gap-2 flex-wrap">
-              <Users2 className="w-3.5 h-3.5 text-[#52525b] shrink-0" />
-              <div className="flex gap-1 p-1 bg-[#27272a] rounded-lg flex-wrap">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <Users2 style={{ width: 13, height: 13, color: 'var(--text-faint)', flexShrink: 0 }} />
+              <div style={{ display: 'flex', gap: 2, padding: 3, background: 'var(--bg-elevated)', borderRadius: 10, flexWrap: 'wrap' }}>
                 {['todos', ...staff.map(s => s.id)].map(id => {
-                  const s = staff.find(x => x.id === id)
-                  const label = id === 'todos' ? 'Todos' : s?.full_name.split(' ')[0] ?? id
+                  const s     = staff.find(x => x.id === id)
+                  const label = id === 'todos' ? 'Todos' : (s?.full_name.split(' ')[0] ?? id)
+                  const sel   = staffFilter === id
                   return (
-                    <button key={id} onClick={() => setStaffFilter(id)}
-                      className={cn(
-                        'px-2.5 py-1 rounded-md text-xs font-medium transition-colors',
-                        staffFilter === id ? 'bg-[#09090b] text-white' : 'text-[#71717a] hover:text-white'
-                      )}>
+                    <button key={id} onClick={() => setStaffFilter(id)} style={{ padding: '5px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: sel ? 600 : 400, background: sel ? 'var(--bg-surface)' : 'transparent', color: sel ? 'var(--text-primary)' : 'var(--text-muted)', boxShadow: sel ? 'var(--shadow-sm)' : 'none', transition: 'all .15s' }}>
                       {label}
                     </button>
                   )
@@ -300,51 +214,41 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
             </div>
           )}
 
-          {/* Form */}
+          {/* Formulario */}
           {showForm && (
             <AppointmentForm customers={customers} services={services} staff={staff}
               staffServices={staffServices} tenantId={tenantId}
               existingAppointments={appointments} defaultDate={date} onClose={() => setShowForm(false)} />
           )}
 
-          {/* ── Vista mensual ── */}
+          {/* Vista mensual */}
           {calView === 'mes' && (
-            <MonthView
-              monthStart={monthStart} appointments={appointments}
+            <MonthView monthStart={monthStart} appointments={appointments}
               onSelectDate={goToDay}
               onPrev={() => setMonthStart(m => startOfMonth(addDays(m, -1)))}
-              onNext={() => setMonthStart(m => startOfMonth(addDays(endOfMonth(m), 1)))}
-            />
+              onNext={() => setMonthStart(m => startOfMonth(addDays(endOfMonth(m), 1)))} />
           )}
 
-          {/* ── Vista semanal ── */}
+          {/* Vista semanal */}
           {calView === 'semana' && (
-            <WeekView
-              weekStart={weekStart} weekDays={weekDays} appointments={appointments}
+            <WeekView weekStart={weekStart} weekDays={weekDays} appointments={appointments}
               services={services} customers={customers} selectedDate={date}
               onSelectDate={goToDay}
               onPrev={() => setWeekStart(addDays(weekStart, -7))}
               onNext={() => setWeekStart(addDays(weekStart, 7))}
-              onCancelClick={openCancelModal}
-            />
+              onCancelClick={openCancelModal} />
           )}
 
-          {/* ── Vista diaria ── */}
+          {/* Vista diaria */}
           {calView === 'dia' && (
             <>
-              <div className="flex items-center gap-2">
-                <button onClick={() => setDate(addDays(date, -1))} className="btn-icon">
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <span className="text-sm font-medium text-white capitalize min-w-[200px] text-center">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <button onClick={() => setDate(addDays(date, -1))} className="btn-icon"><ChevronLeft style={{ width: 16, height: 16 }} /></button>
+                <span style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', textTransform: 'capitalize', minWidth: 220, textAlign: 'center' }}>
                   {format(date, "EEEE d 'de' MMMM", { locale: es })}
                 </span>
-                <button onClick={() => setDate(addDays(date, 1))} className="btn-icon">
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-                {!isToday(date) && (
-                  <button onClick={() => setDate(new Date())} className="btn-ghost btn-sm">Hoy</button>
-                )}
+                <button onClick={() => setDate(addDays(date, 1))} className="btn-icon"><ChevronRight style={{ width: 16, height: 16 }} /></button>
+                {!isToday(date) && <button onClick={() => setDate(new Date())} className="btn-ghost btn-sm">Hoy</button>}
               </div>
               <DayGrid date={date} appointments={dayAppts} customers={customers} services={services} staff={staff} />
             </>
@@ -352,7 +256,7 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
         </div>
       )}
 
-      {/* ── Tab: RESERVAS WEB ───────────────────────────────── */}
+      {/* ── Tab: RESERVAS WEB ───────────────────────────────────── */}
       {tab === 'web' && (
         <WebView appointments={publicAppointments} customers={customers} services={services} staff={staff} />
       )}
@@ -360,7 +264,7 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
   )
 }
 
-/* ─── Month View ──────────────────────────────────────────────── */
+/* ─── Month View ──────────────────────────────────────────────────── */
 function MonthView({ monthStart, appointments, onSelectDate, onPrev, onNext }: {
   monthStart: Date; appointments: Appointment[]
   onSelectDate: (d: Date) => void; onPrev: () => void; onNext: () => void
@@ -369,50 +273,45 @@ function MonthView({ monthStart, appointments, onSelectDate, onPrev, onNext }: {
   const calDays  = Array.from({ length: 42 }, (_, i) => addDays(calStart, i))
 
   return (
-    <div className="ui-card overflow-hidden">
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 py-3 border-b border-[#27272a]">
-        <button onClick={onPrev} className="btn-icon"><ChevronLeft className="w-4 h-4" /></button>
-        <p className="text-sm font-semibold text-white capitalize">
+    <div className="surface" style={{ overflow: 'hidden' }}>
+      {/* Header mes */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', borderBottom: '1px solid var(--border-subtle)' }}>
+        <button onClick={onPrev} className="btn-icon"><ChevronLeft style={{ width: 15, height: 15 }} /></button>
+        <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', textTransform: 'capitalize' }}>
           {format(monthStart, 'MMMM yyyy', { locale: es })}
         </p>
-        <button onClick={onNext} className="btn-icon"><ChevronRight className="w-4 h-4" /></button>
+        <button onClick={onNext} className="btn-icon"><ChevronRight style={{ width: 15, height: 15 }} /></button>
       </div>
-      {/* Days of week */}
-      <div className="grid grid-cols-7 border-b border-[#27272a]">
-        {['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'].map(d => (
-          <div key={d} className="text-center text-[11px] text-[#52525b] font-medium py-2">{d}</div>
+
+      {/* Días de semana */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', borderBottom: '1px solid var(--border-subtle)' }}>
+        {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map(d => (
+          <div key={d} style={{ textAlign: 'center', fontSize: 11, fontWeight: 600, color: 'var(--text-faint)', padding: '8px 0', textTransform: 'uppercase', letterSpacing: '.06em' }}>{d}</div>
         ))}
       </div>
-      {/* Days */}
-      <div className="grid grid-cols-7">
+
+      {/* Días */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)' }}>
         {calDays.map((day, i) => {
           const inMonth  = isSameMonth(day, monthStart)
           const today    = isToday(day)
           const dayAppts = appointments.filter(a => isSameDay(parseISO(a.scheduled_at), day) && a.status !== 'cancelada')
           return (
             <button key={i} onClick={() => inMonth && onSelectDate(day)}
-              className={cn(
-                'min-h-[72px] p-1.5 border-b border-r border-[#27272a] text-left transition-colors',
-                inMonth ? 'hover:bg-[#27272a]/50 cursor-pointer' : 'cursor-default',
-                !inMonth && 'opacity-30'
-              )}>
-              <span className={cn(
-                'inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-medium mb-1',
-                today ? 'bg-violet-600 text-white' : 'text-[#a1a1aa]'
-              )}>{format(day, 'd')}</span>
-              {dayAppts.slice(0, 2).map(a => {
-                const svc = null
-                const dot = SC[a.status]?.dot ?? 'bg-zinc-600'
-                return (
-                  <div key={a.id} className={`flex items-center gap-1 text-[10px] rounded px-1 py-0.5 mb-0.5 bg-[#27272a]`}>
-                    <span className={`w-1 h-1 rounded-full shrink-0 ${dot}`} />
-                    <span className="truncate text-[#a1a1aa]">{format(parseISO(a.scheduled_at), 'HH:mm')}</span>
-                  </div>
-                )
-              })}
+              style={{ minHeight: 76, padding: '8px', borderBottom: '1px solid var(--border-subtle)', borderRight: '1px solid var(--border-subtle)', textAlign: 'left', cursor: inMonth ? 'pointer' : 'default', background: 'transparent', opacity: inMonth ? 1 : .3, transition: 'background .12s' }}
+              onMouseEnter={e => { if (inMonth) (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)' }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent' }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 24, height: 24, borderRadius: '50%', fontSize: 12, fontWeight: today ? 700 : 400, color: today ? 'var(--accent-fg)' : 'var(--text-muted)', background: today ? 'var(--accent)' : 'transparent', marginBottom: 4, boxShadow: today ? 'var(--shadow-accent)' : 'none' }}>
+                {format(day, 'd')}
+              </span>
+              {dayAppts.slice(0, 2).map(a => (
+                <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: 'var(--text-muted)', borderRadius: 4, padding: '1px 4px', marginBottom: 2, background: 'var(--bg-elevated)' }}>
+                  <span style={{ width: 5, height: 5, borderRadius: '50%', background: SC[a.status]?.color ?? 'var(--text-faint)', flexShrink: 0 }} />
+                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{format(parseISO(a.scheduled_at), 'HH:mm')}</span>
+                </div>
+              ))}
               {dayAppts.length > 2 && (
-                <p className="text-[10px] text-[#52525b] px-1">+{dayAppts.length - 2} más</p>
+                <p style={{ fontSize: 10, color: 'var(--accent)', paddingLeft: 4 }}>+{dayAppts.length - 2} más</p>
               )}
             </button>
           )
@@ -422,7 +321,7 @@ function MonthView({ monthStart, appointments, onSelectDate, onPrev, onNext }: {
   )
 }
 
-/* ─── Week View ───────────────────────────────────────────────── */
+/* ─── Week View ────────────────────────────────────────────────────── */
 function WeekView({ weekStart, weekDays, appointments, services, customers, selectedDate, onSelectDate, onPrev, onNext, onCancelClick }: {
   weekStart: Date; weekDays: Date[]; appointments: Appointment[]
   services: Service[]; customers: Customer[]; selectedDate: Date
@@ -430,33 +329,35 @@ function WeekView({ weekStart, weekDays, appointments, services, customers, sele
   onCancelClick: (appt: Appointment) => void
 }) {
   return (
-    <div className="space-y-3">
-      {/* Week header */}
-      <div className="ui-card p-3">
-        <div className="flex items-center justify-between mb-3">
-          <button onClick={onPrev} className="btn-icon"><ChevronLeft className="w-4 h-4" /></button>
-          <p className="text-sm font-medium text-white capitalize">
-            {format(weekStart, "d 'de' MMMM", { locale: es })} – {format(addDays(weekStart, 6), "d 'de' MMMM yyyy", { locale: es })}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {/* Strip semanal */}
+      <div className="surface" style={{ padding: 14 }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+          <button onClick={onPrev} className="btn-icon"><ChevronLeft style={{ width: 15, height: 15 }} /></button>
+          <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
+            {format(weekStart, "d 'de' MMMM", { locale: es })} — {format(addDays(weekStart, 6), "d 'de' MMMM yyyy", { locale: es })}
           </p>
-          <button onClick={onNext} className="btn-icon"><ChevronRight className="w-4 h-4" /></button>
+          <button onClick={onNext} className="btn-icon"><ChevronRight style={{ width: 15, height: 15 }} /></button>
         </div>
-        <div className="grid grid-cols-7 gap-1">
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 4 }}>
           {weekDays.map(day => {
             const count  = appointments.filter(a => isSameDay(parseISO(a.scheduled_at), day) && a.status !== 'cancelada').length
             const active = isSameDay(day, selectedDate)
             const today  = isToday(day)
             return (
               <button key={day.toISOString()} onClick={() => onSelectDate(day)}
-                className={cn(
-                  'flex flex-col items-center py-2.5 rounded-lg transition-colors',
-                  active ? 'bg-violet-600 text-white' : today ? 'bg-[#27272a] text-violet-400' : 'hover:bg-[#27272a] text-[#a1a1aa]'
-                )}>
-                <span className="text-[10px] font-medium uppercase mb-1">{format(day, 'EEE', { locale: es })}</span>
-                <span className="text-sm font-bold">{format(day, 'd')}</span>
+                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '10px 4px', borderRadius: 10, border: today && !active ? `1.5px solid var(--accent)` : '1.5px solid transparent', cursor: 'pointer', background: active ? 'var(--accent)' : 'transparent', transition: 'all .15s' }}
+                onMouseEnter={e => { if (!active) (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)' }}
+                onMouseLeave={e => { if (!active) (e.currentTarget as HTMLElement).style.background = 'transparent' }}>
+                <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '.06em', textTransform: 'uppercase', marginBottom: 4, color: active ? 'var(--accent-fg)' : today ? 'var(--accent)' : 'var(--text-faint)' }}>
+                  {format(day, 'EEE', { locale: es })}
+                </span>
+                <span style={{ fontSize: 17, fontWeight: 700, color: active ? 'var(--accent-fg)' : 'var(--text-primary)', marginBottom: 4 }}>
+                  {format(day, 'd')}
+                </span>
                 {count > 0 && (
-                  <span className={cn('text-[10px] font-semibold mt-1', active ? 'text-violet-200' : 'text-violet-400')}>
-                    {count}
-                  </span>
+                  <span style={{ fontSize: 10, fontWeight: 700, color: active ? 'var(--accent-fg)' : 'var(--accent)', opacity: active ? .8 : 1 }}>{count}</span>
                 )}
               </button>
             )
@@ -464,11 +365,11 @@ function WeekView({ weekStart, weekDays, appointments, services, customers, sele
         </div>
       </div>
 
-      {/* List of week appointments */}
-      <div className="ui-card overflow-hidden">
-        {weekDays.every(day => appointments.filter(a => isSameDay(parseISO(a.scheduled_at), day)).length === 0) ? (
-          <div className="empty-state py-10">
-            <CalendarDays className="empty-icon w-8 h-8" />
+      {/* Lista de citas de la semana */}
+      <div className="surface" style={{ overflow: 'hidden' }}>
+        {weekDays.every(d => appointments.filter(a => isSameDay(parseISO(a.scheduled_at), d)).length === 0) ? (
+          <div className="empty-state" style={{ padding: '48px 0' }}>
+            <CalendarDays className="empty-icon" style={{ width: 32, height: 32 }} />
             <p className="empty-title">Sin citas esta semana</p>
           </div>
         ) : (
@@ -479,11 +380,11 @@ function WeekView({ weekStart, weekDays, appointments, services, customers, sele
             if (dayAppts.length === 0) return null
             return (
               <div key={day.toISOString()}>
-                <div className="flex items-center gap-2 px-4 py-2 border-b border-[#27272a] bg-[#18181b]/50">
-                  <span className={cn('text-xs font-semibold capitalize', isToday(day) ? 'text-violet-400' : 'text-[#71717a]')}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 20px', borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)' }}>
+                  <span style={{ fontSize: 12, fontWeight: 600, textTransform: 'capitalize', color: isToday(day) ? 'var(--accent)' : 'var(--text-muted)' }}>
                     {format(day, "EEEE d 'de' MMMM", { locale: es })}
                   </span>
-                  {isToday(day) && <span className="badge badge-confirmed text-[10px]">Hoy</span>}
+                  {isToday(day) && <span className="badge badge-confirmed" style={{ fontSize: 9 }}>Hoy</span>}
                 </div>
                 {dayAppts.map((a, i) => (
                   <AppointmentRow key={a.id} appt={a} customers={customers} services={services}
@@ -498,18 +399,15 @@ function WeekView({ weekStart, weekDays, appointments, services, customers, sele
   )
 }
 
-/* ─── Day Grid helpers ────────────────────────────────────────── */
-const HOURS = Array.from({ length: 13 }, (_, i) => 8 + i) // 8–20
+/* ─── Day Grid ─────────────────────────────────────────────────────── */
+const HOURS = Array.from({ length: 13 }, (_, i) => 8 + i)
 
-/** Asigna columna a cada cita para evitar solapamiento visual */
 function computeApptLayout(appts: { startMin: number; endMin: number }[]) {
   const n = appts.length
   if (n === 0) return []
-
   const order    = [...Array(n).keys()].sort((a, b) => appts[a].startMin - appts[b].startMin)
   const assigned = new Array<number>(n).fill(-1)
   const colEnds: number[] = []
-
   for (const i of order) {
     let col = 0
     while (col < colEnds.length && colEnds[col] > appts[i].startMin) col++
@@ -517,7 +415,6 @@ function computeApptLayout(appts: { startMin: number; endMin: number }[]) {
     if (col >= colEnds.length) colEnds.push(appts[i].endMin)
     else colEnds[col] = appts[i].endMin
   }
-
   return Array.from({ length: n }, (_, i) => {
     let maxCol = assigned[i]
     for (let j = 0; j < n; j++) {
@@ -528,17 +425,16 @@ function computeApptLayout(appts: { startMin: number; endMin: number }[]) {
   })
 }
 
-/* ─── Day Grid ────────────────────────────────────────────────── */
 function DayGrid({ date, appointments, customers, services, staff }: {
   date: Date; appointments: Appointment[]; customers: Customer[]; services: Service[]; staff: StaffRow[]
 }) {
-  const SLOT_H = 64 // px per hour
+  const SLOT_H = 68
 
   if (appointments.length === 0) {
     return (
-      <div className="ui-card">
-        <div className="empty-state py-12">
-          <CalendarDays className="empty-icon w-9 h-9" />
+      <div className="surface">
+        <div className="empty-state" style={{ padding: '56px 0' }}>
+          <CalendarDays className="empty-icon" style={{ width: 32, height: 32 }} />
           <p className="empty-title">Sin citas para este día</p>
           <p className="empty-hint">Usa "Nueva cita" para agregar una</p>
         </div>
@@ -546,50 +442,46 @@ function DayGrid({ date, appointments, customers, services, staff }: {
     )
   }
 
-  // Pre-compute layout para evitar solapamiento visual
   const apptMeta = appointments.map(a => {
-    const svc   = services.find(s => s.id === a.service_id)
-    const start = parseISO(a.scheduled_at)
+    const svc      = services.find(s => s.id === a.service_id)
+    const start    = parseISO(a.scheduled_at)
     const startMin = start.getHours() * 60 + start.getMinutes()
-    const dur   = svc?.duration_minutes ?? 30
-    return { startMin, endMin: startMin + dur }
+    return { startMin, endMin: startMin + (svc?.duration_minutes ?? 30) }
   })
   const layout = computeApptLayout(apptMeta)
 
   return (
-    <div className="ui-card overflow-hidden">
-      <div className="flex" style={{ minHeight: HOURS.length * SLOT_H }}>
-        {/* Hour gutter */}
-        <div className="w-14 shrink-0 border-r border-[#27272a]">
+    <div className="surface" style={{ overflow: 'hidden' }}>
+      <div style={{ display: 'flex', minHeight: HOURS.length * SLOT_H }}>
+        {/* Gutter de horas */}
+        <div style={{ width: 52, flexShrink: 0, borderRight: '1px solid var(--border-subtle)' }}>
           {HOURS.map(h => (
-            <div key={h} style={{ height: SLOT_H }} className="border-b border-[#27272a] flex items-start justify-end pr-2 pt-1">
-              <span className="text-[10px] text-[#52525b] font-medium tabular-nums">{String(h).padStart(2,'0')}:00</span>
+            <div key={h} style={{ height: SLOT_H, borderBottom: '1px solid var(--border-subtle)', display: 'flex', alignItems: 'flex-start', justifyContent: 'flex-end', padding: '6px 8px 0 0' }}>
+              <span style={{ fontSize: 10, color: 'var(--text-faint)', fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>{String(h).padStart(2, '0')}:00</span>
             </div>
           ))}
         </div>
 
         {/* Timeline */}
-        <div className="flex-1 relative">
+        <div style={{ flex: 1, position: 'relative' }}>
           {HOURS.map(h => (
-            <div key={h} style={{ height: SLOT_H }} className="border-b border-[#27272a]" />
+            <div key={h} style={{ height: SLOT_H, borderBottom: '1px solid var(--border-subtle)' }} />
           ))}
 
-          {/* Now line */}
+          {/* Línea "ahora" — usa el color de acento del tema */}
           {isToday(date) && (() => {
             const now = new Date()
             const top = ((now.getHours() - 8) + now.getMinutes() / 60) * SLOT_H
             if (top < 0 || top > HOURS.length * SLOT_H) return null
             return (
-              <div className="absolute left-0 right-0 z-10 pointer-events-none" style={{ top }}>
-                <div className="relative flex items-center">
-                  <div className="w-2 h-2 rounded-full bg-red-500 -ml-1" />
-                  <div className="flex-1 h-px bg-red-500" />
-                </div>
+              <div style={{ position: 'absolute', left: 0, right: 0, top, zIndex: 10, pointerEvents: 'none', display: 'flex', alignItems: 'center' }}>
+                <div style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--accent)', marginLeft: -4, flexShrink: 0 }} />
+                <div style={{ flex: 1, height: 1.5, background: 'var(--accent)', opacity: .6 }} />
               </div>
             )
           })()}
 
-          {/* Appointments — posicionados en columnas para evitar solapamiento */}
+          {/* Bloques de citas */}
           {appointments.map((a, idx) => {
             const svc    = services.find(s => s.id === a.service_id)
             const cust   = customers.find(c => c.id === a.customer_id)
@@ -598,45 +490,39 @@ function DayGrid({ date, appointments, customers, services, staff }: {
             const dur    = svc?.duration_minutes ?? 30
             const topH   = (start.getHours() - 8) + start.getMinutes() / 60
             const top    = topH * SLOT_H
-            const height = Math.max((dur / 60) * SLOT_H - 2, 24)
+            const height = Math.max((dur / 60) * SLOT_H - 2, 26)
             const sc     = SC[a.status]
-            const compact = height < 44
+            const compact = height < 46
 
             const { col, totalCols } = layout[idx]
             const colW = 100 / totalCols
-            const leftPct  = col * colW
-            const widthPct = colW
-
-            const bgMap: Record<AppointmentStatus, string> = {
-              pendiente:  'bg-amber-500/8 border-l-amber-400',
-              confirmada: 'bg-violet-500/8 border-l-violet-400',
-              completada: 'bg-emerald-500/8 border-l-emerald-400',
-              cancelada:  'bg-zinc-500/8 border-l-zinc-500',
-            }
-            const bg = bgMap[a.status] ?? 'bg-zinc-500/8 border-l-zinc-500'
 
             return (
               <div key={a.id}
-                className={cn('absolute rounded-r-lg overflow-hidden border-l-2 border-[#27272a] px-2 cursor-default', bg)}
                 style={{
-                  top: top + 1, height,
-                  left: `calc(${leftPct}% + 2px)`,
-                  width: `calc(${widthPct}% - 4px)`,
-                }}
-              >
-                <div className="flex items-start justify-between gap-1 h-full py-1">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-semibold text-white truncate leading-tight">
-                      {format(start, 'HH:mm')} {cust?.full_name ?? '—'}
-                    </p>
-                    {!compact && (
-                      <p className="text-[10px] text-[#71717a] truncate">
-                        {svc?.name ?? '—'}{staffM ? ` · ${staffM.full_name.split(' ')[0]}` : ''}
-                      </p>
-                    )}
-                  </div>
-                  <span className={`badge ${sc.badgeCls} text-[9px] h-4 shrink-0`}>{sc.label}</span>
-                </div>
+                  position: 'absolute',
+                  top: top + 1,
+                  height,
+                  left: `calc(${col * colW}% + 2px)`,
+                  width: `calc(${colW}% - 4px)`,
+                  background: sc.bg,
+                  borderLeft: `2.5px solid ${sc.color}`,
+                  borderRadius: '0 8px 8px 0',
+                  padding: '4px 8px',
+                  overflow: 'hidden',
+                  cursor: 'default',
+                }}>
+                <p style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {format(start, 'HH:mm')} · {cust?.full_name ?? '—'}
+                </p>
+                {!compact && (
+                  <p style={{ fontSize: 10, color: 'var(--text-muted)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {svc?.name ?? '—'}{staffM ? ` · ${staffM.full_name.split(' ')[0]}` : ''}
+                  </p>
+                )}
+                {!compact && (
+                  <span className={`badge ${sc.badgeCls}`} style={{ fontSize: 9, marginTop: 3, display: 'inline-block' }}>{sc.label}</span>
+                )}
               </div>
             )
           })}
@@ -646,11 +532,11 @@ function DayGrid({ date, appointments, customers, services, staff }: {
   )
 }
 
-/* ─── Appointment Row ─────────────────────────────────────────── */
+/* ─── Appointment Row ──────────────────────────────────────────────── */
 const PAY_OPTS = [
-  { key: 'efectivo'      as const, label: 'Efectivo',      icon: '💵' },
-  { key: 'tarjeta'       as const, label: 'Tarjeta',        icon: '💳' },
-  { key: 'transferencia' as const, label: 'Transferencia',  icon: '📱' },
+  { key: 'efectivo'      as const, label: 'Efectivo',     icon: '💵' },
+  { key: 'tarjeta'       as const, label: 'Tarjeta',       icon: '💳' },
+  { key: 'transferencia' as const, label: 'Transferencia', icon: '📱' },
 ]
 
 function AppointmentRow({ appt, customers, services, isLast, onCancelClick }: {
@@ -659,7 +545,7 @@ function AppointmentRow({ appt, customers, services, isLast, onCancelClick }: {
 }) {
   const [isPending, startTransition] = useTransition()
   const [payStep,   setPayStep]      = useState(false)
-  const [payMethod, setPayMethod]    = useState<'efectivo'|'tarjeta'|'transferencia'|null>(null)
+  const [payMethod, setPayMethod]    = useState<'efectivo' | 'tarjeta' | 'transferencia' | null>(null)
 
   const cust  = customers.find(c => c.id === appt.customer_id)
   const svc   = services.find(s => s.id === appt.service_id)
@@ -689,73 +575,73 @@ function AppointmentRow({ appt, customers, services, isLast, onCancelClick }: {
   }
 
   return (
-    <div className={cn(!isLast && 'border-b border-[#27272a]')}>
-      <div className="flex items-center gap-4 px-4 py-3 hover:bg-[#18181b]/50 transition-colors">
-        {/* Time */}
-        <div className="w-14 shrink-0 text-right">
-          <p className="text-sm font-bold text-white tabular-nums">{format(start, 'HH:mm')}</p>
-          {end && <p className="text-[10px] text-[#52525b]">{format(end, 'HH:mm')}</p>}
+    <div style={{ borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)' }}>
+      {/* Row principal */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '12px 20px', transition: 'background .12s' }}
+        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)' }}
+        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent' }}>
+
+        {/* Hora */}
+        <div style={{ width: 46, flexShrink: 0, textAlign: 'right' }}>
+          <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{format(start, 'HH:mm')}</p>
+          {end && <p style={{ fontSize: 10, color: 'var(--text-faint)' }}>{format(end, 'HH:mm')}</p>}
         </div>
-        {/* Dot */}
-        <div className={`w-1.5 h-1.5 rounded-full shrink-0 ${sc.dot}`} />
+
+        {/* Dot de estado */}
+        <div style={{ width: 6, height: 6, borderRadius: '50%', background: sc.color, flexShrink: 0 }} />
+
         {/* Info */}
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-white truncate">{cust?.full_name ?? '—'}</p>
-          <p className="text-xs text-[#71717a] truncate mt-0.5">
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <p style={{ fontSize: 13, fontWeight: 500, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {cust?.full_name ?? '—'}
+          </p>
+          <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {svc?.name ?? '—'} · {svc?.duration_minutes} min
             {svc?.price ? ` · $${Number(svc.price).toLocaleString('es-MX')}` : ''}
           </p>
         </div>
-        {/* Status + Actions */}
-        <div className="flex items-center gap-2 shrink-0">
+
+        {/* Estado + acciones */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <span className={`badge ${sc.badgeCls}`}>{sc.label}</span>
           {next && !payStep && (
-            <button onClick={advance} disabled={isPending}
-              className="btn-ghost btn-sm" title={`Marcar como ${SC[next].label}`}>
-              <Check className="w-3 h-3" />
+            <button onClick={advance} disabled={isPending} className="btn-ghost btn-sm" title={`Marcar como ${SC[next].label}`}>
+              <Check style={{ width: 13, height: 13 }} />
             </button>
           )}
           {appt.status !== 'cancelada' && appt.status !== 'completada' && !payStep && (
             <button onClick={() => onCancelClick(appt)} disabled={isPending}
-              className="btn-icon text-[#52525b] hover:text-red-400" title="Cancelar">
-              <XCircle className="w-4 h-4" />
+              className="btn-icon" style={{ color: 'var(--text-faint)' }}
+              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = 'var(--bad, #E8675A)' }}
+              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = 'var(--text-faint)' }}
+              title="Cancelar">
+              <XCircle style={{ width: 15, height: 15 }} />
             </button>
           )}
         </div>
       </div>
 
-      {/* Panel de pago */}
+      {/* Panel de cobro */}
       {payStep && (
-        <div className="px-4 pb-4 border-t border-[#27272a] pt-3">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-xs font-semibold text-[#71717a] uppercase tracking-wider">Método de pago</p>
-            {price > 0 && (
-              <p className="text-sm font-bold" style={{ color: 'var(--gold)' }}>
-                ${price.toLocaleString('es-MX')}
-              </p>
-            )}
+        <div style={{ padding: '14px 20px 16px', borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+            <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--text-muted)' }}>Método de cobro</p>
+            {price > 0 && <p style={{ fontSize: 15, fontWeight: 700, color: 'var(--accent)' }}>${price.toLocaleString('es-MX')}</p>}
           </div>
-          <div className="grid grid-cols-3 gap-2 mb-3">
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, marginBottom: 12 }}>
             {PAY_OPTS.map(opt => (
               <button key={opt.key} type="button" onClick={() => setPayMethod(opt.key)}
-                className={cn(
-                  'flex flex-col items-center gap-1 p-2.5 rounded-xl border text-xs font-medium transition-all cursor-pointer',
-                  payMethod === opt.key
-                    ? 'border-violet-500/50 bg-violet-500/10 text-violet-300'
-                    : 'border-white/10 text-[#71717a] hover:border-white/20'
-                )}>
-                <span className="text-base">{opt.icon}</span>
+                style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, padding: '10px 8px', borderRadius: 12, border: `1px solid ${payMethod === opt.key ? 'var(--accent)' : 'var(--border-default)'}`, background: payMethod === opt.key ? 'var(--accent-subtle)' : 'transparent', color: payMethod === opt.key ? 'var(--accent)' : 'var(--text-muted)', fontSize: 12, fontWeight: 500, cursor: 'pointer', fontFamily: 'inherit', transition: 'all .15s' }}>
+                <span style={{ fontSize: 18 }}>{opt.icon}</span>
                 {opt.label}
               </button>
             ))}
           </div>
-          <div className="flex gap-2">
-            <button onClick={() => { setPayStep(false); setPayMethod(null) }}
-              className="btn btn-ghost btn-sm flex-1">Cancelar</button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button onClick={() => { setPayStep(false); setPayMethod(null) }} className="btn btn-ghost btn-sm" style={{ flex: 1 }}>Cancelar</button>
             <button onClick={confirmPayment} disabled={!payMethod || isPending}
-              className="btn btn-sm flex-1"
-              style={{ background: 'var(--ok)', color: '#fff', fontWeight: 600 }}>
-              <CheckCircle2 className="w-3 h-3" />
+              style={{ flex: 2, height: 36, borderRadius: 10, border: 'none', background: 'var(--ok)', color: '#fff', fontSize: 13, fontWeight: 700, cursor: payMethod && !isPending ? 'pointer' : 'not-allowed', fontFamily: 'inherit', opacity: !payMethod || isPending ? .5 : 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
+              <CheckCircle2 style={{ width: 13, height: 13 }} />
               {isPending ? 'Registrando...' : 'Confirmar cobro'}
             </button>
           </div>
@@ -765,18 +651,18 @@ function AppointmentRow({ appt, customers, services, isLast, onCancelClick }: {
   )
 }
 
-/* ─── Web View ────────────────────────────────────────────────── */
+/* ─── Web View ─────────────────────────────────────────────────────── */
 function WebView({ appointments, customers, services, staff }: {
   appointments: PublicAppointment[]; customers: Customer[]; services: Service[]; staff: StaffRow[]
 }) {
-  const pending   = appointments.filter(a => a.status === 'pendiente')
-  const rest      = appointments.filter(a => a.status !== 'pendiente')
+  const pending = appointments.filter(a => a.status === 'pendiente')
+  const rest    = appointments.filter(a => a.status !== 'pendiente')
 
   if (appointments.length === 0) {
     return (
-      <div className="ui-card">
-        <div className="empty-state py-12">
-          <Globe className="empty-icon w-8 h-8" />
+      <div className="surface">
+        <div className="empty-state" style={{ padding: '56px 0' }}>
+          <Globe className="empty-icon" style={{ width: 30, height: 30 }} />
           <p className="empty-title">Sin reservas web</p>
           <p className="empty-hint">Las solicitudes de clientes aparecerán aquí</p>
         </div>
@@ -785,13 +671,13 @@ function WebView({ appointments, customers, services, staff }: {
   }
 
   return (
-    <div className="space-y-4">
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {pending.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-2">
+          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--text-faint)', marginBottom: 10 }}>
             Pendientes de aprobación ({pending.length})
           </p>
-          <div className="ui-card overflow-hidden">
+          <div className="surface" style={{ overflow: 'hidden' }}>
             {pending.map((a, i) => (
               <WebBookingRow key={a.id} appt={a} customers={customers} services={services}
                 staff={staff} isLast={i === pending.length - 1} />
@@ -802,8 +688,8 @@ function WebView({ appointments, customers, services, staff }: {
 
       {rest.length > 0 && (
         <div>
-          <p className="text-xs font-semibold text-[#52525b] uppercase tracking-wider mb-2">Historial</p>
-          <div className="ui-card overflow-hidden">
+          <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase', color: 'var(--text-faint)', marginBottom: 10 }}>Historial</p>
+          <div className="surface" style={{ overflow: 'hidden' }}>
             {rest.map((a, i) => (
               <WebBookingRow key={a.id} appt={a} customers={customers} services={services}
                 staff={staff} isLast={i === rest.length - 1} />
@@ -819,11 +705,11 @@ function WebBookingRow({ appt, customers, services, staff, isLast }: {
   appt: PublicAppointment; customers: Customer[]; services: Service[]; staff: StaffRow[]; isLast: boolean
 }) {
   const [isPending, startTransition] = useTransition()
-  const cust  = customers.find(c => c.id === appt.customer_id)
-  const svc   = services.find(s => s.id === appt.service_id)
+  const cust   = customers.find(c => c.id === appt.customer_id)
+  const svc    = services.find(s => s.id === appt.service_id)
   const staffM = staff.find(s => s.id === appt.staff_id)
-  const sc    = SC[appt.status as AppointmentStatus]
-  const start = parseISO(appt.scheduled_at)
+  const sc     = SC[appt.status as AppointmentStatus]
+  const start  = parseISO(appt.scheduled_at)
 
   function approve() {
     startTransition(async () => {
@@ -843,32 +729,34 @@ function WebBookingRow({ appt, customers, services, staff, isLast }: {
   }
 
   return (
-    <div className={cn('flex items-center gap-4 px-4 py-3.5 hover:bg-[#18181b]/50 transition-colors', !isLast && 'border-b border-[#27272a]')}>
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2 flex-wrap">
-          <p className="text-sm font-medium text-white">{cust?.full_name ?? '—'}</p>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 20px', borderBottom: isLast ? 'none' : '1px solid var(--border-subtle)', transition: 'background .12s' }}
+      onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-elevated)' }}
+      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent' }}>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+          <p style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)' }}>{cust?.full_name ?? '—'}</p>
           <span className="badge badge-web">Web</span>
           <span className={`badge ${sc?.badgeCls ?? 'badge-cancelled'}`}>{sc?.label ?? appt.status}</span>
         </div>
-        <div className="flex items-center gap-3 mt-1 text-xs text-[#71717a] flex-wrap">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 12, color: 'var(--text-muted)' }}>
           <span>{svc?.name ?? '—'}</span>
           <span>·</span>
-          <span className="capitalize">{format(start, "EEEE d 'de' MMMM 'a las' HH:mm", { locale: es })}</span>
+          <span style={{ textTransform: 'capitalize' }}>{format(start, "EEEE d 'de' MMMM 'a las' HH:mm", { locale: es })}</span>
           {staffM && <><span>·</span><span>{staffM.full_name}</span></>}
           {cust?.phone && (
-            <a href={`tel:${cust.phone}`} className="flex items-center gap-1 text-violet-400 hover:text-violet-300 transition-colors">
-              <Phone className="w-3 h-3" /> {cust.phone}
+            <a href={`tel:${cust.phone}`} style={{ display: 'flex', alignItems: 'center', gap: 4, color: 'var(--accent)', textDecoration: 'none' }}>
+              <Phone style={{ width: 11, height: 11 }} /> {cust.phone}
             </a>
           )}
         </div>
       </div>
       {appt.status === 'pendiente' && (
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <button onClick={approve} disabled={isPending} className="btn-primary btn-sm">
-            <CheckCircle2 className="w-3 h-3" /> Aprobar
+            <CheckCircle2 style={{ width: 13, height: 13 }} /> Aprobar
           </button>
           <button onClick={reject} disabled={isPending} className="btn-danger btn-sm">
-            <XCircle className="w-3 h-3" /> Rechazar
+            <XCircle style={{ width: 13, height: 13 }} /> Rechazar
           </button>
         </div>
       )}

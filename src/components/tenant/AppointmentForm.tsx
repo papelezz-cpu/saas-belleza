@@ -57,9 +57,10 @@ function getSlots(dur: number, existing: Appt[], date: Date, staffId: string, al
   return out
 }
 
-function makeUtcIso(date: Date, timeHHMM: string): string {
+function makeLocalIso(date: Date, timeHHMM: string): string {
   const [h, m] = timeHHMM.split(':').map(Number)
-  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), h, m)).toISOString()
+  // Dashboard: usa hora local del negocio (no UTC) para display correcto en agenda
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate(), h, m).toISOString()
 }
 
 const STEP_LABELS = ['Personas', 'Servicio', 'Fecha y hora', 'Cliente']
@@ -179,7 +180,7 @@ export function AppointmentForm({
           const fd = new FormData()
           fd.set('service_id', perSvcs[0])
           fd.set('staff_id', staffId)
-          fd.set('scheduled_at', makeUtcIso(date, perTimes[0]!))
+          fd.set('scheduled_at', makeLocalIso(date, perTimes[0]!))
           fd.set('notes', notes)
 
           const result = modes[0] === 'existing'
@@ -197,10 +198,10 @@ export function AppointmentForm({
           const payloads = Array.from({ length: groupSize }, (_, i) => {
             let scheduledAt: string
             if (bookingType === 'separate') {
-              scheduledAt = makeUtcIso(date, perTimes[i]!)
+              scheduledAt = makeLocalIso(date, perTimes[i]!)
             } else {
               const asgn = groupOption!.assignments[i]
-              scheduledAt = makeUtcIso(date, asgn.time)
+              scheduledAt = makeLocalIso(date, asgn.time)
             }
             const assignedStaffId = (bookingType === 'same_staff' || bookingType === 'separate') ? staffId : (groupOption?.assignments[i]?.staffId ?? '')
             return {
