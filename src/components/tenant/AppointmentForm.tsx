@@ -229,276 +229,251 @@ export function AppointmentForm({
     })
   }
 
-  /* ── Shared style tokens ── */
-  const T = {
-    card:    'rounded-xl border border-white/10 bg-white/5 p-4',
-    input:   'flex h-9 w-full rounded-xl border border-white/10 bg-[var(--bg-elevated)] text-[var(--text-primary)] px-3 text-sm focus:outline-none focus:border-[var(--ds-accent)] transition-colors [color-scheme:dark]',
-    label:   'text-xs text-muted-foreground mb-1.5 block',
-    muted:   'text-xs text-muted-foreground',
-  }
+  const inp = 'flex h-10 w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-elevated)] text-[var(--text-primary)] px-3 text-sm focus:outline-none focus:border-[var(--accent)] transition-colors [color-scheme:inherit]'
+  const lbl = 'text-[10px] font-bold tracking-[.1em] uppercase text-[var(--text-faint)] mb-2 block'
 
   return (
-    <div className="rounded-2xl border border-[var(--ds-accent-line)] bg-violet-500/5 overflow-hidden">
+    <div style={{ borderRadius: 18, border: '1px solid var(--border-subtle)', background: 'var(--bg-surface)', overflow: 'hidden', boxShadow: 'var(--shadow-lg)' }}>
 
       {/* ── Header ── */}
-      <div className="flex items-center justify-between px-5 py-3.5 border-b border-white/10">
-        <div className="flex items-center gap-2.5">
-          <CalendarDays className="w-4 h-4 text-[var(--ds-accent)]" />
-          <p className="font-semibold text-sm">Nueva cita</p>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 20px', borderBottom: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <div style={{ width: 30, height: 30, borderRadius: 8, background: 'var(--accent-subtle)', border: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <CalendarDays style={{ width: 14, height: 14, color: 'var(--accent)' }} />
+          </div>
+          <div>
+            <p style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-primary)', lineHeight: 1.2 }}>Nueva cita</p>
+            <p style={{ fontSize: 11, color: 'var(--text-faint)' }}>Paso {step} de 4 · {STEP_LABELS[step-1]}</p>
+          </div>
         </div>
-        <button type="button" onClick={onClose} className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/10 transition-colors">
-          <X className="w-4 h-4" />
+        <button type="button" onClick={onClose} style={{ width: 32, height: 32, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--text-muted)', transition: 'background .12s' }}
+          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.background = 'var(--bg-primary)' }}
+          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = 'transparent' }}>
+          <X style={{ width: 15, height: 15 }} />
         </button>
       </div>
 
-      {/* ── Step indicator ── */}
-      <div className="flex items-center gap-0 px-5 py-3 border-b border-white/8">
+      {/* ── Step bar ── */}
+      <div style={{ display: 'flex', padding: '0 20px', borderBottom: '1px solid var(--border-subtle)', gap: 0 }}>
         {STEP_LABELS.map((label, i) => {
-          const n    = i + 1
-          const done = n < step
-          const active = n === step
+          const n = i + 1; const done = n < step; const active = n === step
           return (
-            <div key={n} className="flex items-center">
-              <div className="flex items-center gap-1.5">
-                <div className={`w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold transition-all ${
-                  done   ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)]' :
-                  active ? 'border border-[var(--ds-accent)] text-[var(--ds-accent)]' :
-                           'border border-white/15 text-white/30'
-                }`}>
-                  {done ? '✓' : n}
-                </div>
-                <span className={`text-xs transition-colors ${active ? 'text-foreground font-medium' : done ? 'text-[var(--ds-accent)]/70' : 'text-white/30'}`}>
-                  {label}
-                </span>
+            <div key={n} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', padding: '10px 4px', position: 'relative' }}>
+              {/* Connecting line */}
+              {i < 3 && <div style={{ position: 'absolute', top: 18, left: '50%', width: '100%', height: 1, background: done ? 'var(--accent)' : 'var(--border-subtle)', opacity: .6, transition: 'background .3s' }} />}
+              <div style={{ width: 22, height: 22, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 800, background: done ? 'var(--accent)' : active ? 'transparent' : 'transparent', color: done ? 'var(--accent-fg)' : active ? 'var(--accent)' : 'var(--text-faint)', border: done ? 'none' : active ? '1.5px solid var(--accent)' : '1.5px solid var(--border-default)', transition: 'all .25s', zIndex: 1, position: 'relative' }}>
+                {done ? '✓' : n}
               </div>
-              {i < 3 && <div className="w-6 h-px bg-white/10 mx-2" />}
+              <span style={{ fontSize: 9, fontWeight: active ? 700 : 400, color: active ? 'var(--text-primary)' : done ? 'var(--accent)' : 'var(--text-faint)', marginTop: 4, letterSpacing: '.04em', textTransform: 'uppercase', transition: 'color .2s', textAlign: 'center', lineHeight: 1.2 }}>
+                {label}
+              </span>
             </div>
           )
         })}
       </div>
 
       {/* ── Content ── */}
-      <div className="p-5 space-y-4">
+      <div style={{ padding: '20px', display: 'flex', flexDirection: 'column', gap: 16 }}>
 
-        {/* ═══ STEP 1: Personas y tipo ═══ */}
+        {/* ═══ STEP 1 ═══ */}
         {step === 1 && (
-          <div className="space-y-4">
+          <>
             <div>
-              <p className={T.label}>¿Para cuántas personas?</p>
-              <div className="flex gap-2">
-                {[1, 2, 3, 4].map(n => (
-                  <button key={n} type="button" onClick={() => { setGroupSize(n); if (n === 1) setBT('individual') }}
-                    className={`w-12 h-12 rounded-xl text-lg font-bold transition-all border ${
-                      groupSize === n
-                        ? 'bg-[var(--ds-accent)] border-[var(--ds-accent)] text-[var(--ds-accent-fg)] shadow-lg shadow-violet-500/20'
-                        : 'border-white/10 bg-white/5 text-foreground hover:bg-white/10'
-                    }`}>
-                    {n}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {groupSize > 1 && (
-              <div className="space-y-2">
-                <p className={T.label}>¿Cómo son las citas?</p>
-                {([
-                  {
-                    type: 'separate' as BookingType,
-                    label: 'Citas separadas',
-                    desc: 'Cada persona elige su horario de forma independiente. Útil para amigos que vienen el mismo día pero en diferentes momentos.',
-                  },
-                  {
-                    type: 'same_staff' as BookingType,
-                    label: 'Juntos · mismo profesional',
-                    desc: 'Todo el grupo quiere ser atendido por el mismo profesional, uno tras otro en turnos consecutivos.',
-                  },
-                  {
-                    type: 'auto_assign' as BookingType,
-                    label: 'Juntos · el sistema asigna',
-                    desc: 'El sistema busca el horario donde el grupo pueda atenderse al mismo tiempo o con la menor espera posible, repartiendo entre los profesionales disponibles.',
-                  },
-                ]).map(opt => {
-                  const sel = bookingType === opt.type
+              <label className={lbl}>¿Cuántas personas?</label>
+              <div style={{ display: 'flex', gap: 10 }}>
+                {[1,2,3,4].map(n => {
+                  const sel = groupSize === n
                   return (
-                    <button key={opt.type} type="button" onClick={() => setBT(opt.type)}
-                      className={`w-full text-left rounded-xl border p-3 transition-all ${sel ? 'border-[var(--ds-accent)] bg-[var(--ds-accent)]/8' : 'border-white/10 bg-white/5 hover:bg-white/8'}`}>
-                      <p className={`text-sm font-semibold mb-0.5 ${sel ? 'text-[var(--ds-accent)]' : 'text-foreground'}`}>{opt.label}</p>
-                      <p className="text-xs text-muted-foreground leading-relaxed">{opt.desc}</p>
+                    <button key={n} type="button" onClick={() => { setGroupSize(n); if (n===1) setBT('individual') }}
+                      style={{ flex: 1, height: 56, borderRadius: 12, border: `1.5px solid ${sel ? 'var(--accent)' : 'var(--border-default)'}`, cursor: 'pointer', fontFamily: 'inherit', fontSize: 20, fontWeight: 800, background: sel ? 'var(--accent)' : 'var(--bg-elevated)', color: sel ? 'var(--accent-fg)' : 'var(--text-primary)', boxShadow: sel ? 'var(--shadow-accent)' : 'none', transition: 'all .18s' }}>
+                      {n}
                     </button>
                   )
                 })}
               </div>
+            </div>
+
+            {groupSize > 1 && (
+              <div>
+                <label className={lbl}>Tipo de reserva</label>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  {([
+                    { type: 'separate'    as BookingType, icon: '↗', title: 'Citas separadas',          desc: 'Cada persona elige su propio horario independientemente.' },
+                    { type: 'same_staff'  as BookingType, icon: '⊙', title: 'Mismo profesional',        desc: 'El grupo quiere el mismo profesional en turnos consecutivos.' },
+                    { type: 'auto_assign' as BookingType, icon: '◎', title: 'El sistema asigna',        desc: 'Búsqueda automática del mejor horario grupal disponible.' },
+                  ]).map(opt => {
+                    const sel = bookingType === opt.type
+                    return (
+                      <button key={opt.type} type="button" onClick={() => setBT(opt.type)}
+                        style={{ textAlign: 'left', border: `1.5px solid ${sel ? 'var(--accent)' : 'var(--border-default)'}`, cursor: 'pointer', fontFamily: 'inherit', background: sel ? 'var(--accent-subtle)' : 'var(--bg-elevated)', borderRadius: 12, padding: '12px 14px', transition: 'all .15s', display: 'flex', alignItems: 'center', gap: 12 }}>
+                        <div style={{ width: 32, height: 32, borderRadius: 8, background: sel ? 'var(--accent-subtle-2)' : 'var(--bg-surface)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 14, color: sel ? 'var(--accent)' : 'var(--text-muted)', flexShrink: 0, border: sel ? '1px solid var(--border-strong)' : '1px solid var(--border-subtle)' }}>
+                          {opt.icon}
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <p style={{ fontSize: 13, fontWeight: 700, color: sel ? 'var(--accent)' : 'var(--text-primary)', marginBottom: 2 }}>{opt.title}</p>
+                          <p style={{ fontSize: 11, color: 'var(--text-muted)', lineHeight: 1.4 }}>{opt.desc}</p>
+                        </div>
+                        {sel && <div style={{ width: 16, height: 16, borderRadius: '50%', background: 'var(--accent)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}><svg width="8" height="8" viewBox="0 0 8 8" fill="none"><path d="M1 4l2 2 4-3" stroke="var(--accent-fg)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg></div>}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
             )}
-          </div>
+          </>
         )}
 
-        {/* ═══ STEP 2: Servicio(s) ═══ */}
+        {/* ═══ STEP 2 ═══ */}
         {step === 2 && (
-          <div className="space-y-3">
+          <>
             {groupSize === 1 ? (
-              <div>
-                <label className={T.label}>Servicio</label>
-                <select className={T.input} value={perSvcs[0]} onChange={e => setPerSvcs([e.target.value])}>
-                  <option value="">Selecciona un servicio</option>
-                  {services.map(s => <option key={s.id} value={s.id}>{s.name} · {s.duration_minutes} min</option>)}
-                </select>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                <label className={lbl}>Servicio</label>
+                {services.map(s => {
+                  const sel = perSvcs[0] === s.id
+                  return (
+                    <button key={s.id} type="button" onClick={() => setPerSvcs([s.id])}
+                      style={{ textAlign: 'left', border: `1.5px solid ${sel ? 'var(--accent)' : 'var(--border-subtle)'}`, cursor: 'pointer', fontFamily: 'inherit', background: sel ? 'var(--accent-subtle)' : 'var(--bg-elevated)', borderRadius: 12, padding: '12px 14px', transition: 'all .15s', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                      <div>
+                        <p style={{ fontSize: 13, fontWeight: 700, color: sel ? 'var(--accent)' : 'var(--text-primary)', marginBottom: 2 }}>{s.name}</p>
+                        <p style={{ fontSize: 11, color: 'var(--text-muted)' }}>{s.duration_minutes} min</p>
+                      </div>
+                      <p style={{ fontSize: 15, fontWeight: 800, color: sel ? 'var(--accent)' : 'var(--text-secondary)', flexShrink: 0 }}>
+                        ${Number(s.price).toLocaleString('es-MX', { minimumFractionDigits: 0 })}
+                      </p>
+                    </button>
+                  )
+                })}
               </div>
             ) : (
-              <div className="space-y-3">
-                <p className="text-xs text-muted-foreground">Elige el servicio para cada persona.</p>
+              <>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>Elige el servicio para cada persona.</p>
                 {Array.from({ length: groupSize }, (_, i) => (
-                  <div key={i} className="rounded-xl border border-white/10 overflow-hidden">
-                    <div className="flex items-center gap-2 px-3 py-2 bg-white/5 border-b border-white/8">
-                      <div className="w-5 h-5 rounded-full bg-[var(--ds-accent)]/15 flex items-center justify-center">
-                        <span className="text-[10px] font-bold text-[var(--ds-accent)]">{i + 1}</span>
+                  <div key={i} style={{ borderRadius: 12, border: '1px solid var(--border-subtle)', overflow: 'hidden' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-subtle)' }}>
+                      <div style={{ width: 20, height: 20, borderRadius: 6, background: 'var(--accent-subtle)', border: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                        <span style={{ fontSize: 9, fontWeight: 800, color: 'var(--accent)' }}>{i+1}</span>
                       </div>
-                      <span className="text-xs font-semibold">Persona {i + 1}</span>
-                      {perSvcs[i] && <span className="ml-auto text-xs text-[var(--ds-accent)]/80">{services.find(s => s.id === perSvcs[i])?.name}</span>}
+                      <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Persona {i+1}</span>
+                      {perSvcs[i] && <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--accent)' }}>{services.find(s => s.id === perSvcs[i])?.name}</span>}
                     </div>
-                    <div className="p-2.5">
-                      <select className={T.input} value={perSvcs[i]} onChange={e => setPerSvcs(prev => prev.map((x, j) => j === i ? e.target.value : x))}>
+                    <div style={{ padding: '8px' }}>
+                      <select className={inp} value={perSvcs[i]} onChange={e => setPerSvcs(prev => prev.map((x,j) => j===i ? e.target.value : x))}>
                         <option value="">Selecciona servicio</option>
                         {services.map(s => <option key={s.id} value={s.id}>{s.name} · {s.duration_minutes} min · ${Number(s.price).toLocaleString('es-MX')}</option>)}
                       </select>
                     </div>
                   </div>
                 ))}
-              </div>
+              </>
             )}
-          </div>
+          </>
         )}
 
-        {/* ═══ STEP 3: Fecha y hora ═══ */}
+        {/* ═══ STEP 3 ═══ */}
         {step === 3 && (
-          <div className="space-y-4">
-
-            {/* Staff — no mostrar para auto_assign */}
+          <>
             {bookingType !== 'auto_assign' && (
               <div>
-                <div className="flex items-center gap-1.5 mb-1.5">
-                  <label className={T.label + ' mb-0'}>Profesional</label>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+                  <label className={lbl} style={{ marginBottom: 0 }}>Profesional</label>
                   {staffServices.length > 0 && eligibleStaff.length < activeStaff.length && (
-                    <div className="flex items-center gap-1 ml-auto">
-                      <Lock className="w-3 h-3 text-[var(--ds-accent)]" />
-                      <span className="text-[10px] text-[var(--ds-accent)]">Filtrado por servicio</span>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                      <Lock style={{ width: 10, height: 10, color: 'var(--accent)' }} />
+                      <span style={{ fontSize: 10, color: 'var(--accent)' }}>Filtrado por servicio</span>
                     </div>
                   )}
                 </div>
-                <select className={T.input} value={staffId} onChange={e => { setStaffId(e.target.value); setPerTimes(Array(groupSize).fill(null)); setGroupOption(null) }}>
-                  <option value="">{bookingType === 'same_staff' ? 'Elige un profesional' : 'Sin preferencia'}</option>
+                <select className={inp} value={staffId} onChange={e => { setStaffId(e.target.value); setPerTimes(Array(groupSize).fill(null)); setGroupOption(null) }}>
+                  <option value="">{bookingType === 'same_staff' ? 'Elige un profesional' : 'Sin preferencia (auto)'}</option>
                   {eligibleStaff.map(s => <option key={s.id} value={s.id}>{s.full_name}{s.speciality ? ` · ${s.speciality}` : ''}</option>)}
                 </select>
-                {!staffId && bookingType !== 'same_staff' && (
-                  <p className="text-[10px] text-muted-foreground mt-1 flex items-center gap-1">
-                    <Shuffle className="w-3 h-3" /> Se asignará el profesional más disponible
-                  </p>
-                )}
               </div>
             )}
 
             {bookingType === 'auto_assign' && (
-              <div className="flex items-center gap-3 rounded-xl border border-white/10 bg-white/5 p-3">
-                <Users className="w-4 h-4 text-[var(--ds-accent)] shrink-0" />
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  El sistema buscará los horarios donde el grupo pueda ser atendido al mismo tiempo o con la menor espera, asignando automáticamente el profesional más disponible para cada persona.
-                </p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 12, border: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)' }}>
+                <div style={{ width: 32, height: 32, borderRadius: 8, background: 'var(--accent-subtle)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                  <Users style={{ width: 15, height: 15, color: 'var(--accent)' }} />
+                </div>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.5 }}>El sistema asignará el profesional más disponible para cada persona del grupo.</p>
               </div>
             )}
 
             {/* Calendario */}
-            <div className="rounded-xl border border-white/10 bg-white/5 overflow-hidden">
-              <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/8">
-                <button type="button" onClick={() => setPickerMonth(subMonths(pickerMonth, 1))}
-                  className="p-1 rounded-lg hover:bg-white/10 transition-colors text-muted-foreground">
-                  <ChevronLeft className="w-4 h-4" />
+            <div style={{ borderRadius: 12, border: '1px solid var(--border-subtle)', overflow: 'hidden', background: 'var(--bg-elevated)' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderBottom: '1px solid var(--border-subtle)' }}>
+                <button type="button" onClick={() => setPickerMonth(subMonths(pickerMonth, 1))} style={{ padding: 6, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <ChevronLeft style={{ width: 15, height: 15 }} />
                 </button>
-                <span className="text-sm font-semibold capitalize">{format(pickerMonth, 'MMMM yyyy', { locale: es })}</span>
-                <button type="button" onClick={() => setPickerMonth(addMonths(pickerMonth, 1))}
-                  className="p-1 rounded-lg hover:bg-white/10 transition-colors text-muted-foreground">
-                  <ChevronRight className="w-4 h-4" />
+                <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', textTransform: 'capitalize' }}>{format(pickerMonth, 'MMMM yyyy', { locale: es })}</span>
+                <button type="button" onClick={() => setPickerMonth(addMonths(pickerMonth, 1))} style={{ padding: 6, borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                  <ChevronRight style={{ width: 15, height: 15 }} />
                 </button>
               </div>
 
-              <div className="grid grid-cols-7 border-b border-white/8">
-                {['L', 'M', 'X', 'J', 'V', 'S', 'D'].map(d => (
-                  <div key={d} className="text-center text-xs text-muted-foreground py-2 font-medium">{d}</div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', borderBottom: '1px solid var(--border-subtle)' }}>
+                {['L','M','X','J','V','S','D'].map(d => (
+                  <div key={d} style={{ textAlign: 'center', fontSize: 10, fontWeight: 700, color: 'var(--text-faint)', padding: '7px 0', textTransform: 'uppercase', letterSpacing: '.06em' }}>{d}</div>
                 ))}
               </div>
 
-              <div className="grid grid-cols-7 p-2 gap-1">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', gap: 3, padding: 8 }}>
                 {calDays.map(day => {
-                  const inMonth    = isSameMonth(day, pickerMonth)
-                  const isSelected = date ? isSameDay(day, date) : false
-                  const isDisabled = isPast(startOfDay(day)) && !isToday(day)
+                  const inMonth = isSameMonth(day, pickerMonth)
+                  const isSel   = date ? isSameDay(day, date) : false
+                  const isDis   = isPast(startOfDay(day)) && !isToday(day)
                   return (
-                    <button key={day.toISOString()} type="button"
-                      disabled={isDisabled || !inMonth}
+                    <button key={day.toISOString()} type="button" disabled={isDis || !inMonth}
                       onClick={() => { setDate(day); setPerTimes(Array(groupSize).fill(null)); setGroupOption(null) }}
-                      className={`relative flex items-center justify-center h-9 rounded-lg text-sm transition-all ${
-                        !inMonth || isDisabled ? 'opacity-25 cursor-not-allowed' :
-                        isSelected ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)] font-semibold shadow-lg shadow-violet-500/20' :
-                        isToday(day) ? 'border border-violet-500/50 text-[var(--ds-accent)] hover:bg-[var(--ds-accent-bg)]' :
-                        'hover:bg-white/10 text-foreground'
-                      }`}>
+                      style={{ height: 34, borderRadius: 8, border: isSel ? 'none' : isToday(day) ? '1.5px solid var(--accent)' : '1.5px solid transparent', cursor: isDis || !inMonth ? 'not-allowed' : 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: isSel ? 700 : 400, background: isSel ? 'var(--accent)' : 'transparent', color: isSel ? 'var(--accent-fg)' : isToday(day) ? 'var(--accent)' : 'var(--text-primary)', opacity: !inMonth || isDis ? .25 : 1, transition: 'all .12s' }}>
                       {format(day, 'd')}
                     </button>
                   )
                 })}
               </div>
 
-              {/* Slots / opciones de grupo */}
               {date && (
-                <div className="border-t border-white/8 p-3">
-                  <p className="text-xs text-muted-foreground mb-2.5 capitalize">
+                <div style={{ borderTop: '1px solid var(--border-subtle)', padding: '10px 10px 12px' }}>
+                  <p style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 10, textTransform: 'capitalize' }}>
                     {format(date, "EEEE d 'de' MMMM", { locale: es })}
                   </p>
 
-                  {/* Individual / separate → grilla de horas */}
                   {(bookingType === 'individual' || bookingType === 'separate') && (() => {
-                    if (slotsP0.length === 0) return (
-                      <p className="text-xs text-muted-foreground text-center py-2">Sin horarios disponibles para este día.</p>
-                    )
-                    return (
-                      <div className="grid grid-cols-5 gap-1.5">
-                        {slotsP0.map(slot => (
-                          <button key={slot} type="button" onClick={() => setPerTimes(prev => [slot, ...prev.slice(1)])}
-                            className={`py-1.5 rounded-lg text-xs font-semibold tabular-nums transition-all ${
-                              perTimes[0] === slot
-                                ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)] shadow-lg shadow-violet-500/20'
-                                : 'bg-white/5 border border-white/10 text-foreground hover:bg-white/10'
-                            }`}>
-                            {slot}
-                          </button>
-                        ))}
-                      </div>
-                    )
+                    return slotsP0.length === 0
+                      ? <p style={{ fontSize: 11, color: 'var(--text-faint)', textAlign: 'center', padding: '8px 0' }}>Sin horarios disponibles.</p>
+                      : (
+                        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5,1fr)', gap: 6 }}>
+                          {slotsP0.map(slot => {
+                            const sel = perTimes[0] === slot
+                            return (
+                              <button key={slot} type="button" onClick={() => setPerTimes(prev => [slot, ...prev.slice(1)])}
+                                style={{ height: 36, borderRadius: 8, border: `1.5px solid ${sel ? 'var(--accent)' : 'var(--border-default)'}`, cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums', background: sel ? 'var(--accent)' : 'var(--bg-surface)', color: sel ? 'var(--accent-fg)' : 'var(--text-primary)', transition: 'all .12s' }}>
+                                {slot}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )
                   })()}
 
-                  {/* same_staff / auto_assign → opciones de grupo */}
                   {(bookingType === 'same_staff' || bookingType === 'auto_assign') && (() => {
-                    if (bookingType === 'same_staff' && !staffId) return (
-                      <p className="text-xs text-muted-foreground text-center py-2">Selecciona un profesional primero.</p>
-                    )
-                    if (groupOptions.length === 0) return (
-                      <p className="text-xs text-muted-foreground text-center py-2">Sin disponibilidad para {groupSize} personas este día. Prueba con otro día.</p>
-                    )
+                    if (bookingType === 'same_staff' && !staffId) return <p style={{ fontSize: 11, color: 'var(--text-faint)', textAlign: 'center', padding: '8px 0' }}>Selecciona un profesional primero.</p>
+                    if (groupOptions.length === 0) return <p style={{ fontSize: 11, color: 'var(--text-faint)', textAlign: 'center', padding: '8px 0' }}>Sin disponibilidad para {groupSize} personas. Prueba otro día.</p>
                     return (
-                      <div className="space-y-1.5">
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                         {groupOptions.map(opt => {
                           const sel = groupOption?.key === opt.key
                           return (
                             <button key={opt.key} type="button" onClick={() => setGroupOption(opt)}
-                              className={`w-full text-left rounded-xl border p-2.5 transition-all ${sel ? 'border-[var(--ds-accent)] bg-[var(--ds-accent)]/8' : 'border-white/10 bg-white/5 hover:bg-white/8'}`}>
-                              <div className="flex items-center justify-between gap-2 mb-1">
-                                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${opt.type === 'parallel' ? 'bg-emerald-500/15 text-emerald-400' : 'bg-amber-500/15 text-amber-400'}`}>
-                                  {opt.type === 'parallel' ? '✦ Todos al mismo tiempo' : `⟳ Espera máx. ${opt.maxWaitMinutes} min`}
+                              style={{ textAlign: 'left', border: `1.5px solid ${sel ? 'var(--accent)' : 'var(--border-subtle)'}`, cursor: 'pointer', fontFamily: 'inherit', background: sel ? 'var(--accent-subtle)' : 'var(--bg-surface)', borderRadius: 10, padding: '10px 12px', transition: 'all .12s' }}>
+                              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 4 }}>
+                                <span style={{ fontSize: 10, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: opt.type === 'parallel' ? 'var(--ok-bg)' : 'var(--warn-bg)', color: opt.type === 'parallel' ? 'var(--ok)' : 'var(--warn)' }}>
+                                  {opt.type === 'parallel' ? '✦ Simultáneo' : `⟳ Máx. ${opt.maxWaitMinutes} min`}
                                 </span>
-                                <span className={`text-sm font-bold tabular-nums ${sel ? 'text-[var(--ds-accent)]' : 'text-foreground'}`}>{opt.startTime}</span>
+                                <span style={{ fontSize: 14, fontWeight: 800, color: sel ? 'var(--accent)' : 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{opt.startTime}</span>
                               </div>
-                              <p className="text-[11px] text-muted-foreground">
-                                {opt.assignments.map((a, i) => `P${i + 1}: ${a.time}`).join(' · ')}
-                              </p>
+                              <p style={{ fontSize: 10, color: 'var(--text-muted)' }}>{opt.assignments.map((a,i) => `P${i+1}: ${a.time}`).join(' · ')}</p>
                             </button>
                           )
                         })}
@@ -510,59 +485,62 @@ export function AppointmentForm({
             </div>
 
             {date && perTimes[0] && (
-              <p className="text-xs text-[var(--ds-accent)] flex items-center gap-1.5">
-                <CheckCircle2 className="w-3 h-3" />
-                {format(date, "d 'de' MMMM", { locale: es })} a las {perTimes[0]}
-              </p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 12px', borderRadius: 10, background: 'var(--accent-subtle)', border: '1px solid var(--border-strong)' }}>
+                <CheckCircle2 style={{ width: 12, height: 12, color: 'var(--accent)', flexShrink: 0 }} />
+                <p style={{ fontSize: 12, color: 'var(--accent)', fontWeight: 500 }}>
+                  {format(date, "d 'de' MMMM", { locale: es })} a las {perTimes[0]}
+                </p>
+              </div>
             )}
-          </div>
+          </>
         )}
 
-        {/* ═══ STEP 4: Cliente(s) ═══ */}
+        {/* ═══ STEP 4 ═══ */}
         {step === 4 && (
-          <div className="space-y-4">
+          <>
             {Array.from({ length: groupSize }, (_, i) => (
-              <div key={i} className="rounded-xl border border-white/10 overflow-hidden">
+              <div key={i} style={{ borderRadius: 14, border: '1px solid var(--border-subtle)', overflow: 'hidden' }}>
                 {groupSize > 1 && (
-                  <div className="flex items-center gap-2 px-3 py-2 bg-white/5 border-b border-white/8">
-                    <div className="w-5 h-5 rounded-full bg-[var(--ds-accent)]/15 flex items-center justify-center">
-                      <span className="text-[10px] font-bold text-[var(--ds-accent)]">{i + 1}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-subtle)' }}>
+                    <div style={{ width: 20, height: 20, borderRadius: 6, background: 'var(--accent-subtle)', border: '1px solid var(--border-strong)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                      <span style={{ fontSize: 9, fontWeight: 800, color: 'var(--accent)' }}>{i+1}</span>
                     </div>
-                    <span className="text-xs font-semibold">Persona {i + 1}</span>
+                    <span style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-primary)' }}>Persona {i+1}</span>
                     {(bookingType === 'separate' ? perTimes[i] : groupOption?.assignments[i]?.time) && (
-                      <span className="ml-auto text-xs text-muted-foreground tabular-nums">
+                      <span style={{ marginLeft: 'auto', fontSize: 11, color: 'var(--accent)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
                         {bookingType === 'separate' ? perTimes[i] : groupOption?.assignments[i]?.time} hrs
                       </span>
                     )}
                   </div>
                 )}
-                <div className="p-3 space-y-3">
-                  {/* Toggle existente / nuevo */}
-                  <div className="flex gap-1.5 p-0.5 rounded-lg bg-white/5 border border-white/10">
+                <div style={{ padding: '14px', display: 'flex', flexDirection: 'column', gap: 12 }}>
+                  {/* Toggle */}
+                  <div style={{ display: 'flex', gap: 4, padding: 3, background: 'var(--bg-elevated)', borderRadius: 10, border: '1px solid var(--border-subtle)' }}>
                     {(['existing', 'new'] as const).map(m => (
-                      <button key={m} type="button" onClick={() => setModes(prev => prev.map((x, j) => j === i ? m : x))}
-                        className={`flex-1 text-xs py-1 rounded-md transition-all font-medium ${modes[i] === m ? 'bg-[var(--ds-accent)] text-[var(--ds-accent-fg)]' : 'text-muted-foreground hover:text-foreground'}`}>
-                        {m === 'existing' ? 'Cliente existente' : 'Cliente nuevo'}
+                      <button key={m} type="button" onClick={() => setModes(prev => prev.map((x,j) => j===i ? m : x))}
+                        style={{ flex: 1, height: 30, borderRadius: 8, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: 600, background: modes[i] === m ? 'var(--accent)' : 'transparent', color: modes[i] === m ? 'var(--accent-fg)' : 'var(--text-muted)', transition: 'all .15s' }}>
+                        {m === 'existing' ? 'Existente' : 'Nuevo'}
                       </button>
                     ))}
                   </div>
 
                   {modes[i] === 'existing' ? (
-                    <select className={T.input} value={custIds[i]} onChange={e => setCustIds(prev => prev.map((x, j) => j === i ? e.target.value : x))}>
-                      <option value="">Sin asignar</option>
-                      {customers.map(c => <option key={c.id} value={c.id}>{c.full_name}{c.phone ? ` · ${c.phone}` : ''}</option>)}
-                    </select>
+                    <div>
+                      <label className={lbl}>Cliente</label>
+                      <select className={inp} value={custIds[i]} onChange={e => setCustIds(prev => prev.map((x,j) => j===i ? e.target.value : x))}>
+                        <option value="">Sin asignar</option>
+                        {customers.map(c => <option key={c.id} value={c.id}>{c.full_name}{c.phone ? ` · ${c.phone}` : ''}</option>)}
+                      </select>
+                    </div>
                   ) : (
-                    <div className="grid grid-cols-2 gap-2">
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
                       <div>
-                        <label className={T.label}>Nombre *</label>
-                        <input className={T.input} placeholder="Nombre completo" value={newNames[i]}
-                          onChange={e => setNewNames(prev => prev.map((x, j) => j === i ? e.target.value : x))} />
+                        <label className={lbl}>Nombre *</label>
+                        <input className={inp} placeholder="Nombre" value={newNames[i]} onChange={e => setNewNames(prev => prev.map((x,j) => j===i ? e.target.value : x))} />
                       </div>
                       <div>
-                        <label className={T.label}>Teléfono</label>
-                        <input className={T.input} placeholder="555-0000" value={newPhones[i]}
-                          onChange={e => setNewPhones(prev => prev.map((x, j) => j === i ? e.target.value : x))} />
+                        <label className={lbl}>Teléfono</label>
+                        <input className={inp} placeholder="555-0000" value={newPhones[i]} onChange={e => setNewPhones(prev => prev.map((x,j) => j===i ? e.target.value : x))} />
                       </div>
                     </div>
                   )}
@@ -570,41 +548,41 @@ export function AppointmentForm({
               </div>
             ))}
 
-            {/* Notas — solo en paso final */}
             <div>
-              <label className={T.label}>Notas (opcional)</label>
-              <input className={T.input} placeholder="Indicaciones, preferencias..." value={notes} onChange={e => setNotes(e.target.value)} />
+              <label className={lbl}>Notas</label>
+              <input className={inp} placeholder="Indicaciones, preferencias..." value={notes} onChange={e => setNotes(e.target.value)} />
             </div>
-          </div>
+          </>
         )}
       </div>
 
       {/* ── Navegación ── */}
-      <div className="flex gap-2 px-5 pb-5 pt-1 border-t border-white/8 mt-2">
+      <div style={{ display: 'flex', gap: 10, padding: '14px 20px', borderTop: '1px solid var(--border-subtle)', background: 'var(--bg-elevated)' }}>
         {step > 1 ? (
-          <button type="button" onClick={() => setStep(s => (s - 1) as 1 | 2 | 3 | 4)}
-            className="h-9 px-4 rounded-xl border border-white/10 bg-white/5 text-sm font-medium text-muted-foreground hover:bg-white/10 transition-colors flex items-center gap-1.5">
-            <ChevronLeft className="w-3.5 h-3.5" /> Atrás
+          <button type="button" onClick={() => setStep(s => (s-1) as 1|2|3|4)}
+            style={{ height: 42, padding: '0 16px', borderRadius: 12, border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', display: 'flex', alignItems: 'center', gap: 6, transition: 'background .12s' }}>
+            <ChevronLeft style={{ width: 14, height: 14 }} /> Atrás
           </button>
         ) : (
           <button type="button" onClick={onClose}
-            className="h-9 px-4 rounded-xl border border-white/10 bg-white/5 text-sm font-medium text-muted-foreground hover:bg-white/10 transition-colors">
+            style={{ height: 42, padding: '0 16px', borderRadius: 12, border: '1px solid var(--border-default)', background: 'transparent', color: 'var(--text-muted)', fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit', transition: 'background .12s' }}>
             Cancelar
           </button>
         )}
 
         {step < 4 ? (
-          <button type="button" disabled={!canNext} onClick={() => setStep(s => (s + 1) as 1 | 2 | 3 | 4)}
-            className="flex-1 h-9 rounded-xl bg-[var(--ds-accent)] text-[var(--ds-accent-fg)] text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-opacity hover:opacity-90">
+          <button type="button" disabled={!canNext} onClick={() => setStep(s => (s+1) as 1|2|3|4)}
+            style={{ flex: 1, height: 42, borderRadius: 12, border: 'none', background: canNext ? 'var(--accent)' : 'var(--bg-elevated)', color: canNext ? 'var(--accent-fg)' : 'var(--text-faint)', fontSize: 13, fontWeight: 700, cursor: canNext ? 'pointer' : 'not-allowed', fontFamily: 'inherit', transition: 'all .18s', boxShadow: canNext ? 'var(--shadow-accent)' : 'none' }}>
             Continuar
           </button>
         ) : (
           <button type="button" disabled={!canNext || isPending} onClick={handleSubmit}
-            className="flex-1 h-9 rounded-xl bg-[var(--ds-accent)] text-[var(--ds-accent-fg)] text-sm font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-opacity hover:opacity-90 flex items-center justify-center gap-2">
-            {isPending ? <><Loader2 className="w-3.5 h-3.5 animate-spin" /> Guardando...</> : 'Crear cita'}
+            style={{ flex: 1, height: 42, borderRadius: 12, border: 'none', background: canNext && !isPending ? 'var(--accent)' : 'var(--bg-elevated)', color: canNext && !isPending ? 'var(--accent-fg)' : 'var(--text-faint)', fontSize: 13, fontWeight: 700, cursor: canNext && !isPending ? 'pointer' : 'not-allowed', fontFamily: 'inherit', transition: 'all .18s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, boxShadow: canNext && !isPending ? 'var(--shadow-accent)' : 'none' }}>
+            {isPending ? <><Loader2 style={{ width: 14, height: 14, animation: 'form-spin .8s linear infinite' }} /> Guardando...</> : 'Crear cita'}
           </button>
         )}
       </div>
+      <style>{`@keyframes form-spin { to { transform: rotate(360deg) } }`}</style>
     </div>
   )
 }
