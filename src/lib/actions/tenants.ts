@@ -14,6 +14,7 @@ export async function createTenant(formData: FormData) {
   const business_type = formData.get('business_type') as BusinessType
   const phone         = (formData.get('phone') as string) || null
   const email         = (formData.get('email') as string) || null
+  const address       = (formData.get('address') as string) || null
   const brand_color   = (formData.get('brand_color') as string) || '#6366f1'
   const modules       = formData.getAll('modules') as ModuleKey[]
 
@@ -23,7 +24,7 @@ export async function createTenant(formData: FormData) {
 
   const { data: tenant, error: tenantError } = await supabase
     .from('tenants')
-    .insert({ name, business_type, phone, email, brand_color })
+    .insert({ name, business_type, phone, email, address, brand_color })
     .select('id')
     .single()
 
