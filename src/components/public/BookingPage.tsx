@@ -82,6 +82,7 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
   const [staffSel, setStaff]      = useState<StaffMember | 'auto' | null>(null)
   const [date,        setDate]    = useState<Date | null>(null)
   const [groupOption, setGroupOpt]= useState<GroupSlotOption | null>(null)
+  const [timePeriod, setTimePeriod] = useState<'todos'|'mañana'|'tarde'|'noche'>('todos')
   const [name,  setName]  = useState('')
   const [phone, setPhone] = useState('')
   const [email, setEmail] = useState('')
@@ -472,27 +473,58 @@ export function BookingPage({ tenant, services, existingAppointments, staff, sta
               )}
 
               {date && bookingType === 'individual' && (() => {
-                const times = computeSlots(perSvcs[0]?.duration_minutes ?? 30, existingAppointments, date, services, staffSid, staffSchedules)
-                if (times.length === 0) return (
-                  <div style={{ textAlign: 'center', padding: '32px 0', borderTop: `1px solid ${LINE}` }}>
-                    <p style={{ fontSize: 15, fontWeight: 600, color: 'rgba(255,255,255,.5)', marginBottom: 4 }}>Sin horarios disponibles</p>
-                    <p style={{ fontSize: 13, color: DIM }}>Elige otro día</p>
-                  </div>
-                )
+                const allTimes = computeSlots(perSvcs[0]?.duration_minutes ?? 30, existingAppointments, date, services, staffSid, staffSchedules)
+                const pCounts = {
+                  mañana: allTimes.filter(t => { const h = parseInt(t); return h >= 6 && h < 12 }).length,
+                  tarde:  allTimes.filter(t => { const h = parseInt(t); return h >= 12 && h < 18 }).length,
+                  noche:  allTimes.filter(t => { const h = parseInt(t); return h >= 18 }).length,
+                }
+                const times = timePeriod === 'todos' ? allTimes : allTimes.filter(t => {
+                  const h = parseInt(t)
+                  if (timePeriod === 'mañana') return h >= 6 && h < 12
+                  if (timePeriod === 'tarde')  return h >= 12 && h < 18
+                  if (timePeriod === 'noche')  return h >= 18
+                  return true
+                })
                 return (
                   <div>
-                    <p style={{ fontSize: 10, fontWeight: 700, letterSpacing: '.2em', textTransform: 'uppercase', color: DIM, marginBottom: 14, borderTop: `1px solid ${LINE}`, paddingTop: 14 }}>Horarios disponibles</p>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                      {times.map(t => {
-                        const sel = perTimes[0] === t
-                        return (
-                          <button key={t} onClick={() => setPerTimes([t])}
-                            style={{ height: 52, minWidth: 82, padding: '0 16px', borderRadius: 12, border: `1px solid ${sel ? ac : 'rgba(255,255,255,.12)'}`, cursor: 'pointer', fontFamily: 'inherit', fontSize: 16, fontWeight: 700, letterSpacing: '-.01em', fontVariantNumeric: 'tabular-nums', background: sel ? ac : 'rgba(255,255,255,.04)', color: sel ? fg(ac) : 'rgba(255,255,255,.75)', boxShadow: sel ? `0 0 24px ${a(ac, .35)}` : 'none', transition: 'all .18s' }}>
-                            {t}
-                          </button>
-                        )
-                      })}
-                    </div>
+                    {/* Filtro Mañana/Tarde/Noche */}
+                    {allTimes.length > 0 && (
+                      <div style={{ display: 'flex', gap: 5, marginBottom: 18, padding: '3px', background: 'rgba(255,255,255,.05)', borderRadius: 12 }}>
+                        {([
+                          { k: 'todos' as const,   label: 'Todos',   count: allTimes.length },
+                          { k: 'mañana' as const,  label: 'Mañana',  count: pCounts.mañana  },
+                          { k: 'tarde' as const,   label: 'Tarde',   count: pCounts.tarde   },
+                          { k: 'noche' as const,   label: 'Noche',   count: pCounts.noche   },
+                        ]).map(p => {
+                          const sel = timePeriod === p.k
+                          return (
+                            <button key={p.k} onClick={() => setTimePeriod(p.k)}
+                              style={{ flex: 1, height: 34, borderRadius: 9, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 11, fontWeight: sel ? 700 : 400, background: sel ? 'rgba(255,255,255,.12)' : 'transparent', color: sel ? '#FFFFFF' : 'rgba(255,255,255,.38)', transition: 'all .18s', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+                              {p.label}
+                              {p.count > 0 && <span style={{ fontSize: 10, fontWeight: 700, color: sel ? ac : 'rgba(255,255,255,.22)' }}>{p.count}</span>}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                    {times.length === 0 ? (
+                      <div style={{ textAlign: 'center', padding: '28px 0' }}>
+                        <p style={{ fontSize: 14, color: 'rgba(255,255,255,.4)' }}>{allTimes.length === 0 ? 'Sin horarios disponibles — elige otro día' : 'Sin horarios en este periodo'}</p>
+                      </div>
+                    ) : (
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                        {times.map(t => {
+                          const sel = perTimes[0] === t
+                          return (
+                            <button key={t} onClick={() => setPerTimes([t])}
+                              style={{ height: 52, minWidth: 82, padding: '0 16px', borderRadius: 12, border: `1px solid ${sel ? ac : 'rgba(255,255,255,.12)'}`, cursor: 'pointer', fontFamily: 'inherit', fontSize: 16, fontWeight: 700, letterSpacing: '-.01em', fontVariantNumeric: 'tabular-nums', background: sel ? ac : 'rgba(255,255,255,.04)', color: sel ? fg(ac) : 'rgba(255,255,255,.75)', boxShadow: sel ? `0 0 24px ${a(ac, .35)}` : 'none', transition: 'all .18s' }}>
+                              {t}
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
                   </div>
                 )
               })()}
