@@ -34,6 +34,7 @@ interface Props {
     name: string; business_type: string; phone: string
     email: string; brand_color: string; is_active: boolean
     slug?: string | null; description?: string | null; public_page_enabled?: boolean
+    address?: string | null
   }
   activeModules?: ModuleKey[]
 }
@@ -118,6 +119,13 @@ export function TenantForm({ mode, tenantId, defaultValues, activeModules = [] }
             <input id="email" name="email" type="email"
               placeholder="contacto@negocio.com"
               defaultValue={defaultValues?.email} className="field-input" />
+          </div>
+
+          <div className="field" style={{ gridColumn: '1 / -1' }}>
+            <label htmlFor="address" className="field-label">Direccion</label>
+            <input id="address" name="address" type="text"
+              placeholder="Calle, numero, colonia, ciudad"
+              defaultValue={defaultValues?.address ?? ''} className="field-input" />
           </div>
 
           {/* Brand color + Estado */}

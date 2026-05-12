@@ -44,6 +44,7 @@ export type Database = {
           brand_color: string; is_active: boolean; created_at: string
           slug: string | null; booking_mode: BookingMode
           public_page_enabled: boolean; description: string | null
+          address: string | null
         }
         Insert: {
           id?: string; name: string; business_type: BusinessType
@@ -51,6 +52,7 @@ export type Database = {
           brand_color?: string; is_active?: boolean; created_at?: string
           slug?: string | null; booking_mode?: BookingMode
           public_page_enabled?: boolean; description?: string | null
+          address?: string | null
         }
         Update: Partial<Database['public']['Tables']['tenants']['Insert']>
         Relationships: []

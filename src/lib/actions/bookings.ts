@@ -245,7 +245,7 @@ export async function createPublicAppointment(formData: FormData) {
     customerId = created?.id ?? null
   }
 
-  const { error } = await supabase.from('appointments').insert({
+  const { data: created, error } = await supabase.from('appointments').insert({
     tenant_id:   tenantId,
     service_id:  serviceId,
     staff_id:    staffId,
@@ -254,11 +254,11 @@ export async function createPublicAppointment(formData: FormData) {
     status,
     notes,
     source: 'public',
-  })
+  }).select('id').single()
 
-  if (error) return { error: 'No se pudo crear la cita. Intenta de nuevo.' }
+  if (error || !created) return { error: 'No se pudo crear la cita. Intenta de nuevo.' }
 
-  return { success: true, status }
+  return { success: true, status, code: created.id }
 }
 
 type PersonPayload = { name: string; phone: string; email: string; staffId: string; scheduledAt: string; serviceId: string }
@@ -324,7 +324,7 @@ export async function createGroupBooking(formData: FormData) {
   const { error } = await supabase.from('appointments').insert(inserts)
   if (error) return { error: 'No se pudo crear la reserva grupal. Intenta de nuevo.' }
 
-  return { success: true, status }
+  return { success: true, status, code: groupId }
 }
 
 export async function getPublicBusinessData(slug: string) {
@@ -360,6 +360,74 @@ export async function getPublicBusinessData(slug: string) {
     return { tenant, services: services ?? [], staff: staff ?? [], schedulesByStaff }
   } catch {
     return null
+  }
+}
+
+/**
+ * Resuelve un código (id de cita individual o group_booking_id) a la
+ * información completa para renderizar el comprobante de reserva.
+ * No requiere autenticación: cualquiera con el link puede ver el comprobante.
+ */
+export async function getReservaByCode(code: string) {
+  if (!code) return null
+  const supabase = createPublicClient()
+
+  // Intento 1: cita individual por id
+  const { data: single } = await supabase
+    .from('appointments')
+    .select('id, scheduled_at, status, service_id, staff_id, customer_id, tenant_id, group_booking_id')
+    .eq('id', code)
+    .maybeSingle()
+
+  // Intento 2: reserva grupal por group_booking_id
+  const { data: groupRows } = await supabase
+    .from('appointments')
+    .select('id, scheduled_at, status, service_id, staff_id, customer_id, tenant_id, group_booking_id')
+    .eq('group_booking_id', code)
+
+  const rows = single ? [single] : (groupRows ?? [])
+  if (!rows.length) return null
+
+  const tenantId    = rows[0].tenant_id
+  const serviceIds  = [...new Set(rows.map(r => r.service_id).filter(Boolean) as string[])]
+  const staffIds    = [...new Set(rows.map(r => r.staff_id).filter(Boolean) as string[])]
+  const customerIds = [...new Set(rows.map(r => r.customer_id).filter(Boolean) as string[])]
+
+  const [{ data: tenant }, { data: services }, { data: staff }, { data: customers }] = await Promise.all([
+    supabase.from('tenants')
+      .select('id, name, business_type, slug, brand_color, phone, email, address')
+      .eq('id', tenantId).single(),
+    serviceIds.length
+      ? supabase.from('services').select('id, name, duration_minutes, price').in('id', serviceIds)
+      : Promise.resolve({ data: [] as { id: string; name: string; duration_minutes: number; price: number }[] }),
+    staffIds.length
+      ? supabase.from('staff').select('id, full_name, speciality').in('id', staffIds)
+      : Promise.resolve({ data: [] as { id: string; full_name: string; speciality: string | null }[] }),
+    customerIds.length
+      ? supabase.from('customers').select('id, full_name, phone, email').in('id', customerIds)
+      : Promise.resolve({ data: [] as { id: string; full_name: string; phone: string | null; email: string | null }[] }),
+  ])
+
+  if (!tenant) return null
+
+  const svcById  = Object.fromEntries((services  ?? []).map(s => [s.id, s]))
+  const staffById= Object.fromEntries((staff     ?? []).map(s => [s.id, s]))
+  const custById = Object.fromEntries((customers ?? []).map(c => [c.id, c]))
+
+  const items = rows.map(r => ({
+    id: r.id,
+    scheduled_at: r.scheduled_at,
+    status: r.status,
+    service: r.service_id  ? svcById[r.service_id]   ?? null : null,
+    staff:   r.staff_id    ? staffById[r.staff_id]   ?? null : null,
+    customer:r.customer_id ? custById[r.customer_id] ?? null : null,
+  })).sort((a,b) => a.scheduled_at.localeCompare(b.scheduled_at))
+
+  return {
+    code,
+    isGroup: !single,
+    tenant,
+    items,
   }
 }
 

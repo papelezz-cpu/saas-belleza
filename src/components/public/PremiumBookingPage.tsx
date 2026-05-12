@@ -400,7 +400,12 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
       const [h,m]=perTimes[0].split(':').map(Number)
       fd.set('scheduled_at',new Date(Date.UTC(date.getFullYear(),date.getMonth(),date.getDate(),h,m)).toISOString())
       fd.set('name',name); fd.set('phone',phone); fd.set('email',email); fd.set('notes',notes)
-      start(async()=>{const r=await createPublicAppointment(fd);if(r.error)setError(r.error);else setResult({status:r.status!})})
+      start(async()=>{
+        const r=await createPublicAppointment(fd)
+        if(r.error){setError(r.error);return}
+        if(r.code){window.location.href=`/reserva/${r.code}`;return}
+        setResult({status:r.status!})
+      })
       return
     }
     if (!date) return
@@ -412,7 +417,12 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
       return{name:p.name,phone:p.phone,email:p.email,serviceId:svc?.id??'',staffId,scheduledAt}
     })
     fd.set('persons',JSON.stringify(payloads))
-    start(async()=>{const r=await createGroupBooking(fd);if(r.error)setError(r.error);else setResult({status:r.status!})})
+    start(async()=>{
+      const r=await createGroupBooking(fd)
+      if(r.error){setError(r.error);return}
+      if(r.code){window.location.href=`/reserva/${r.code}`;return}
+      setResult({status:r.status!})
+    })
   }
 
   /* ── Derived: summary numbers ── */

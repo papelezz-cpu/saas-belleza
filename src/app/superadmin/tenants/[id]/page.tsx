@@ -51,6 +51,7 @@ export default async function TenantDetailPage({ params }: Props) {
             slug:                 tenant.slug ?? '',
             description:          tenant.description ?? '',
             public_page_enabled:  tenant.public_page_enabled ?? false,
+            address:              tenant.address ?? '',
           }}
           activeModules={activeModules}
         />

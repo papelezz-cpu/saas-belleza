@@ -58,6 +58,7 @@ export async function updateTenant(tenantId: string, formData: FormData) {
   const brand_color         = (formData.get('brand_color') as string) || '#6366f1'
   const is_active           = formData.get('is_active') === 'true'
   const description         = (formData.get('description') as string) || null
+  const address             = (formData.get('address') as string) || null
   const public_page_enabled = formData.get('public_page_enabled') === 'true'
   const slugRaw             = ((formData.get('slug') as string) ?? '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
   const slug                = slugRaw || null
@@ -71,7 +72,7 @@ export async function updateTenant(tenantId: string, formData: FormData) {
 
   const { error } = await supabase
     .from('tenants')
-    .update({ name, business_type, phone, email, brand_color, is_active, description, public_page_enabled, slug })
+    .update({ name, business_type, phone, email, brand_color, is_active, description, address, public_page_enabled, slug })
     .eq('id', tenantId)
 
   if (error) {
