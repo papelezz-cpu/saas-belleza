@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation'
 import { getBookingPageData } from '@/lib/actions/bookings'
-import { BookingPage } from '@/components/public/BookingPage'
+import { PremiumBookingPage } from '@/components/public/PremiumBookingPage'
 
 interface Props {
   params: Promise<{ slug: string }>
@@ -13,7 +13,7 @@ export default async function ReservarPage({ params }: Props) {
   if (!data) notFound()
 
   return (
-    <BookingPage
+    <PremiumBookingPage
       tenant={data.tenant}
       services={data.services}
       existingAppointments={data.appointments}

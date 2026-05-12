@@ -62,6 +62,13 @@ export async function updateTenant(tenantId: string, formData: FormData) {
   const slugRaw             = ((formData.get('slug') as string) ?? '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
   const slug                = slugRaw || null
 
+  // Leer slug actual para invalidar las rutas públicas correctas (anterior + nuevo)
+  const { data: prev } = await supabase
+    .from('tenants')
+    .select('slug')
+    .eq('id', tenantId)
+    .single()
+
   const { error } = await supabase
     .from('tenants')
     .update({ name, business_type, phone, email, brand_color, is_active, description, public_page_enabled, slug })
@@ -71,9 +78,23 @@ export async function updateTenant(tenantId: string, formData: FormData) {
     return { error: 'No se pudo actualizar el negocio.' }
   }
 
+  // Superadmin
   revalidatePath(`/superadmin/tenants/${tenantId}`)
   revalidatePath('/superadmin/tenants')
   revalidatePath('/superadmin/dashboard')
+
+  // Dashboard del tenant (refleja public_page_enabled, slug, brand_color, etc.)
+  revalidatePath('/dashboard/configuracion')
+  revalidatePath('/dashboard', 'layout')
+
+  // Rutas públicas por slug (anterior + nuevo si cambió)
+  const slugsToInvalidate = new Set([prev?.slug, slug].filter(Boolean) as string[])
+  for (const s of slugsToInvalidate) {
+    revalidatePath(`/${s}`)
+    revalidatePath(`/${s}/reservar`)
+    revalidatePath(`/reservar/${s}`)
+  }
+
   return { success: true }
 }
 
@@ -101,6 +122,8 @@ export async function updateTenantModules(tenantId: string, activeModules: Modul
 
   revalidatePath(`/superadmin/tenants/${tenantId}`)
   revalidatePath('/superadmin/dashboard')
+  revalidatePath('/dashboard/configuracion')
+  revalidatePath('/dashboard', 'layout')
   return { success: true }
 }
 

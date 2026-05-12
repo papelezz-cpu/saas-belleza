@@ -2,16 +2,20 @@ import { type NextRequest, NextResponse } from 'next/server'
 import { createMiddlewareClient } from '@/lib/supabase/middleware-client'
 import type { ModuleKey } from '@/lib/supabase/types'
 
-const PUBLIC_ROUTES   = ['/login']
-const PUBLIC_PREFIXES = ['/reservar']
-const SUPERADMIN_PREFIX = '/superadmin'
-const TENANT_PREFIX = '/dashboard'
+const PROTECTED_PREFIXES = ['/dashboard', '/superadmin']
+const AUTH_ROUTES        = ['/login']
+const SUPERADMIN_PREFIX  = '/superadmin'
+const TENANT_PREFIX      = '/dashboard'
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // Rutas completamente públicas (sin sesión)
-  if (PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) {
+  const isProtected = PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))
+  const isAuth      = AUTH_ROUTES.includes(pathname)
+
+  // Todo lo que no sea protegido ni la pantalla de login es público:
+  // /[slug], /[slug]/reservar, /pantalla/[slug], /negocio/[slug], /reservar/[slug], /
+  if (!isProtected && !isAuth) {
     return NextResponse.next()
   }
 
@@ -21,7 +25,7 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser()
 
   // Rutas públicas: si ya hay sesión, redirigir al destino correcto
-  if (PUBLIC_ROUTES.includes(pathname)) {
+  if (isAuth) {
     if (user) {
       const { data: profile } = await supabase
         .from('profiles')

@@ -2,27 +2,43 @@
 
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { Copy, Check, Link2, Save } from 'lucide-react'
+import { Copy, Check, Link2, Save, Globe, Sparkles, ExternalLink, Lock, BookOpen, CalendarDays, Users, DollarSign, MessageCircle, BarChart2, CalendarOff, Bell, Monitor } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { ThemeCustomizer } from '@/components/tenant/ThemeCustomizer'
+import type { ModuleKey } from '@/lib/supabase/types'
 
 type Tenant = {
-  id:           string
-  name:         string
-  slug:         string | null
-  booking_mode: string
-  brand_color:  string
-  phone:        string | null
-  email:        string | null
+  id:                  string
+  name:                string
+  slug:                string | null
+  booking_mode:        string
+  brand_color:         string
+  phone:               string | null
+  email:               string | null
+  public_page_enabled?: boolean
 }
 
 interface Props {
-  tenant:     Tenant
-  bookingUrl: string | null
+  tenant:        Tenant
+  bookingUrl:    string | null
+  publicUrl?:    string | null
+  activeModules?: ModuleKey[]
 }
 
-export function ConfiguracionView({ tenant, bookingUrl }: Props) {
+const MODULE_LABELS: Record<ModuleKey, { label: string; icon: React.ElementType }> = {
+  catalogo:      { label: 'Catálogo',      icon: BookOpen     },
+  agenda:        { label: 'Agenda',        icon: CalendarDays },
+  turnos:        { label: 'Turnos',        icon: Users        },
+  ingresos:      { label: 'Ingresos',      icon: DollarSign   },
+  whatsapp:      { label: 'WhatsApp',      icon: MessageCircle},
+  analytics:     { label: 'Analytics',     icon: BarChart2    },
+  ausencias:     { label: 'Ausencias',     icon: CalendarOff  },
+  recordatorios: { label: 'Recordatorios', icon: Bell         },
+  pantalla:      { label: 'Pantalla TV',   icon: Monitor      },
+}
+
+export function ConfiguracionView({ tenant, bookingUrl, publicUrl, activeModules = [] }: Props) {
   const router                       = useRouter()
   const [isPending, startTransition] = useTransition()
   const [copied, setCopied]          = useState(false)
@@ -57,10 +73,148 @@ export function ConfiguracionView({ tenant, bookingUrl }: Props) {
     })
   }
 
+  // Reservas: módulo compartido. Disponible siempre que el tenant tenga slug.
+  // Landing: solo si el superadmin la habilitó explícitamente.
+  const bookingEnabled = !!tenant.slug
+  const publicEnabled  = tenant.public_page_enabled === true && !!tenant.slug
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 36 }}>
 
-      {/* â”€â”€ Apariencia â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */}
+      {/* ── Tu plan (gestionado por superadmin, solo lectura) ─── */}
+      <section>
+        <div style={{ marginBottom: 22 }}>
+          <h2 style={{
+            fontFamily: 'var(--font-display), Georgia, serif',
+            fontSize: 20, fontWeight: 600,
+            color: 'var(--text-primary)',
+            letterSpacing: '-.015em', marginBottom: 6,
+          }}>
+            Tu plan
+          </h2>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Lock style={{ width: 12, height: 12 }} />
+            Gestionado por el equipo de la plataforma. Para activar funciones contacta a tu asesor.
+          </p>
+        </div>
+
+        {/* Reservas (compartido) + Landing (gated) */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12, marginBottom: 14 }}>
+          {[
+            {
+              kind: 'booking' as const,
+              active: bookingEnabled,
+              icon: Sparkles,
+              label: 'Reservas premium',
+              desc: bookingEnabled ? 'Flujo editorial multi-paso' : 'Configura un slug para activar',
+              url: bookingUrl,
+              badge: bookingEnabled ? 'ACTIVA' : 'SIN SLUG',
+              gated: false,
+            },
+            {
+              kind: 'landing' as const,
+              active: publicEnabled,
+              icon: Globe,
+              label: 'Página pública',
+              desc: publicEnabled ? 'Landing de tu negocio' : 'Función no disponible en tu plan actual',
+              url: publicUrl,
+              badge: publicEnabled ? 'ACTIVA' : 'NO DISPONIBLE',
+              gated: !publicEnabled,
+            },
+          ].map(item => {
+            const Ic = item.icon
+            const dim = item.gated
+            return (
+              <div key={item.label} style={{
+                padding: '16px 18px', borderRadius: 14,
+                background: 'var(--bg-surface)',
+                boxShadow: 'var(--shadow-sm)',
+                display: 'flex', alignItems: 'center', gap: 14,
+                opacity: dim ? .6 : 1,
+              }}>
+                <div style={{
+                  width: 38, height: 38, borderRadius: 10, flexShrink: 0,
+                  background: item.active ? 'var(--accent-subtle-2)' : 'var(--bg-elevated)',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <Ic style={{ width: 16, height: 16, color: item.active ? 'var(--accent)' : 'var(--text-muted)' }} />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 2, flexWrap: 'wrap' }}>
+                    <p style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)' }}>{item.label}</p>
+                    <span style={{
+                      fontSize: 10, fontWeight: 700, letterSpacing: '.06em',
+                      padding: '2px 8px', borderRadius: 999,
+                      background: item.active ? 'var(--ok-bg)' : 'var(--bg-elevated)',
+                      color: item.active ? 'var(--ok)' : 'var(--text-muted)',
+                      whiteSpace: 'nowrap',
+                    }}>
+                      {item.badge}
+                    </span>
+                  </div>
+                  <p style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{item.desc}</p>
+                </div>
+                {item.active && item.url && (
+                  <a href={item.url} target="_blank" rel="noreferrer"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 600, color: 'var(--accent)', textDecoration: 'none', flexShrink: 0 }}>
+                    Ver <ExternalLink style={{ width: 11, height: 11 }} />
+                  </a>
+                )}
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Módulos activos */}
+        <div style={{
+          padding: '16px 18px', borderRadius: 14,
+          background: 'var(--bg-surface)',
+          boxShadow: 'var(--shadow-sm)',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+            <p style={{
+              fontSize: 10, fontWeight: 700, letterSpacing: '.14em',
+              textTransform: 'uppercase', color: 'var(--text-muted)',
+            }}>
+              Módulos habilitados
+            </p>
+            <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+              {activeModules.length} de {Object.keys(MODULE_LABELS).length}
+            </span>
+          </div>
+          {activeModules.length === 0 ? (
+            <p style={{ fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic' }}>
+              No tienes módulos habilitados. Contacta al equipo para activarlos.
+            </p>
+          ) : (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {(Object.keys(MODULE_LABELS) as ModuleKey[]).map(key => {
+                const meta = MODULE_LABELS[key]
+                const active = activeModules.includes(key)
+                if (!active) return null
+                const Ic = meta.icon
+                return (
+                  <span key={key} style={{
+                    display: 'inline-flex', alignItems: 'center', gap: 6,
+                    padding: '6px 12px', borderRadius: 999,
+                    background: 'var(--accent-subtle)',
+                    color: 'var(--accent)',
+                    fontSize: 12, fontWeight: 500,
+                  }}>
+                    <Ic style={{ width: 12, height: 12 }} />
+                    {meta.label}
+                  </span>
+                )
+              })}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Divider */}
+      <div style={{ height: 1, background: 'var(--border-subtle)' }} />
+
+      {/* ── Apariencia ─────────────────────────────────────────── */}
       <section>
         <div style={{ marginBottom: 24 }}>
           <h2 style={{

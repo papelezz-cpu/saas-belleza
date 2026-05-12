@@ -11,7 +11,6 @@ export default async function PremiumReservarPage({ params }: Props) {
   const data = await getBookingPageData(slug)
 
   if (!data) notFound()
-  if (!data.tenant.public_page_enabled) notFound()
 
   return (
     <PremiumBookingPage
