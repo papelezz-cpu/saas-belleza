@@ -40,13 +40,15 @@ type QueueEntry = { id: string; customer_name: string; phone: string | null; ser
 interface Props {
   appointments: Appointment[]; publicAppointments: PublicAppointment[]
   customers: Customer[]; services: Service[]; staff: StaffRow[]; bookingMode: string
+  staffServices?: { staff_id: string; service_id: string }[]
+  tenantId?: string
   queueEntries?: QueueEntry[]
   openForm?: boolean
 }
 
 type CancelModal = { appt: Appointment; selectedQueueId: string | null }
 
-export function AgendaView({ appointments, publicAppointments, customers, services, staff, bookingMode, queueEntries = [], openForm = false }: Props) {
+export function AgendaView({ appointments, publicAppointments, customers, services, staff, staffServices = [], tenantId, bookingMode, queueEntries = [], openForm = false }: Props) {
   const router                    = useRouter()
   const [tab, setTab]             = useState<'citas' | 'web'>('citas')
   const [calView, setCalView]     = useState<CalView>('semana')
@@ -301,6 +303,7 @@ export function AgendaView({ appointments, publicAppointments, customers, servic
           {/* Form */}
           {showForm && (
             <AppointmentForm customers={customers} services={services} staff={staff}
+              staffServices={staffServices} tenantId={tenantId}
               existingAppointments={appointments} defaultDate={date} onClose={() => setShowForm(false)} />
           )}
 

@@ -277,6 +277,7 @@ export async function createGroupBooking(formData: FormData) {
   if (!tenant) return { error: 'Negocio no encontrado.' }
 
   const status = (tenant.booking_mode === 'manual' ? 'pendiente' : 'confirmada') as import('@/lib/supabase/types').AppointmentStatus
+  const source = (formData.get('source') as string) === 'dashboard' ? 'dashboard' as const : 'public' as const
   const inserts = []
 
   for (const p of persons) {
@@ -315,7 +316,7 @@ export async function createGroupBooking(formData: FormData) {
       customer_id:      customerId,
       scheduled_at:     p.scheduledAt,
       status,
-      source:           'public' as const,
+      source,
       group_booking_id: groupId,
     })
   }

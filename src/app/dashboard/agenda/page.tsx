@@ -21,6 +21,7 @@ export default async function AgendaPage({
     { data: staff },
     { data: tenant },
     { data: queueEntries },
+    { data: staffServices },
   ] = await Promise.all([
     supabase.from('appointments')
       .select('id,scheduled_at,status,notes,reminder_sent,customer_id,service_id,source,created_at,staff_id')
@@ -36,6 +37,7 @@ export default async function AgendaPage({
       .select('id,customer_name,phone,service_id,position,status,arrived_at')
       .eq('tenant_id', user.tenantId!).eq('status', 'esperando')
       .gte('arrived_at', today).order('position'),
+    supabase.from('staff_services').select('staff_id,service_id'),
   ])
 
   return (
@@ -46,6 +48,8 @@ export default async function AgendaPage({
         customers={customers ?? []}
         services={services ?? []}
         staff={staff ?? []}
+        staffServices={staffServices ?? []}
+        tenantId={user.tenantId!}
         bookingMode={tenant?.booking_mode ?? 'auto'}
         queueEntries={queueEntries ?? []}
         openForm={open === '1'}
