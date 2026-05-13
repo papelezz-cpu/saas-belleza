@@ -1,7 +1,7 @@
 'use server'
 
 import { requireTenantAdmin } from '@/lib/auth'
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { revalidatePath } from 'next/cache'
 
 export interface AffectedAppointment {
@@ -23,7 +23,7 @@ function rangeUtcBounds(dateFrom: string, dateTo: string) {
 /** Lista todos los cierres del tenant. */
 export async function listClosures() {
   const user = await requireTenantAdmin()
-  const supabase = await createClient()
+  const supabase = createServiceClient()
 
   const { data, error } = await supabase
     .from('tenant_closures')
@@ -44,7 +44,7 @@ export async function getAffectedAppointments(
   dateTo:   string,
 ): Promise<{ error?: string; data: AffectedAppointment[] }> {
   const user = await requireTenantAdmin()
-  const supabase = await createClient()
+  const supabase = createServiceClient()
 
   if (!dateFrom || !dateTo || dateTo < dateFrom) {
     return { error: 'Rango de fechas inválido.', data: [] }
@@ -106,7 +106,7 @@ export async function getAffectedAppointments(
  */
 export async function createClosure(formData: FormData) {
   const user = await requireTenantAdmin()
-  const supabase = await createClient()
+  const supabase = createServiceClient()
 
   const dateFrom = (formData.get('date_from') as string)?.trim()
   const dateTo   = (formData.get('date_to')   as string)?.trim() || dateFrom
@@ -127,7 +127,8 @@ export async function createClosure(formData: FormData) {
     })
 
   if (insErr) {
-    return { error: 'No se pudo registrar el cierre.' }
+    console.error('[closures] insert failed:', insErr.message, insErr.code)
+    return { error: `No se pudo registrar el cierre: ${insErr.message}` }
   }
 
   // Cancelar solo citas futuras del rango. Las pasadas se dejan tal cual:
@@ -159,7 +160,7 @@ export async function createClosure(formData: FormData) {
 /** Elimina un cierre. No restaura citas previamente canceladas. */
 export async function deleteClosure(closureId: string) {
   const user = await requireTenantAdmin()
-  const supabase = await createClient()
+  const supabase = createServiceClient()
 
   const { error } = await supabase
     .from('tenant_closures')
