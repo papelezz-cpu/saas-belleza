@@ -58,13 +58,15 @@ export async function getAffectedAppointments(
     .from('appointments')
     .select('id, scheduled_at, customer_id, service_id, staff_id')
     .eq('tenant_id', user.tenantId!)
-    .neq('status', 'cancelada')
-    .neq('status', 'completada')
+    .not('status', 'in', '("cancelada","completada")')
     .gte('scheduled_at', lowerBound)
     .lte('scheduled_at', toIso)
     .order('scheduled_at', { ascending: true })
 
-  if (error) return { error: 'No se pudieron consultar las citas.', data: [] }
+  if (error) {
+    console.error('[closures] getAffectedAppointments failed:', error.message, error.code)
+    return { error: `No se pudieron consultar las citas: ${error.message}`, data: [] }
+  }
   if (!data?.length) return { data: [] }
 
   // Enriquecer con nombre de cliente, servicio y staff
@@ -141,13 +143,13 @@ export async function createClosure(formData: FormData) {
     .from('appointments')
     .update({ status: 'cancelada' }, { count: 'exact' })
     .eq('tenant_id', user.tenantId!)
-    .neq('status', 'cancelada')
-    .neq('status', 'completada')
+    .not('status', 'in', '("cancelada","completada")')
     .gte('scheduled_at', lowerBound)
     .lte('scheduled_at', toIso)
 
   if (cancelErr) {
-    return { error: 'Cierre creado pero algunas citas no se cancelaron correctamente.' }
+    console.error('[closures] cancel failed:', cancelErr.message, cancelErr.code)
+    return { error: `Cierre creado pero algunas citas no se cancelaron: ${cancelErr.message}` }
   }
 
   revalidatePath('/dashboard/configuracion')
