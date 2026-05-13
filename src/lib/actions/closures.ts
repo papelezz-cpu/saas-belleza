@@ -51,13 +51,16 @@ export async function getAffectedAppointments(
   }
 
   const { fromIso, toIso } = rangeUtcBounds(dateFrom, dateTo)
+  const nowIso = new Date().toISOString()
+  const lowerBound = fromIso > nowIso ? fromIso : nowIso
 
   const { data, error } = await supabase
     .from('appointments')
     .select('id, scheduled_at, customer_id, service_id, staff_id')
     .eq('tenant_id', user.tenantId!)
     .neq('status', 'cancelada')
-    .gte('scheduled_at', fromIso)
+    .neq('status', 'completada')
+    .gte('scheduled_at', lowerBound)
     .lte('scheduled_at', toIso)
     .order('scheduled_at', { ascending: true })
 
@@ -127,14 +130,19 @@ export async function createClosure(formData: FormData) {
     return { error: 'No se pudo registrar el cierre.' }
   }
 
-  // Cancelar citas en el rango
+  // Cancelar solo citas futuras del rango. Las pasadas se dejan tal cual:
+  // no tiene sentido cancelar algo que ya ocurrió (o que el tenant nunca marcó).
   const { fromIso, toIso } = rangeUtcBounds(dateFrom, dateTo)
+  const nowIso = new Date().toISOString()
+  const lowerBound = fromIso > nowIso ? fromIso : nowIso
+
   const { error: cancelErr, count } = await supabase
     .from('appointments')
     .update({ status: 'cancelada' }, { count: 'exact' })
     .eq('tenant_id', user.tenantId!)
     .neq('status', 'cancelada')
-    .gte('scheduled_at', fromIso)
+    .neq('status', 'completada')
+    .gte('scheduled_at', lowerBound)
     .lte('scheduled_at', toIso)
 
   if (cancelErr) {
