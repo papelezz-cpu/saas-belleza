@@ -187,13 +187,7 @@ export function SalonLanding({ tenant, services, images }: Props) {
                     <Link
                       key={svc.id}
                       href={`${reservarHref}?service=${svc.id}`}
-                      className="bg-white/70 backdrop-blur-sm border border-white px-5 py-3 rounded-2xl text-zinc-700 shadow-sm transition-all duration-200 hover:shadow-md"
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.borderColor = accent
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.borderColor = ''
-                      }}
+                      className="bg-white/70 backdrop-blur-sm border border-white hover:border-[var(--accent)] px-5 py-3 rounded-2xl text-zinc-700 shadow-sm transition-all duration-200 hover:shadow-md"
                     >
                       {svc.name}
                     </Link>
@@ -349,15 +343,7 @@ export function SalonLanding({ tenant, services, images }: Props) {
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-3 px-8 py-4 rounded-full bg-white border border-white shadow-md text-lg text-zinc-900 transition-all duration-300"
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.background = accent
-                    e.currentTarget.style.color = '#FFFFFF'
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.background = ''
-                    e.currentTarget.style.color = ''
-                  }}
+                  className="inline-flex items-center gap-3 px-8 py-4 rounded-full bg-white border border-white shadow-md text-lg text-zinc-900 hover:bg-[var(--accent)] hover:text-white transition-all duration-300"
                 >
                   <Icon className="w-5 h-5" />
                   {label}

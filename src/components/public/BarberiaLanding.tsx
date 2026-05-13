@@ -217,18 +217,7 @@ export function BarberiaLanding({ tenant, services }: Props) {
                 <Link
                   key={svc.id}
                   href={`${reservarHref}?service=${svc.id}`}
-                  className="group bg-zinc-900/70 border border-zinc-800 rounded-[28px] p-8 transition-all duration-300 hover:-translate-y-1 flex flex-col"
-                  style={
-                    {
-                      '--hover-border': `${accent}66`,
-                    } as CSSProperties
-                  }
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = `${accent}66`
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = ''
-                  }}
+                  className="group bg-zinc-900/70 border border-zinc-800 hover:border-[var(--accent)] rounded-[28px] p-8 transition-all duration-300 hover:-translate-y-1 flex flex-col"
                 >
                   <div
                     className="w-14 h-14 rounded-2xl flex items-center justify-center mb-6"
@@ -310,15 +299,7 @@ export function BarberiaLanding({ tenant, services }: Props) {
                   href={href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-8 py-4 rounded-2xl border border-zinc-800 bg-zinc-900 transition-all duration-300 text-lg inline-flex items-center gap-3"
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = accent
-                    e.currentTarget.style.color = accent
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = ''
-                    e.currentTarget.style.color = ''
-                  }}
+                  className="px-8 py-4 rounded-2xl border border-zinc-800 bg-zinc-900 hover:border-[var(--accent)] hover:text-[var(--accent)] transition-all duration-300 text-lg inline-flex items-center gap-3"
                 >
                   <Icon className="w-5 h-5" />
                   {label}
