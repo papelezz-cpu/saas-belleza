@@ -20,6 +20,7 @@ export default async function PremiumReservarPage({ params }: Props) {
       staff={data.staff}
       staffServices={data.staffServices}
       staffSchedules={data.staffSchedules}
+      closures={data.closures}
     />
   )
 }

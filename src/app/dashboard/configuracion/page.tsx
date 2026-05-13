@@ -11,13 +11,17 @@ export default async function ConfiguracionPage() {
   const host     = hdrs.get('host') ?? 'localhost:3000'
   const protocol = host.startsWith('localhost') ? 'http' : 'https'
 
-  const [{ data: tenant }, { data: modules }] = await Promise.all([
+  const [{ data: tenant }, { data: modules }, { data: closures }] = await Promise.all([
     supabase.from('tenants')
       .select('id,name,slug,booking_mode,brand_color,phone,email,public_page_enabled')
       .eq('id', user.tenantId!).single(),
     supabase.from('tenant_modules')
       .select('module_key,is_active')
       .eq('tenant_id', user.tenantId!),
+    supabase.from('tenant_closures')
+      .select('id, date_from, date_to, label, created_at')
+      .eq('tenant_id', user.tenantId!)
+      .order('date_from', { ascending: true }),
   ])
 
   const activeModules = (modules ?? []).filter(m => m.is_active).map(m => m.module_key as ModuleKey)
@@ -31,6 +35,7 @@ export default async function ConfiguracionPage() {
         bookingUrl={bookingUrl}
         publicUrl={publicUrl}
         activeModules={activeModules}
+        closures={closures ?? []}
       />
     </div>
   )

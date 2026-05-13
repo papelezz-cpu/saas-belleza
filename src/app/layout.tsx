@@ -28,6 +28,16 @@ const jetbrains = JetBrains_Mono({
 export const metadata: Metadata = {
   title: 'Bfour Studio',
   description: 'Sistema de gestion premium para barberias y salones de belleza',
+  manifest: '/manifest.json',
+  themeColor: '#0A0A0A',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'Bfour',
+  },
+  icons: {
+    apple: '/bfour-logo.png',
+  },
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

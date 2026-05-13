@@ -88,6 +88,34 @@ export type Database = {
         Update: Partial<Database['public']['Tables']['tenant_images']['Insert']>
         Relationships: []
       }
+      push_subscriptions: {
+        Row: {
+          id: string; user_id: string; tenant_id: string | null
+          endpoint: string; p256dh: string; auth: string
+          user_agent: string | null; created_at: string
+        }
+        Insert: {
+          id?: string; user_id: string; tenant_id?: string | null
+          endpoint: string; p256dh: string; auth: string
+          user_agent?: string | null; created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['push_subscriptions']['Insert']>
+        Relationships: []
+      }
+      tenant_closures: {
+        Row: {
+          id: string; tenant_id: string
+          date_from: string; date_to: string  // ISO date "YYYY-MM-DD"
+          label: string | null; created_at: string
+        }
+        Insert: {
+          id?: string; tenant_id: string
+          date_from: string; date_to: string
+          label?: string | null; created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['tenant_closures']['Insert']>
+        Relationships: []
+      }
       profiles: {
         Row:    { id: string; tenant_id: string | null; role: UserRole; full_name: string | null; phone: string | null }
         Insert: { id: string; tenant_id?: string | null; role: UserRole; full_name?: string | null; phone?: string | null }

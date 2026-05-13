@@ -3,6 +3,34 @@
 import { createServiceClient } from '@/lib/supabase/service'
 import { createClient as createAnonClient } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase/types'
+import { sendPushToTenant } from '@/lib/push/sender'
+
+function formatBookingTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString('es-MX', {
+      day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
+    })
+  } catch {
+    return ''
+  }
+}
+
+/** Verifica si la fecha (YYYY-MM-DD) cae dentro de algún cierre del tenant. */
+async function isDateClosed(
+  supabase: ReturnType<typeof createPublicClient>,
+  tenantId: string,
+  scheduledAt: string,
+): Promise<boolean> {
+  const day = scheduledAt.slice(0, 10)
+  const { data } = await supabase
+    .from('tenant_closures')
+    .select('id')
+    .eq('tenant_id', tenantId)
+    .lte('date_from', day)
+    .gte('date_to', day)
+    .limit(1)
+  return !!data?.length
+}
 
 // Cliente anon para lecturas públicas (RLS habilitado)
 function createPublicClient() {
@@ -28,11 +56,14 @@ export async function getBookingPageData(slug: string) {
       return null
     }
 
+    const today = new Date().toISOString().slice(0, 10)
+
     const [
       { data: services, error: svcErr },
       { data: appointments, error: apptErr },
       { data: staff, error: staffErr },
       { data: staffServices, error: ssErr },
+      { data: closures, error: closErr },
     ] = await Promise.all([
       supabase
         .from('services')
@@ -55,12 +86,19 @@ export async function getBookingPageData(slug: string) {
       supabase
         .from('staff_services')
         .select('staff_id, service_id'),
+      supabase
+        .from('tenant_closures')
+        .select('date_from, date_to, label')
+        .eq('tenant_id', tenant.id)
+        .gte('date_to', today)
+        .order('date_from', { ascending: true }),
     ])
 
     if (svcErr)   console.error('[booking] services error:', svcErr.message)
     if (apptErr)  console.error('[booking] appointments error:', apptErr.message)
     if (staffErr) console.error('[booking] staff error:', staffErr.message)
     if (ssErr)    console.error('[booking] staff_services error:', ssErr.message)
+    if (closErr)  console.error('[booking] closures error:', closErr.message)
 
     // Traer horarios de los empleados activos
     const staffIds = (staff ?? []).map(s => s.id)
@@ -75,6 +113,7 @@ export async function getBookingPageData(slug: string) {
       staff:          staff           ?? [],
       staffServices:  staffServices   ?? [],
       staffSchedules: staffSchedules  ?? [],
+      closures:       closures        ?? [],
     }
   } catch (err) {
     console.error('[booking] unexpected error:', err)
@@ -203,6 +242,11 @@ export async function createPublicAppointment(formData: FormData) {
 
   const status = tenant.booking_mode === 'manual' ? 'pendiente' : 'confirmada'
 
+  // Bloquear reservas en días de cierre
+  if (await isDateClosed(supabase, tenantId, scheduled_at)) {
+    return { error: 'Ese día el negocio está cerrado. Por favor elige otra fecha.' }
+  }
+
   const staffId = staffIdRaw === 'auto' || !staffIdRaw
     ? await autoAssignStaff(supabase, tenantId, serviceId, scheduled_at)
     : staffIdRaw
@@ -258,6 +302,22 @@ export async function createPublicAppointment(formData: FormData) {
 
   if (error || !created) return { error: 'No se pudo crear la cita. Intenta de nuevo.' }
 
+  // Push notification al tenant (best-effort, no rompe el flujo si falla)
+  const { data: svc } = await supabase
+    .from('services').select('name').eq('id', serviceId).maybeSingle()
+  const when = formatBookingTime(scheduled_at)
+  const serviceName = svc?.name ?? 'Servicio'
+  const isPending = status === 'pendiente'
+
+  await sendPushToTenant(tenantId, {
+    title: isPending ? 'Solicitud de reserva pendiente' : 'Nueva reserva',
+    body:  isPending
+      ? `${fullName} — ${serviceName} · ${when}. Necesita tu aprobación.`
+      : `${fullName} — ${serviceName} · ${when}`,
+    url:   isPending ? '/dashboard/solicitudes' : '/dashboard/agenda',
+    tag:   `appointment-${created.id}`,
+  })
+
   return { success: true, status, code: created.id }
 }
 
@@ -281,6 +341,11 @@ export async function createGroupBooking(formData: FormData) {
   const inserts = []
 
   for (const p of persons) {
+    // Bloquear si la fecha cae en un día de cierre
+    if (p.scheduledAt && await isDateClosed(supabase, tenantId, p.scheduledAt)) {
+      return { error: 'Una de las fechas elegidas el negocio está cerrado. Por favor elige otra fecha.' }
+    }
+
     // Validar conflicto de horario por persona antes de crear
     if (p.staffId && p.staffId !== 'auto' && p.serviceId && p.scheduledAt) {
       const conflict = await hasScheduleConflict(supabase, tenantId, p.staffId, p.scheduledAt, p.serviceId)
@@ -323,6 +388,20 @@ export async function createGroupBooking(formData: FormData) {
 
   const { error } = await supabase.from('appointments').insert(inserts)
   if (error) return { error: 'No se pudo crear la reserva grupal. Intenta de nuevo.' }
+
+  // Push solo cuando el origen es público (no cuando el equipo crea desde dashboard)
+  if (source === 'public') {
+    const firstWhen = formatBookingTime(persons[0]?.scheduledAt ?? '')
+    const isPending = status === 'pendiente'
+    await sendPushToTenant(tenantId, {
+      title: isPending ? 'Solicitud de reserva grupal pendiente' : 'Nueva reserva grupal',
+      body:  isPending
+        ? `${persons.length} persona(s) · ${firstWhen}. Necesita tu aprobación.`
+        : `${persons.length} persona(s) · ${firstWhen}`,
+      url:   isPending ? '/dashboard/solicitudes' : '/dashboard/agenda',
+      tag:   `group-${groupId}`,
+    })
+  }
 
   return { success: true, status, code: groupId }
 }

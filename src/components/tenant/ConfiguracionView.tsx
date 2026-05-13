@@ -2,10 +2,12 @@
 
 import { useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { Copy, Check, Link2, Save, Globe, Sparkles, ExternalLink, Lock, BookOpen, CalendarDays, Users, DollarSign, MessageCircle, BarChart2, CalendarOff, Bell, Monitor } from 'lucide-react'
+import { Copy, Check, Link2, Save, Globe, ExternalLink, Lock, BookOpen, CalendarDays, Users, DollarSign, MessageCircle, BarChart2, CalendarOff, Bell, Monitor } from 'lucide-react'
 import { createClient } from '@/lib/supabase/client'
 import { useRouter } from 'next/navigation'
 import { ThemeCustomizer } from '@/components/tenant/ThemeCustomizer'
+import { PushNotificationsToggle } from '@/components/tenant/PushNotificationsToggle'
+import { ClosuresManager } from '@/components/tenant/ClosuresManager'
 import type { ModuleKey } from '@/lib/supabase/types'
 
 type Tenant = {
@@ -19,11 +21,20 @@ type Tenant = {
   public_page_enabled?: boolean
 }
 
+interface Closure {
+  id:         string
+  date_from:  string
+  date_to:    string
+  label:      string | null
+  created_at: string
+}
+
 interface Props {
   tenant:        Tenant
   bookingUrl:    string | null
   publicUrl?:    string | null
   activeModules?: ModuleKey[]
+  closures?:     Closure[]
 }
 
 const MODULE_LABELS: Record<ModuleKey, { label: string; icon: React.ElementType }> = {
@@ -38,7 +49,7 @@ const MODULE_LABELS: Record<ModuleKey, { label: string; icon: React.ElementType 
   pantalla:      { label: 'Pantalla TV',   icon: Monitor      },
 }
 
-export function ConfiguracionView({ tenant, bookingUrl, publicUrl, activeModules = [] }: Props) {
+export function ConfiguracionView({ tenant, bookingUrl, publicUrl, activeModules = [], closures = [] }: Props) {
   const router                       = useRouter()
   const [isPending, startTransition] = useTransition()
   const [copied, setCopied]          = useState(false)
@@ -73,9 +84,7 @@ export function ConfiguracionView({ tenant, bookingUrl, publicUrl, activeModules
     })
   }
 
-  // Reservas: módulo compartido. Disponible siempre que el tenant tenga slug.
   // Landing: solo si el superadmin la habilitó explícitamente.
-  const bookingEnabled = !!tenant.slug
   const publicEnabled  = tenant.public_page_enabled === true && !!tenant.slug
 
   return (
@@ -98,19 +107,9 @@ export function ConfiguracionView({ tenant, bookingUrl, publicUrl, activeModules
           </p>
         </div>
 
-        {/* Reservas (compartido) + Landing (gated) */}
+        {/* Landing (gated) */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12, marginBottom: 14 }}>
           {[
-            {
-              kind: 'booking' as const,
-              active: bookingEnabled,
-              icon: Sparkles,
-              label: 'Reservas premium',
-              desc: bookingEnabled ? 'Flujo editorial multi-paso' : 'Configura un slug para activar',
-              url: bookingUrl,
-              badge: bookingEnabled ? 'ACTIVA' : 'SIN SLUG',
-              gated: false,
-            },
             {
               kind: 'landing' as const,
               active: publicEnabled,
@@ -209,6 +208,50 @@ export function ConfiguracionView({ tenant, bookingUrl, publicUrl, activeModules
             </div>
           )}
         </div>
+      </section>
+
+      {/* Divider */}
+      <div style={{ height: 1, background: 'var(--border-subtle)' }} />
+
+      {/* ── Notificaciones ─────────────────────────────────────── */}
+      <section>
+        <div style={{ marginBottom: 22 }}>
+          <h2 style={{
+            fontFamily: 'var(--font-display), Georgia, serif',
+            fontSize: 20, fontWeight: 600,
+            color: 'var(--text-primary)',
+            letterSpacing: '-.015em', marginBottom: 6,
+          }}>
+            Notificaciones
+          </h2>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6 }}>
+            Recibe alertas en este dispositivo cuando entre una nueva reserva o solicitud,
+            incluso con la app cerrada.
+          </p>
+        </div>
+        <PushNotificationsToggle />
+      </section>
+
+      {/* Divider */}
+      <div style={{ height: 1, background: 'var(--border-subtle)' }} />
+
+      {/* ── Días de cierre / festivos ──────────────────────────── */}
+      <section>
+        <div style={{ marginBottom: 22 }}>
+          <h2 style={{
+            fontFamily: 'var(--font-display), Georgia, serif',
+            fontSize: 20, fontWeight: 600,
+            color: 'var(--text-primary)',
+            letterSpacing: '-.015em', marginBottom: 6,
+          }}>
+            Días de cierre
+          </h2>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.6 }}>
+            Marca festivos o vacaciones. Las citas existentes en esos días se
+            cancelarán y la página de reservas bloqueará esas fechas para los clientes.
+          </p>
+        </div>
+        <ClosuresManager initialClosures={closures} />
       </section>
 
       {/* Divider */}

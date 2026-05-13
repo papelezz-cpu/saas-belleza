@@ -21,6 +21,7 @@ type ExistingAppt  = { scheduled_at: string; service_id: string | null; staff_id
 type StaffMember   = { id: string; full_name: string; speciality: string | null }
 type StaffService  = { staff_id: string; service_id: string }
 type StaffSchedule = { staff_id: string; day_of_week: number; start_time: string; end_time: string; is_working: boolean; break_start: string | null; break_end: string | null }
+type Closure      = { date_from: string; date_to: string; label: string | null }
 
 interface Props {
   tenant: Tenant
@@ -29,6 +30,7 @@ interface Props {
   staff: StaffMember[]
   staffServices: StaffService[]
   staffSchedules?: StaffSchedule[]
+  closures?: Closure[]
 }
 
 /* ── Helpers ─────────────────────────────────────────────── */
@@ -265,7 +267,7 @@ function stepsFor(v: Vertical, isGroup: boolean) {
 /* ================================================================
    MAIN
    ================================================================ */
-export function PremiumBookingPage({ tenant, services, existingAppointments, staff, staffServices, staffSchedules=[] }: Props) {
+export function PremiumBookingPage({ tenant, services, existingAppointments, staff, staffServices, staffSchedules=[], closures=[] }: Props) {
   const ac  = tenant.brand_color || '#C6A15B'
   const fgc = fg(ac)
   const vertical = verticalOf(tenant.business_type)
@@ -763,10 +765,15 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
                   const active=date?isSameDay(day,date):false
                   const today=isToday(day)
                   const past=isPast(startOfDay(day))&&!today
+                  const dayKey=format(day,'yyyy-MM-dd')
+                  const closure=closures.find(c=>c.date_from<=dayKey && dayKey<=c.date_to)
+                  const closed=!!closure
+                  const disabled=past||closed
                   return (
-                    <button key={day.toISOString()} onClick={()=>{if(!past){setDate(day);setPerTimes(Array(groupSize).fill(null));setGOpt(null)}}} disabled={past}
-                      className={'eb-week-day'+(active?' is-active':'')+(today?' is-today':'')+(past?' is-past':'')}>
-                      <span className="eb-week-dow">{format(day,'EEE',{locale:es}).slice(0,3)}</span>
+                    <button key={day.toISOString()} onClick={()=>{if(!disabled){setDate(day);setPerTimes(Array(groupSize).fill(null));setGOpt(null)}}} disabled={disabled}
+                      title={closed ? (closure?.label || 'Cerrado') : undefined}
+                      className={'eb-week-day'+(active?' is-active':'')+(today?' is-today':'')+(past?' is-past':'')+(closed?' is-closed':'')}>
+                      <span className="eb-week-dow">{closed ? 'Cerrado' : format(day,'EEE',{locale:es}).slice(0,3)}</span>
                       <span className="eb-week-num">{format(day,'d')}</span>
                     </button>
                   )
@@ -1196,6 +1203,8 @@ export function PremiumBookingPage({ tenant, services, existingAppointments, sta
         .eb-week-day.is-active{background:#0A0A0A;border-color:#0A0A0A}
         .eb-week-day.is-today:not(.is-active){border-color:var(--ac)}
         .eb-week-day.is-past{opacity:.3;cursor:not-allowed}
+        .eb-week-day.is-closed{opacity:.4;cursor:not-allowed;background:repeating-linear-gradient(135deg,#FFF 0 6px,#F4F0EA 6px 12px)}
+        .eb-week-day.is-closed .eb-week-num{color:var(--mut);text-decoration:line-through}
         .eb-week-dow{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
         .eb-week-num{font-size:17px;font-weight:700;color:var(--text);letter-spacing:-.025em;line-height:1}
         .eb-week-day.is-active .eb-week-dow{color:rgba(255,255,255,.5)}
