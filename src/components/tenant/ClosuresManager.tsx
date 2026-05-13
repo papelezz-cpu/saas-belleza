@@ -1,8 +1,18 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useMemo, useState, useTransition } from 'react'
 import { toast } from 'sonner'
-import { CalendarOff, Plus, X, AlertTriangle, Trash2 } from 'lucide-react'
+import {
+  CalendarOff, Plus, X, AlertTriangle, Trash2,
+  ChevronLeft, ChevronRight,
+} from 'lucide-react'
+import {
+  addMonths, subMonths, startOfMonth, endOfMonth,
+  startOfWeek, endOfWeek, eachDayOfInterval,
+  format, isSameMonth, isSameDay, isToday, isBefore,
+  startOfDay,
+} from 'date-fns'
+import { es } from 'date-fns/locale'
 import {
   getAffectedAppointments,
   createClosure,
@@ -23,54 +33,127 @@ interface Props {
   initialClosures: Closure[]
 }
 
+function toKey(d: Date): string {
+  return format(d, 'yyyy-MM-dd')
+}
 function formatDate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number)
-  const date = new Date(y, m - 1, d)
-  return date.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' })
+  return new Date(y, m - 1, d).toLocaleDateString('es-MX', {
+    day: '2-digit', month: 'short', year: 'numeric',
+  })
 }
-
-function formatTime(iso: string): string {
-  return new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
-}
-
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString('es-MX', {
     day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit',
   })
 }
-
+function formatTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' })
+}
 function formatRange(from: string, to: string): string {
   return from === to ? formatDate(from) : `${formatDate(from)} → ${formatDate(to)}`
 }
 
-const today = () => new Date().toISOString().slice(0, 10)
+const DOW = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb']
 
 export function ClosuresManager({ initialClosures }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
-  const [dateFrom, setDateFrom] = useState('')
-  const [dateTo, setDateTo]     = useState('')
-  const [label, setLabel]       = useState('')
+
+  const [month, setMonth] = useState(() => startOfMonth(new Date()))
+  const [rangeStart, setRangeStart] = useState<Date | null>(null)
+  const [rangeEnd,   setRangeEnd]   = useState<Date | null>(null)
+  const [hoverDate,  setHoverDate]  = useState<Date | null>(null)
+  const [label, setLabel] = useState('')
 
   // Modal state
   const [modalOpen, setModalOpen] = useState(false)
   const [affected, setAffected]   = useState<AffectedAppointment[]>([])
   const [previewLoading, setPreviewLoading] = useState(false)
 
-  async function handleAddClick() {
-    if (!dateFrom) {
-      toast.error('Indica al menos la fecha de inicio.')
+  // Días del mes visible (matriz de 6 semanas)
+  const calendarDays = useMemo(() => {
+    const from = startOfWeek(startOfMonth(month), { weekStartsOn: 0 })
+    const to   = endOfWeek(endOfMonth(month), { weekStartsOn: 0 })
+    return eachDayOfInterval({ start: from, end: to })
+  }, [month])
+
+  // Set de fechas cerradas (existentes) para lookup rápido
+  const closedKeysByClosure = useMemo(() => {
+    const map = new Map<string, Closure>()
+    for (const c of initialClosures) {
+      const [yf, mf, df] = c.date_from.split('-').map(Number)
+      const [yt, mt, dt] = c.date_to.split('-').map(Number)
+      const start = new Date(yf, mf - 1, df)
+      const end   = new Date(yt, mt - 1, dt)
+      const days  = eachDayOfInterval({ start, end })
+      for (const d of days) map.set(toKey(d), c)
+    }
+    return map
+  }, [initialClosures])
+
+  const today0 = startOfDay(new Date())
+
+  function isDisabled(d: Date): boolean {
+    if (isBefore(d, today0)) return true
+    if (closedKeysByClosure.has(toKey(d))) return true
+    return false
+  }
+
+  function handleDayClick(d: Date) {
+    if (isDisabled(d)) return
+
+    if (!rangeStart || (rangeStart && rangeEnd)) {
+      // Sin selección o ambos elegidos → reiniciar con esta fecha
+      setRangeStart(d)
+      setRangeEnd(null)
       return
     }
-    const from = dateFrom
-    const to   = dateTo || dateFrom
-    if (to < from) {
-      toast.error('La fecha final debe ser igual o posterior a la inicial.')
+
+    // Hay rangeStart pero no rangeEnd → setear el otro extremo
+    if (isBefore(d, rangeStart)) {
+      // El segundo click es anterior; reiniciar como nuevo inicio
+      setRangeStart(d)
+      setRangeEnd(null)
+    } else {
+      setRangeEnd(d)
+    }
+  }
+
+  function clearRange() {
+    setRangeStart(null)
+    setRangeEnd(null)
+    setHoverDate(null)
+  }
+
+  const previewEnd = rangeEnd ?? (rangeStart && hoverDate && !isBefore(hoverDate, rangeStart) ? hoverDate : rangeStart)
+
+  function isInRangePreview(d: Date): boolean {
+    if (!rangeStart) return false
+    const start = rangeStart
+    const end = previewEnd ?? rangeStart
+    return !isBefore(d, start) && !isBefore(end, d)
+  }
+
+  function isRangeEdge(d: Date): 'start' | 'end' | null {
+    if (!rangeStart) return null
+    if (isSameDay(d, rangeStart)) return 'start'
+    if (rangeEnd && isSameDay(d, rangeEnd)) return 'end'
+    return null
+  }
+
+  const dateFromStr = rangeStart ? toKey(rangeStart) : ''
+  const dateToStr   = rangeEnd ? toKey(rangeEnd) : dateFromStr
+  const canSubmit   = !!rangeStart
+
+  async function handleAddClick() {
+    if (!canSubmit) {
+      toast.error('Selecciona al menos un día en el calendario.')
       return
     }
 
     setPreviewLoading(true)
-    const res = await getAffectedAppointments(from, to)
+    const res = await getAffectedAppointments(dateFromStr, dateToStr)
     setPreviewLoading(false)
 
     if (res.error) {
@@ -79,7 +162,6 @@ export function ClosuresManager({ initialClosures }: Props) {
     }
 
     if (res.data.length === 0) {
-      // Sin conflictos, crear directo
       await submitClosure()
       return
     }
@@ -89,13 +171,10 @@ export function ClosuresManager({ initialClosures }: Props) {
   }
 
   async function submitClosure() {
-    const from = dateFrom
-    const to   = dateTo || dateFrom
-
     startTransition(async () => {
       const fd = new FormData()
-      fd.set('date_from', from)
-      fd.set('date_to',   to)
+      fd.set('date_from', dateFromStr)
+      fd.set('date_to',   dateToStr)
       fd.set('label',     label)
 
       const res = await createClosure(fd)
@@ -109,8 +188,7 @@ export function ClosuresManager({ initialClosures }: Props) {
           ? `Cierre registrado. ${cancelled} cita(s) cancelada(s).`
           : 'Cierre registrado.',
       )
-      setDateFrom('')
-      setDateTo('')
+      clearRange()
       setLabel('')
       setModalOpen(false)
       setAffected([])
@@ -133,65 +211,183 @@ export function ClosuresManager({ initialClosures }: Props) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
 
-      {/* ── Form de alta ──────────────────────────────────── */}
+      {/* ── Calendario + form ────────────────────────────── */}
       <div style={{
-        padding: '18px 20px', borderRadius: 14,
+        padding: '20px 22px', borderRadius: 14,
         background: 'var(--bg-surface)', boxShadow: 'var(--shadow-sm)',
       }}>
+        {/* Header con mes + nav */}
         <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr)) auto',
-          gap: 12, alignItems: 'end',
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          marginBottom: 14,
         }}>
-          <div className="field">
-            <label className="field-label" htmlFor="closure_from">Fecha desde *</label>
-            <input
-              id="closure_from" type="date"
-              value={dateFrom} min={today()}
-              onChange={e => setDateFrom(e.target.value)}
-              className="field-input"
-            />
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="closure_to">Fecha hasta</label>
-            <input
-              id="closure_to" type="date"
-              value={dateTo} min={dateFrom || today()}
-              onChange={e => setDateTo(e.target.value)}
-              className="field-input"
-              placeholder="Igual que desde"
-            />
-          </div>
-          <div className="field">
-            <label className="field-label" htmlFor="closure_label">Motivo (opcional)</label>
-            <input
-              id="closure_label" type="text"
-              value={label} onChange={e => setLabel(e.target.value)}
-              placeholder="Ej: Navidad, Vacaciones"
-              className="field-input"
-            />
-          </div>
           <button
             type="button"
-            onClick={handleAddClick}
-            disabled={isPending || previewLoading || !dateFrom}
-            style={{
-              height: 44, padding: '0 18px', borderRadius: 10, border: 'none',
-              cursor: (isPending || previewLoading || !dateFrom) ? 'not-allowed' : 'pointer',
-              background: 'var(--accent)', color: 'var(--accent-fg)',
-              fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
-              opacity: (isPending || previewLoading || !dateFrom) ? .6 : 1,
-              display: 'flex', alignItems: 'center', gap: 7,
-              whiteSpace: 'nowrap',
-            }}
+            onClick={() => setMonth(m => subMonths(m, 1))}
+            disabled={isSameMonth(month, today0)}
+            aria-label="Mes anterior"
+            style={navBtn(isSameMonth(month, today0))}
           >
-            <Plus style={{ width: 14, height: 14 }} />
-            {previewLoading ? 'Verificando…' : isPending ? 'Guardando…' : 'Agregar cierre'}
+            <ChevronLeft style={{ width: 14, height: 14 }} />
+          </button>
+          <p style={{
+            fontSize: 14, fontWeight: 600,
+            textTransform: 'capitalize',
+            color: 'var(--text-primary)',
+            letterSpacing: '-.01em',
+          }}>
+            {format(month, 'MMMM yyyy', { locale: es })}
+          </p>
+          <button
+            type="button"
+            onClick={() => setMonth(m => addMonths(m, 1))}
+            aria-label="Mes siguiente"
+            style={navBtn(false)}
+          >
+            <ChevronRight style={{ width: 14, height: 14 }} />
           </button>
         </div>
-        <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 12 }}>
-          Si dejas vacía la fecha &ldquo;hasta&rdquo;, se cierra solo el día de inicio.
-        </p>
+
+        {/* Day-of-week header */}
+        <div style={{
+          display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)',
+          gap: 4, marginBottom: 8,
+        }}>
+          {DOW.map(d => (
+            <div key={d} style={{
+              fontSize: 10, fontWeight: 600,
+              textTransform: 'uppercase', letterSpacing: '.06em',
+              color: 'var(--text-muted)', textAlign: 'center',
+            }}>
+              {d}
+            </div>
+          ))}
+        </div>
+
+        {/* Grid de días */}
+        <div style={{
+          display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)',
+          gap: 4,
+        }}>
+          {calendarDays.map((d) => {
+            const inMonth   = isSameMonth(d, month)
+            const past      = isBefore(d, today0)
+            const todayFlag = isToday(d)
+            const closedExisting = closedKeysByClosure.get(toKey(d))
+            const inRange   = isInRangePreview(d)
+            const edge      = isRangeEdge(d)
+            const disabled  = past || !!closedExisting
+
+            return (
+              <button
+                key={d.toISOString()}
+                type="button"
+                disabled={disabled}
+                onClick={() => handleDayClick(d)}
+                onMouseEnter={() => !disabled && setHoverDate(d)}
+                onMouseLeave={() => setHoverDate(null)}
+                title={closedExisting ? (closedExisting.label || 'Cierre programado') : undefined}
+                style={dayCellStyle({
+                  inMonth, past, todayFlag,
+                  closedExisting: !!closedExisting,
+                  inRange, edge, disabled,
+                })}
+              >
+                {format(d, 'd')}
+              </button>
+            )
+          })}
+        </div>
+
+        {/* Leyenda + selección actual + label + submit */}
+        <div style={{ marginTop: 16 }}>
+          <div style={{
+            display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14,
+            fontSize: 11, color: 'var(--text-muted)',
+            marginBottom: 14,
+          }}>
+            <span style={legendItem}>
+              <span style={{ width: 12, height: 12, borderRadius: 4, background: 'var(--accent)' }} />
+              Selección
+            </span>
+            <span style={legendItem}>
+              <span style={{
+                width: 12, height: 12, borderRadius: 4,
+                background: 'repeating-linear-gradient(135deg, var(--bg-elevated) 0 4px, var(--bg-surface) 4px 8px)',
+              }} />
+              Cierre existente
+            </span>
+            <span style={legendItem}>
+              <span style={{ width: 12, height: 12, borderRadius: 4, background: 'var(--bg-elevated)', opacity: .5 }} />
+              Pasado
+            </span>
+          </div>
+
+          <div style={{
+            padding: '12px 14px',
+            background: rangeStart ? 'var(--accent-subtle)' : 'var(--bg-elevated)',
+            borderRadius: 10, marginBottom: 14,
+            display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+            minHeight: 44,
+          }}>
+            <p style={{
+              fontSize: 13, fontWeight: 500,
+              color: rangeStart ? 'var(--accent)' : 'var(--text-muted)',
+            }}>
+              {rangeStart
+                ? (rangeEnd
+                    ? `Del ${format(rangeStart, "d 'de' MMM", { locale: es })} al ${format(rangeEnd, "d 'de' MMM yyyy", { locale: es })}`
+                    : `Día ${format(rangeStart, "d 'de' MMMM yyyy", { locale: es })}`)
+                : 'Toca un día para empezar. Toca otro para cerrar un rango.'}
+            </p>
+            {rangeStart && (
+              <button
+                type="button"
+                onClick={clearRange}
+                style={{
+                  background: 'none', border: 'none', cursor: 'pointer',
+                  fontSize: 11, color: 'var(--accent)', fontWeight: 600,
+                  fontFamily: 'inherit',
+                }}
+              >
+                Limpiar
+              </button>
+            )}
+          </div>
+
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'minmax(0, 1fr) auto',
+            gap: 10, alignItems: 'end',
+          }}>
+            <div className="field">
+              <label className="field-label" htmlFor="closure_label">Motivo (opcional)</label>
+              <input
+                id="closure_label" type="text"
+                value={label} onChange={e => setLabel(e.target.value)}
+                placeholder="Ej: Navidad, Vacaciones, Inventario"
+                className="field-input"
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleAddClick}
+              disabled={isPending || previewLoading || !canSubmit}
+              style={{
+                height: 44, padding: '0 18px', borderRadius: 10, border: 'none',
+                cursor: (isPending || previewLoading || !canSubmit) ? 'not-allowed' : 'pointer',
+                background: 'var(--accent)', color: 'var(--accent-fg)',
+                fontSize: 13, fontWeight: 600, fontFamily: 'inherit',
+                opacity: (isPending || previewLoading || !canSubmit) ? .5 : 1,
+                display: 'flex', alignItems: 'center', gap: 7,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              <Plus style={{ width: 14, height: 14 }} />
+              {previewLoading ? 'Verificando…' : isPending ? 'Guardando…' : 'Agregar cierre'}
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* ── Lista de cierres ──────────────────────────────── */}
@@ -309,7 +505,7 @@ export function ClosuresManager({ initialClosures }: Props) {
                     Citas afectadas por el cierre
                   </p>
                   <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 2 }}>
-                    {affected.length} cita(s) se cancelarán en {formatRange(dateFrom, dateTo || dateFrom)}
+                    {affected.length} cita(s) se cancelarán en {formatRange(dateFromStr, dateToStr)}
                   </p>
                 </div>
               </div>
@@ -405,4 +601,85 @@ export function ClosuresManager({ initialClosures }: Props) {
       )}
     </div>
   )
+}
+
+// ── Helpers de estilos para el calendario ──────────────────────
+function navBtn(disabled: boolean): React.CSSProperties {
+  return {
+    width: 32, height: 32, borderRadius: 9,
+    background: 'var(--bg-elevated)', border: 'none',
+    color: 'var(--text-secondary)',
+    cursor: disabled ? 'not-allowed' : 'pointer',
+    opacity: disabled ? .3 : 1,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    fontFamily: 'inherit',
+  }
+}
+
+interface CellArgs {
+  inMonth: boolean
+  past: boolean
+  todayFlag: boolean
+  closedExisting: boolean
+  inRange: boolean
+  edge: 'start' | 'end' | null
+  disabled: boolean
+}
+
+function dayCellStyle(a: CellArgs): React.CSSProperties {
+  const base: React.CSSProperties = {
+    aspectRatio: '1 / 1',
+    minHeight: 36,
+    display: 'flex', alignItems: 'center', justifyContent: 'center',
+    fontSize: 13, fontFamily: 'inherit', fontWeight: 500,
+    border: 'none', borderRadius: 9, cursor: 'pointer',
+    background: 'var(--bg-elevated)',
+    color: 'var(--text-primary)',
+    transition: 'background .12s, color .12s, transform .08s',
+  }
+
+  if (!a.inMonth) {
+    base.color = 'var(--text-faint, var(--text-muted))'
+    base.opacity = .35
+  }
+
+  if (a.past) {
+    base.color = 'var(--text-muted)'
+    base.opacity = .35
+    base.cursor = 'not-allowed'
+    base.background = 'transparent'
+  }
+
+  if (a.closedExisting) {
+    base.background = 'repeating-linear-gradient(135deg, var(--bg-elevated) 0 6px, var(--bg-surface) 6px 12px)'
+    base.color = 'var(--text-muted)'
+    base.textDecoration = 'line-through'
+    base.cursor = 'not-allowed'
+    base.opacity = .65
+  }
+
+  if (a.todayFlag && !a.edge && !a.closedExisting) {
+    base.boxShadow = 'inset 0 0 0 1.5px var(--accent)'
+    base.color = 'var(--accent)'
+    base.fontWeight = 600
+  }
+
+  if (a.inRange && !a.disabled) {
+    base.background = 'var(--accent-subtle-2, var(--accent-subtle))'
+    base.color = 'var(--accent)'
+  }
+
+  if (a.edge && !a.disabled) {
+    base.background = 'var(--accent)'
+    base.color = 'var(--accent-fg)'
+    base.fontWeight = 700
+    base.boxShadow = 'none'
+  }
+
+  return base
+}
+
+const legendItem: React.CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', gap: 6,
+  fontSize: 11, color: 'var(--text-muted)',
 }
