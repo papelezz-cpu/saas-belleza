@@ -14,15 +14,20 @@ export default async function TenantDetailPage({ params }: Props) {
   const { id } = await params
   const supabase = await createClient()
 
-  const [{ data: tenant }, { data: modules }, { data: users }] = await Promise.all([
+  const [{ data: tenant }, { data: modules }, { data: users }, { data: images }] = await Promise.all([
     supabase.from('tenants').select('*').eq('id', id).single(),
     supabase.from('tenant_modules').select('module_key, is_active').eq('tenant_id', id),
     supabase.from('profiles').select('id, full_name, phone').eq('tenant_id', id).eq('role', 'tenant_admin'),
+    supabase.from('tenant_images').select('kind, position, image_url').eq('tenant_id', id),
   ])
 
   if (!tenant) notFound()
 
   const activeModules = (modules ?? []).filter(m => m.is_active).map(m => m.module_key as ModuleKey)
+
+  const salonHero1     = (images ?? []).find(i => i.kind === 'hero' && i.position === 0)?.image_url ?? ''
+  const salonHero2     = (images ?? []).find(i => i.kind === 'hero' && i.position === 1)?.image_url ?? ''
+  const salonExperience= (images ?? []).find(i => i.kind === 'experience' && i.position === 0)?.image_url ?? ''
 
   return (
     <div className="page-content">
@@ -52,6 +57,14 @@ export default async function TenantDetailPage({ params }: Props) {
             description:          tenant.description ?? '',
             public_page_enabled:  tenant.public_page_enabled ?? false,
             address:              tenant.address ?? '',
+            hero_image_url:       tenant.hero_image_url ?? '',
+            instagram_url:        tenant.instagram_url ?? '',
+            tiktok_url:           tenant.tiktok_url ?? '',
+            facebook_url:         tenant.facebook_url ?? '',
+            whatsapp_number:      tenant.whatsapp_number ?? '',
+            salon_hero_1:         salonHero1,
+            salon_hero_2:         salonHero2,
+            salon_experience:     salonExperience,
           }}
           activeModules={activeModules}
         />

@@ -333,7 +333,7 @@ export async function getPublicBusinessData(slug: string) {
 
     const { data: tenant, error } = await supabase
       .from('tenants')
-      .select('id, name, brand_color, business_type, description, public_page_enabled, slug')
+      .select('id, name, brand_color, business_type, description, public_page_enabled, slug, address, phone, hero_image_url, instagram_url, tiktok_url, facebook_url, whatsapp_number')
       .eq('slug', slug)
       .eq('is_active', true)
       .single()
@@ -344,10 +344,12 @@ export async function getPublicBusinessData(slug: string) {
       { data: services },
       { data: staff },
       { data: staffSchedules },
+      { data: images },
     ] = await Promise.all([
       supabase.from('services').select('id, name, description, duration_minutes, price').eq('tenant_id', tenant.id).eq('is_active', true).order('name'),
       supabase.from('staff').select('id, full_name, speciality').eq('tenant_id', tenant.id).eq('is_active', true).order('full_name'),
       supabase.from('staff_schedules').select('staff_id, day_of_week, start_time, end_time, is_working').eq('is_working', true),
+      supabase.from('tenant_images').select('kind, position, image_url').eq('tenant_id', tenant.id).order('position'),
     ])
 
     const staffIds = (staff ?? []).map(s => s.id)
@@ -357,7 +359,7 @@ export async function getPublicBusinessData(slug: string) {
       schedulesByStaff[s.staff_id].push({ day_of_week: s.day_of_week, start_time: s.start_time, end_time: s.end_time })
     })
 
-    return { tenant, services: services ?? [], staff: staff ?? [], schedulesByStaff }
+    return { tenant, services: services ?? [], staff: staff ?? [], schedulesByStaff, images: images ?? [] }
   } catch {
     return null
   }

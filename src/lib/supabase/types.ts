@@ -8,6 +8,7 @@ export type QueueStatus     = 'esperando' | 'en_atencion' | 'completado' | 'canc
 export type PaymentMethod   = 'efectivo' | 'transferencia' | 'tarjeta'
 export type BookingMode     = 'auto' | 'manual'
 export type AppointmentSource = 'dashboard' | 'public'
+export type TenantImageKind = 'hero' | 'experience'
 
 export type StaffRow = {
   id:         string
@@ -45,6 +46,11 @@ export type Database = {
           slug: string | null; booking_mode: BookingMode
           public_page_enabled: boolean; description: string | null
           address: string | null
+          hero_image_url: string | null
+          instagram_url: string | null
+          tiktok_url: string | null
+          facebook_url: string | null
+          whatsapp_number: string | null
         }
         Insert: {
           id?: string; name: string; business_type: BusinessType
@@ -53,6 +59,11 @@ export type Database = {
           slug?: string | null; booking_mode?: BookingMode
           public_page_enabled?: boolean; description?: string | null
           address?: string | null
+          hero_image_url?: string | null
+          instagram_url?: string | null
+          tiktok_url?: string | null
+          facebook_url?: string | null
+          whatsapp_number?: string | null
         }
         Update: Partial<Database['public']['Tables']['tenants']['Insert']>
         Relationships: []
@@ -61,6 +72,20 @@ export type Database = {
         Row:    { id: string; tenant_id: string; module_key: ModuleKey; is_active: boolean }
         Insert: { id?: string; tenant_id: string; module_key: ModuleKey; is_active?: boolean }
         Update: Partial<Database['public']['Tables']['tenant_modules']['Insert']>
+        Relationships: []
+      }
+      tenant_images: {
+        Row: {
+          id: string; tenant_id: string
+          kind: TenantImageKind; position: number
+          image_url: string; created_at: string
+        }
+        Insert: {
+          id?: string; tenant_id: string
+          kind: TenantImageKind; position?: number
+          image_url: string; created_at?: string
+        }
+        Update: Partial<Database['public']['Tables']['tenant_images']['Insert']>
         Relationships: []
       }
       profiles: {

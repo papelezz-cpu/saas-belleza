@@ -5,14 +5,12 @@ import { toast } from 'sonner'
 import { createTenant, updateTenant, updateTenantModules } from '@/lib/actions/tenants'
 import type { ModuleKey } from '@/lib/supabase/types'
 import Link from 'next/link'
-import { Check, BookOpen, CalendarDays, Users, DollarSign, MessageCircle, BarChart2, CalendarOff, Bell, Globe, ExternalLink, Monitor } from 'lucide-react'
+import { Check, BookOpen, CalendarDays, Users, DollarSign, MessageCircle, BarChart2, CalendarOff, Bell, Globe, ExternalLink, Monitor, Image as ImageIcon } from 'lucide-react'
+import { InstagramIcon, FacebookIcon, TikTokIcon } from '@/components/public/social-icons'
 
 const BUSINESS_OPTIONS = [
   { value: 'barberia', label: 'Barberia' },
-  { value: 'manicure', label: 'Manicure / Pedicure' },
-  { value: 'estetica', label: 'Estetica' },
   { value: 'salon',    label: 'Salon de belleza' },
-  { value: 'otro',     label: 'Otro' },
 ]
 
 const ALL_MODULES: { key: ModuleKey; label: string; desc: string; icon: React.ElementType }[] = [
@@ -35,6 +33,14 @@ interface Props {
     email: string; brand_color: string; is_active: boolean
     slug?: string | null; description?: string | null; public_page_enabled?: boolean
     address?: string | null
+    hero_image_url?: string | null
+    instagram_url?: string | null
+    tiktok_url?: string | null
+    facebook_url?: string | null
+    whatsapp_number?: string | null
+    salon_hero_1?: string | null
+    salon_hero_2?: string | null
+    salon_experience?: string | null
   }
   activeModules?: ModuleKey[]
 }
@@ -272,6 +278,149 @@ export function TenantForm({ mode, tenantId, defaultValues, activeModules = [] }
               Ingresa un slug para habilitar la pagina publica.
             </p>
           ) : null}
+        </div>
+      )}
+
+      {/* ── Identidad visual y redes ──────────────────────── */}
+      {mode === 'edit' && (
+        <div className="surface" style={{ padding: '24px 26px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
+            <ImageIcon style={{ width: 15, height: 15, color: 'var(--text-muted)' }} />
+            <p style={{
+              fontSize: 10, fontWeight: 700, letterSpacing: '.14em',
+              textTransform: 'uppercase', color: 'var(--text-muted)',
+            }}>
+              Identidad visual y redes
+            </p>
+          </div>
+
+          {/* Imágenes editoriales */}
+          <div style={{ marginBottom: 18 }}>
+            <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 10 }}>
+              Imágenes de la landing
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
+              {/* Barbería usa una sola imagen editorial */}
+              <div className="field" style={{ gridColumn: '1 / -1' }}>
+                <label htmlFor="hero_image_url" className="field-label">
+                  Imagen principal del hero — Barbería
+                </label>
+                <input
+                  id="hero_image_url" name="hero_image_url" type="url"
+                  placeholder="https://… (foto editorial)"
+                  defaultValue={defaultValues?.hero_image_url ?? ''}
+                  className="field-input"
+                />
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>
+                  Aplica solo a barberías. Vacío → imagen genérica.
+                </p>
+              </div>
+
+              {/* Salón usa tres imágenes (hero 1, hero 2 rotadas + experience) */}
+              <div className="field">
+                <label htmlFor="salon_hero_1" className="field-label">
+                  Hero 1 — Salón
+                </label>
+                <input
+                  id="salon_hero_1" name="salon_hero_1" type="url"
+                  placeholder="https://…"
+                  defaultValue={defaultValues?.salon_hero_1 ?? ''}
+                  className="field-input"
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="salon_hero_2" className="field-label">
+                  Hero 2 — Salón
+                </label>
+                <input
+                  id="salon_hero_2" name="salon_hero_2" type="url"
+                  placeholder="https://…"
+                  defaultValue={defaultValues?.salon_hero_2 ?? ''}
+                  className="field-input"
+                />
+              </div>
+
+              <div className="field" style={{ gridColumn: '1 / -1' }}>
+                <label htmlFor="salon_experience" className="field-label">
+                  Imagen experiencia — Salón
+                </label>
+                <input
+                  id="salon_experience" name="salon_experience" type="url"
+                  placeholder="https://…"
+                  defaultValue={defaultValues?.salon_experience ?? ''}
+                  className="field-input"
+                />
+                <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 6 }}>
+                  Las 3 imágenes aplican solo a salón de belleza. Vacías → imágenes genéricas.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Redes sociales */}
+          <div>
+            <p style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 10 }}>
+              Redes sociales
+            </p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 16 }}>
+              <div className="field">
+                <label htmlFor="instagram_url" className="field-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <InstagramIcon style={{ width: 13, height: 13 }} />
+                  Instagram
+                </label>
+                <input
+                  id="instagram_url" name="instagram_url" type="url"
+                  placeholder="https://instagram.com/usuario"
+                  defaultValue={defaultValues?.instagram_url ?? ''}
+                  className="field-input"
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="tiktok_url" className="field-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <TikTokIcon style={{ width: 13, height: 13 }} />
+                  TikTok
+                </label>
+                <input
+                  id="tiktok_url" name="tiktok_url" type="url"
+                  placeholder="https://tiktok.com/@usuario"
+                  defaultValue={defaultValues?.tiktok_url ?? ''}
+                  className="field-input"
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="facebook_url" className="field-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <FacebookIcon style={{ width: 13, height: 13 }} />
+                  Facebook
+                </label>
+                <input
+                  id="facebook_url" name="facebook_url" type="url"
+                  placeholder="https://facebook.com/pagina"
+                  defaultValue={defaultValues?.facebook_url ?? ''}
+                  className="field-input"
+                />
+              </div>
+
+              <div className="field">
+                <label htmlFor="whatsapp_number" className="field-label" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <MessageCircle style={{ width: 13, height: 13 }} />
+                  WhatsApp
+                </label>
+                <input
+                  id="whatsapp_number" name="whatsapp_number" type="tel"
+                  placeholder="+52 55 1234 5678"
+                  defaultValue={defaultValues?.whatsapp_number ?? ''}
+                  className="field-input"
+                />
+              </div>
+            </div>
+
+            <p style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 14 }}>
+              Las redes que dejes vacías no aparecerán en la página pública.
+            </p>
+          </div>
         </div>
       )}
 

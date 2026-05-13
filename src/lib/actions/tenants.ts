@@ -63,6 +63,16 @@ export async function updateTenant(tenantId: string, formData: FormData) {
   const public_page_enabled = formData.get('public_page_enabled') === 'true'
   const slugRaw             = ((formData.get('slug') as string) ?? '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '')
   const slug                = slugRaw || null
+  const hero_image_url      = ((formData.get('hero_image_url') as string) || '').trim() || null
+  const instagram_url       = ((formData.get('instagram_url')  as string) || '').trim() || null
+  const tiktok_url          = ((formData.get('tiktok_url')     as string) || '').trim() || null
+  const facebook_url        = ((formData.get('facebook_url')   as string) || '').trim() || null
+  const whatsapp_number     = ((formData.get('whatsapp_number') as string) || '').trim() || null
+
+  // Imágenes editoriales (salón de belleza usa galería de 3 imágenes)
+  const salonHero1     = ((formData.get('salon_hero_1') as string) || '').trim() || null
+  const salonHero2     = ((formData.get('salon_hero_2') as string) || '').trim() || null
+  const salonExperience= ((formData.get('salon_experience') as string) || '').trim() || null
 
   // Leer slug actual para invalidar las rutas públicas correctas (anterior + nuevo)
   const { data: prev } = await supabase
@@ -73,11 +83,29 @@ export async function updateTenant(tenantId: string, formData: FormData) {
 
   const { error } = await supabase
     .from('tenants')
-    .update({ name, business_type, phone, email, brand_color, is_active, description, address, public_page_enabled, slug })
+    .update({
+      name, business_type, phone, email, brand_color, is_active, description, address, public_page_enabled, slug,
+      hero_image_url, instagram_url, tiktok_url, facebook_url, whatsapp_number,
+    })
     .eq('id', tenantId)
 
   if (error) {
     return { error: 'No se pudo actualizar el negocio.' }
+  }
+
+  // Replace tenant_images gallery (hero + experience) atomically
+  await supabase
+    .from('tenant_images')
+    .delete()
+    .eq('tenant_id', tenantId)
+    .in('kind', ['hero', 'experience'])
+
+  const newImages: { tenant_id: string; kind: 'hero' | 'experience'; position: number; image_url: string }[] = []
+  if (salonHero1)      newImages.push({ tenant_id: tenantId, kind: 'hero',       position: 0, image_url: salonHero1 })
+  if (salonHero2)      newImages.push({ tenant_id: tenantId, kind: 'hero',       position: 1, image_url: salonHero2 })
+  if (salonExperience) newImages.push({ tenant_id: tenantId, kind: 'experience', position: 0, image_url: salonExperience })
+  if (newImages.length) {
+    await supabase.from('tenant_images').insert(newImages)
   }
 
   // Superadmin
