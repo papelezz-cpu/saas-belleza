@@ -4,7 +4,8 @@
     "allow": [
       "Write",
       "Edit",
-      "Bash"
+      "Bash",
+      "PowerShell"
     ]
   }
 }

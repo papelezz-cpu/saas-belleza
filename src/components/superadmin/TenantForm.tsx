@@ -11,6 +11,7 @@ import { InstagramIcon, FacebookIcon, TikTokIcon } from '@/components/public/soc
 const BUSINESS_OPTIONS = [
   { value: 'barberia', label: 'Barberia' },
   { value: 'salon',    label: 'Salon de belleza' },
+  { value: 'clinica',  label: 'Clínica' },
 ]
 
 const ALL_MODULES: { key: ModuleKey; label: string; desc: string; icon: React.ElementType }[] = [

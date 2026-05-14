@@ -1,6 +1,6 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
-export type BusinessType    = 'barberia' | 'manicure' | 'estetica' | 'salon' | 'otro'
+export type BusinessType    = 'barberia' | 'manicure' | 'estetica' | 'salon' | 'clinica' | 'otro'
 export type ModuleKey       = 'agenda' | 'whatsapp' | 'ingresos' | 'turnos' | 'catalogo' | 'analytics' | 'ausencias' | 'recordatorios' | 'pantalla'
 export type UserRole        = 'superadmin' | 'tenant_admin'
 export type AppointmentStatus = 'pendiente' | 'confirmada' | 'completada' | 'cancelada'
